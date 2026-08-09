@@ -1,0 +1,47 @@
+"""
+semantic_env.py -- build a habitat.Env with depth + semantic sensors enabled.
+
+Programmatic sensor injection (no extra hydra search-path setup). The semantic
+and depth sensors are cloned from the existing RGB sensor so intrinsics match.
+If injection fails on your habitat build, the printed error is the thing to fix;
+run_vln falls back to RGB-only (verifier then degrades to trace-internal checks).
+"""
+
+from omegaconf import OmegaConf
+
+
+def build_env_with_semantics(split: str, max_steps: int, rgb_size: int = 512):
+    import habitat
+    cfg = habitat.get_config("benchmark/nav/vln_r2r.yaml")
+    with habitat.config.read_write(cfg):
+        cfg.habitat.dataset.data_path = (
+            "data/datasets/vln/mp3d/r2r/v1/{split}/{split}.json.gz")
+        cfg.habitat.dataset.scenes_dir = "data/scene_datasets/"
+        cfg.habitat.dataset.split = split
+        try:
+            cfg.habitat.environment.max_episode_steps = max_steps
+        except Exception:
+            pass
+
+        sensors = cfg.habitat.simulator.agents.main_agent.sim_sensors
+        rgb = sensors.rgb_sensor
+        pos = list(rgb.position) if "position" in rgb else [0.0, 1.25, 0.0]
+        orient = list(rgb.orientation) if "orientation" in rgb else [0.0, 0.0, 0.0]
+        hfov = int(rgb.hfov) if "hfov" in rgb else 90
+        w = int(rgb.width) if "width" in rgb else rgb_size
+        h = int(rgb.height) if "height" in rgb else rgb_size
+
+        if "depth_sensor" not in sensors:
+            sensors.depth_sensor = OmegaConf.create({
+                "type": "HabitatSimDepthSensor",
+                "width": w, "height": h, "hfov": hfov,
+                "position": pos, "orientation": orient,
+                "min_depth": 0.0, "max_depth": 10.0, "normalize_depth": False,
+            })
+        if "semantic_sensor" not in sensors:
+            sensors.semantic_sensor = OmegaConf.create({
+                "type": "HabitatSimSemanticSensor",
+                "width": w, "height": h, "hfov": hfov,
+                "position": pos, "orientation": orient,
+            })
+    return habitat.Env(config=cfg)
