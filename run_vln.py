@@ -20,6 +20,10 @@ import os
 import time
 from typing import Any, Dict, List, Optional, Set
 
+# habitat-lab/ holds the R2R dataset, allow_list.json, .env and outputs/ --
+# all the relative paths below (and in semantic_env.py) are resolved against it.
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "habitat-lab"))
+
 import numpy as np
 
 from vlm_client import VLMClient

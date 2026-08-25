@@ -26,7 +26,7 @@ from openai import OpenAI
 from dotenv import load_dotenv
 from PIL import Image
 
-load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "habitat-lab", ".env"))
 
 GATEWAY_BASE_URL = os.getenv("GATEWAY_BASE_URL", "https://qwen.wenxiao.link/v1")
 DEFAULT_MODEL = os.getenv("VLM_MODEL", "qwen3-vl-plus")

@@ -3,7 +3,7 @@ from openai import OpenAI
 from dotenv import load_dotenv
 from PIL import Image
 
-load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "habitat-lab", ".env"))
 client = OpenAI(
     api_key=os.environ["GATEWAY_KEYS"].split(",")[0].strip(),
     base_url="https://qwen.wenxiao.link/v1",

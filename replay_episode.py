@@ -18,6 +18,9 @@ import argparse, base64, io, json, os
 import numpy as np
 from PIL import Image
 
+# habitat-lab/ holds outputs/ and the R2R scene/dataset paths this script reads.
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "habitat-lab"))
+
 
 def find_traces(run, split):
     for c in (os.path.join("outputs", run, split, "traces.json"),

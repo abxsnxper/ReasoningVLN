@@ -23,6 +23,9 @@ import os
 from collections import defaultdict, Counter
 from typing import Any, Dict, List, Optional
 
+# habitat-lab/outputs/ is where run_vln.py actually writes runs.
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "habitat-lab"))
+
 SUCCESS_RADIUS = 3.0      # d_succ (§6.3)
 FORWARD_STEP = 0.25       # m per move_forward (config §4.4)
 TAU_GRND = 0.5            # per-episode grounding threshold for GSR/SUR -- FREEZE on pilot
@@ -149,12 +152,22 @@ def _step_support(ev: Dict[str, Any]) -> Optional[bool]:
     return True
 
 
+def _exclude_forced_stops(steps: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Drop V3 spin-breaker steps (`loop_break.loop_break_fired`): the executed
+    `stop` there was never a model-authored decision, so it carries no grounding
+    signal and must not feed ILA/LSR/SRA/AEC/UAR/GSR/SUR or the error taxonomy.
+    No-op for V0/V1/V2 steps, which never carry a `loop_break` block."""
+    return [s for s in steps if not (s.get("loop_break") or {}).get("loop_break_fired")]
+
+
 def grounding_metrics(steps: List[Dict[str, Any]],
                       eps_index: Dict[str, List[Dict[str, Any]]],
                       tau_grnd: float, dtg_success: Dict[str, float]) -> Dict[str, Any]:
     if not steps:
         return {}
-    D = steps                                   # decision steps (V1: every step)
+    D = _exclude_forced_stops(steps)             # decision steps (V1: every step)
+    if not D:
+        return {}
     schema_ok = sum(1 for s in D if s["evaluator"].get("schema_valid"))
     # LSR: cited landmark visible / auto-verifiable landmark steps
     lv_av = [s for s in D if s["evaluator"].get("landmark_visible") is not None]
@@ -180,6 +193,7 @@ def grounding_metrics(steps: List[Dict[str, Any]],
     # GSR / SUR need per-episode grounding aggregate g_e
     ge = {}
     for eid, sl in eps_index.items():
+        sl = _exclude_forced_stops(sl)
         vals = [_step_support(s["evaluator"]) for s in sl]
         vals = [v for v in vals if v is not None]
         ge[eid] = (sum(1 for v in vals if v) / len(vals)) if vals else None
