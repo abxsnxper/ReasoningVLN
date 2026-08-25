@@ -1,0 +1,17 @@
+# Simulator (separate nested git repo) and its datasets -- not part of this project's source
+habitat-lab/
+
+# OS cruft
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Secrets
+.env
+.env.*
+
+# Local run artifacts (if/when generated at root)
+outputs/
