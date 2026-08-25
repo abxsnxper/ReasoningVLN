@@ -255,7 +255,8 @@ def f(x, nd=3):
 
 def print_main(rows):
     print("\n=== Main table (§6.6): task metrics ===")
-    cols = [("condition", "cond", 5), ("split", "split", 11), ("N", "N", 4),
+    cols = [("model", "model", 16), ("condition", "cond", 5),
+            ("split", "split", 11), ("N", "N", 4),
             ("SR", "SR", 6), ("SR_stop", "SRstop", 7), ("SPL", "SPL", 6),
             ("DTG", "DTG", 6), ("L", "steps", 6), ("C", "coll", 5),
             ("StopR", "stopR", 6), ("FailR", "failR", 6)]
@@ -270,7 +271,8 @@ def print_grounding(rows):
     if not gr:
         return
     print("\n=== Grounding table (§6.6): §6.4 metrics (V1+) ===")
-    cols = [("condition", "cond", 5), ("split", "split", 11),
+    cols = [("model", "model", 16), ("condition", "cond", 5),
+            ("split", "split", 11),
             ("TPR", "TPR", 6), ("LSR", "LSR", 6), ("SRA", "SRA", 6),
             ("ILA", "ILA", 6), ("AEC", "AEC", 6), ("UAR", "UAR", 6),
             ("GSR", "GSR", 6), ("SUR", "SUR", 6),
@@ -288,7 +290,7 @@ def print_errors(rows):
     print("\n=== Error taxonomy (§6.6): step error labels ===")
     for r in gr:
         tot = sum(r["errors"].values()) or 1
-        print("{} {}:".format(r["condition"], r["split"]))
+        print("{} {} {}:".format(r.get("model", "?"), r["condition"], r["split"]))
         for lbl in ERROR_LABELS:
             c = r["errors"].get(lbl, 0)
             if c:

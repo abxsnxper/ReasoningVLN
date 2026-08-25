@@ -31,17 +31,27 @@ load_dotenv()
 GATEWAY_BASE_URL = os.getenv("GATEWAY_BASE_URL", "https://qwen.wenxiao.link/v1")
 DEFAULT_MODEL = os.getenv("VLM_MODEL", "qwen3-vl-plus")
 
+# QwenCloud / DashScope OpenAI-compatible endpoint. Override region via QWEN_BASE_URL:
+#   Singapore : https://dashscope-intl.aliyuncs.com/compatible-mode/v1  (default)
+#   US-Virginia: https://dashscope-us.aliyuncs.com/compatible-mode/v1
+#   Beijing    : https://dashscope.aliyuncs.com/compatible-mode/v1
+QWEN_BASE_URL = os.getenv("QWEN_BASE_URL",
+                          "https://dashscope-intl.aliyuncs.com/compatible-mode/v1")
+
 ACTIONS = ["move_forward", "turn_left", "turn_right", "stop"]
 
 
-def _client() -> OpenAI:
+def _client(provider: str = "wenxiao") -> OpenAI:
+    if provider == "qwencloud":
+        key = os.environ.get("QWEN_KEY", "").strip()
+        if not key:
+            raise RuntimeError("QWEN_KEY not set in environment (.env)")
+        # DashScope needs no curl User-Agent; standard OpenAI-compatible auth.
+        return OpenAI(api_key=key, base_url=QWEN_BASE_URL, max_retries=0)
+    # default: wenxiao gateway
     key = os.environ["GATEWAY_KEYS"].split(",")[0].strip()
-    return OpenAI(
-        api_key=key,
-        base_url=GATEWAY_BASE_URL,
-        max_retries=0,
-        default_headers={"User-Agent": "curl/8.4.0"},
-    )
+    return OpenAI(api_key=key, base_url=GATEWAY_BASE_URL, max_retries=0,
+                  default_headers={"User-Agent": "curl/8.4.0"})
 
 
 def frame_to_b64(rgb: np.ndarray, size: int = 512, quality: int = 85) -> str:
@@ -184,30 +194,45 @@ class VLMResult:
 
 class VLMClient:
     def __init__(self, model: str = DEFAULT_MODEL, condition: str = "V1",
-                 max_tokens: int = 500):
+                 max_tokens: int = 500, provider: str = "wenxiao",
+                 enable_thinking: bool = True, timeout: float = 180.0):
         self.model = model
         self.condition = condition  # "V0" or "V1"
         self.max_tokens = max_tokens
-        self.client = _client()
+        self.provider = provider
+        self.enable_thinking = enable_thinking  # qwencloud reasoning models
+        self.timeout = timeout
+        self.client = _client(provider)
 
     def _prompt(self, instruction: str, step: int, max_steps: int,
-                history: List[str], collided: bool) -> str:
+                history: List[str], collided: bool,
+                feedback: Optional[str] = None) -> str:
         tmpl = V0_TEMPLATE if self.condition == "V0" else V1_TEMPLATE
         recent = history[-5:] if history else []
         note = ("NOTE: last move caused a collision; do not repeat it.\n"
                 if collided else "")
-        return tmpl.format(
+        p = tmpl.format(
             instruction=instruction, step=step, max_steps=max_steps,
             history=str(recent) if recent else "none yet",
             collision_note=note,
         )
+        if feedback:
+            # Reconsideration note (V2 gate). Tells the model its claim was
+            # unsupported; deliberately does NOT reveal ground truth or the answer.
+            p += "\n\nRECONSIDER: " + feedback + "\n"
+        return p
 
     def _call(self, prompt: str, b64: str) -> Tuple[str, float]:
         t0 = time.time()
-        resp = self.client.chat.completions.create(
+        # With thinking ON, reasoning tokens can consume the budget before the JSON
+        # answer is produced -> truncated/unparseable trace. Give it generous room.
+        think_on = (self.provider == "qwencloud" and self.enable_thinking)
+        max_toks = max(self.max_tokens, 4000) if think_on else self.max_tokens
+        kwargs = dict(
             model=self.model,
             temperature=0,
-            max_tokens=self.max_tokens,
+            max_tokens=max_toks,
+            timeout=self.timeout,   # fail slow calls instead of hanging forever
             messages=[
                 {"role": "system", "content": SYSTEM},
                 {"role": "user", "content": [
@@ -217,13 +242,18 @@ class VLMClient:
                 ]},
             ],
         )
+        # QwenCloud/DashScope reasoning models (e.g. qwen3.8-max) default to xhigh
+        # thinking. Pass the toggle through so the run evaluates the mode you chose.
+        if self.provider == "qwencloud":
+            kwargs["extra_body"] = {"enable_thinking": self.enable_thinking}
+        resp = self.client.chat.completions.create(**kwargs)
         return resp.choices[0].message.content, time.time() - t0
 
     def act(self, rgb: np.ndarray, instruction: str, step: int,
             max_steps: int, history: List[str],
-            collided: bool = False) -> VLMResult:
+            collided: bool = False, feedback: Optional[str] = None) -> VLMResult:
         b64 = frame_to_b64(rgb)
-        prompt = self._prompt(instruction, step, max_steps, history, collided)
+        prompt = self._prompt(instruction, step, max_steps, history, collided, feedback)
 
         latency = 0.0
         raw = ""

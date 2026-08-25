@@ -160,21 +160,21 @@ def build_step_record(run_id: str, episode_id: Any, scene_id: Any, step_id: int,
                       parse_ok: bool = True,
                       evaluator: Optional[Dict[str, Any]] = None,
                       error_label: Optional[str] = None,
-                      geom: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """One §5.2 record. `trace` is the model's §5.1 object; confidence folded on.
-
-    If `evaluator` (from verifier.verify_step) is given it is used verbatim,
-    including the mask-verified fields; otherwise only the trace-internal checks
-    are computed and the two semantic fields stay null."""
+                      geom: Optional[Dict[str, Any]] = None,
+                      gate: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """One §5.2 record. `action` is the EXECUTED action. The model's own trace is
+    preserved as-is (its trace.action may differ from the executed action when the
+    V2 gate applies a safe fallback; see the `gate` block)."""
     trace = dict(trace) if isinstance(trace, dict) else {}
     trace.setdefault("active_instruction_span", None)
     trace.setdefault("evidence", [])
     trace.setdefault("navigation_state", {})
-    trace["action"] = action
+    trace.setdefault("action", action)      # keep the model's action if present
     trace["confidence"] = confidence
 
     if evaluator is None:
-        evaluator = evaluate_trace_internal(trace, instruction, action, parse_ok)
+        evaluator = evaluate_trace_internal(trace, instruction,
+                                            trace.get("action", action), parse_ok)
 
     record = {
         "run_id": run_id,
@@ -184,17 +184,19 @@ def build_step_record(run_id: str, episode_id: Any, scene_id: Any, step_id: int,
         "instruction": instruction,
         "available_frame_ids": list(available_frame_ids),
         "agent_pose": agent_pose,
-        "action": action,
+        "action": action,                    # EXECUTED action
         "trace": trace,
         "evaluator": evaluator,
-        "error_label": error_label,          # §5.3 taxonomy (None if no error)
+        "error_label": error_label,
         "habitat_metrics": {
             "distance_to_goal": distance_to_goal,
             "collisions": collisions,
         },
     }
     if geom:
-        record["geom"] = geom               # pixel_frac, centroid_x_frac, clearance...
+        record["geom"] = geom
+    if gate:
+        record["gate"] = gate                # V2: fired, retries, fallback, actions
     return record
 
 

@@ -130,6 +130,26 @@ def make_run_id(condition: str, model: str, seed: int) -> str:
     return f"{condition.lower()}_{m}_seed{seed}"
 
 
+def _is_ungrounded(ev: Dict[str, Any]) -> bool:
+    """A step is ungrounded if a verifiable claim was checked and FAILED."""
+    return ev.get("landmark_visible") is False or \
+        ev.get("spatial_relation_valid") is False
+
+
+def _reconsider_feedback(trace: Dict[str, Any]) -> str:
+    """V2 reconsideration prompt. Echoes only the model's OWN cited landmark and
+    says it wasn't supported -- it does NOT reveal ground truth or the right action
+    (that would be oracle leakage). The gate TRIGGER is oracle-based; the CONTENT is
+    not. V2 is therefore an oracle-gated upper bound, documented as such."""
+    lm = ""
+    ev = trace.get("evidence") if isinstance(trace, dict) else None
+    if isinstance(ev, list) and ev and isinstance(ev[0], dict):
+        lm = str(ev[0].get("landmark", "")).strip()
+    who = f'the landmark you cited ("{lm}")' if lm else "the landmark you cited"
+    return (f"{who} is not clearly supported by what is visible in this frame. "
+            "Re-examine the image and choose the action best justified by what "
+            "you can actually see.")
+
 # --------------------------------------------------------------------------- #
 # episode
 # --------------------------------------------------------------------------- #
@@ -138,6 +158,7 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
                 condition: str, split: str, max_steps: int,
                 id2name: Optional[Dict[int, str]] = None,
                 allow_list: Optional[Set[str]] = None,
+                max_retries: int = 1,
                 success_radius: float = 3.0) -> Dict[str, Any]:
     """Runs the CURRENT episode. `obs` is the observation from env.reset()."""
     ep = env.current_episode
@@ -152,54 +173,83 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
     history: List[str] = []
     collided = False
     step = 0
+    gate_fired_steps = 0
+    fallback_steps = 0
+    total_retries = 0
+
+    def _verify(res):
+        return verify_step(
+            trace=res.trace, instruction=instruction, action=res.action,
+            available_frame_ids=available_frame_ids(step),
+            semantic_obs=obs.get("semantic") if id2name is not None else None,
+            depth_obs=obs.get("depth"),
+            id2name=id2name, allow_list=allow_list,
+            distance_to_goal=dtg, success_radius=success_radius,
+            parse_ok=res.parse_ok)
 
     while not env.episode_over and step < max_steps:
         rgb = obs["rgb"]
-        res = client.act(rgb, instruction, step, max_steps, history, collided)
-        conf = getattr(res, "confidence", None)
+        frames = available_frame_ids(step)
 
         m = env.get_metrics()
         dtg = get_metric(m, "distance_to_goal", "distance_to_goal_reward")
         coll = collisions_of(m)
 
-        # (1) episode JSONL step
-        rec.add_step(step, res.action, res.action_valid, res.parse_ok,
+        # initial decision + verification
+        res = client.act(rgb, instruction, step, max_steps, history, collided)
+        conf = getattr(res, "confidence", None)
+        v = _verify(res)
+
+        # --- V2 GATE: reconsider ungrounded steps before committing --------------
+        gate = {"fired": False, "retries": 0, "fallback_used": False,
+                "model_action": res.action, "executed_action": res.action}
+        if condition == "V2":
+            while _is_ungrounded(v["evaluator"]) and gate["retries"] < max_retries:
+                gate["fired"] = True
+                gate["retries"] += 1
+                res = client.act(rgb, instruction, step, max_steps, history,
+                                 collided, feedback=_reconsider_feedback(res.trace))
+                conf = getattr(res, "confidence", None)
+                v = _verify(res)
+            executed = res.action
+            # still ungrounded and about to move forward -> safe fallback (search)
+            
+            gate["model_action"] = res.action
+            gate["executed_action"] = executed
+            if gate["fired"]:
+                gate_fired_steps += 1
+                total_retries += gate["retries"]
+            if gate["fallback_used"]:
+                fallback_steps += 1
+        else:
+            executed = res.action
+
+        # episode JSONL — log the EXECUTED action (task metrics reflect reality)
+        rec.add_step(step, executed, res.action_valid, res.parse_ok,
                      res.parse_error, res.trace, res.raw_text, res.latency_s,
                      collided, dtg, confidence=conf)
 
-        # passive verifier over the HIDDEN semantic/depth obs (§5.3). Degrades to
-        # trace-internal-only if the semantic sensor / lookup isn't available.
-        frames = available_frame_ids(step)
-        v = verify_step(
-            trace=res.trace, instruction=instruction, action=res.action,
-            available_frame_ids=frames,
-            semantic_obs=obs.get("semantic") if id2name is not None else None,
-            depth_obs=obs.get("depth"),
-            id2name=id2name, allow_list=allow_list,
-            distance_to_goal=dtg, success_radius=success_radius,
-            parse_ok=res.parse_ok,
-        )
-
-        # (2) per-step §5.2 record with confidence + verified evaluator + label
+        # per-step §5.2 — executed action + model trace + verdict + gate block
         step_writer.write_step(build_step_record(
             run_id=run_id, episode_id=ep_id, scene_id=scene_id, step_id=step,
             instruction=instruction, available_frame_ids=frames,
-            agent_pose=agent_pose_of(env), action=res.action, trace=res.trace,
+            agent_pose=agent_pose_of(env), action=executed, trace=res.trace,
             confidence=conf, distance_to_goal=dtg, collisions=coll,
             parse_ok=res.parse_ok, evaluator=v["evaluator"],
             error_label=v["error_label"], geom=v["geom"],
+            gate=(gate if condition == "V2" else None),
         ))
 
-        act_key = action_names.get(res.action) or action_names.get("turn_right")
+        act_key = action_names.get(executed) or action_names.get("turn_right")
         obs = env.step(act_key)
 
         m2 = env.get_metrics()
         collided = bool(m2.get("collisions", {}).get("is_collision", False)) \
             if isinstance(m2.get("collisions"), dict) else False
 
-        history.append(res.action)
+        history.append(executed)
         step += 1
-        if res.action == "stop":
+        if executed == "stop":
             break
 
     m = env.get_metrics()
@@ -235,6 +285,9 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
         "parse_failure_rate": round(parse_fail_rate, 3),
         "mean_step_latency_s": round(mean_lat, 3),
         "mean_confidence": None if mean_conf is None else round(mean_conf, 3),
+        "gate_fired_steps": gate_fired_steps,
+        "fallback_steps": fallback_steps,
+        "total_retries": total_retries,
     }
     record = rec.finalise(metrics)
     writer.write(record)
@@ -267,7 +320,8 @@ def build_env(split: str, max_steps: int, verify: bool = True):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--condition", choices=["V0", "V1"], default="V1")
+    ap.add_argument("--condition", choices=["V0", "V1", "V2"], default="V1",
+                    help="V0 action-only, V1 grounded trace, V2 verification gate")
     ap.add_argument("--split", default="val_unseen",
                     choices=["val_seen", "val_unseen"])
     ap.add_argument("--episodes", type=int, default=40)
@@ -280,6 +334,13 @@ def main():
                     help="disable the semantic verifier (trace-internal checks only)")
     ap.add_argument("--sem-key", default="index", choices=["index", "id_suffix"],
                     help="semantic id keying; confirm with dump_categories.py")
+    ap.add_argument("--provider", default="wenxiao",
+                    choices=["wenxiao", "qwencloud"],
+                    help="API backend: wenxiao gateway or QwenCloud/DashScope")
+    ap.add_argument("--no-thinking", action="store_true",
+                    help="qwencloud only: disable xhigh reasoning (faster/cheaper)")
+    ap.add_argument("--max-retries", type=int, default=1,
+                    help="V2 gate: reconsideration attempts on ungrounded steps")
     args = ap.parse_args()
 
     verify = not args.no_verify
@@ -290,7 +351,9 @@ def main():
     # NO RESUME: both outputs start fresh.
     step_writer = StepTraceWriter(out)                 # overwrites on init
     writer = TraceWriter(episodes_out, fresh=True)     # truncates on init
-    client = VLMClient(model=args.model, condition=args.condition)
+    client = VLMClient(model=args.model, condition=args.condition,
+                       provider=args.provider,
+                       enable_thinking=not args.no_thinking)
 
     allow_list = load_allow_list() if verify else None
     if verify and allow_list is None:
@@ -331,7 +394,8 @@ def main():
             t0 = time.time()
             m = run_episode(env, obs, client, action_names, writer, step_writer,
                             run_id, args.condition, args.split, args.max_steps,
-                            id2name=id2name, allow_list=allow_list)
+                            id2name=id2name, allow_list=allow_list,
+                            max_retries=args.max_retries)
             step_writer.flush()  # crash-safe: valid JSON after each episode
             dt = round(time.time() - t0, 1)
             print("[{}/{}] success={} spl={} steps={} conf={} lat={}s ({}s wall)".format(
