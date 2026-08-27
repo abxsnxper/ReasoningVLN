@@ -9,7 +9,7 @@ Writes TWO fresh outputs every run (NO RESUME -- always starts at episode 0):
 
   python run_vln.py --condition V1 --split val_unseen --episodes 40
 
---out defaults to outputs/<run_id>/<split>/traces.json where
+--out defaults to <project_root>/outputs/<run_id>/<split>/traces.json where
 run_id = <cond>_<model>_seed<seed> (e.g. v1_qwen3vlplus_seed100).
 """
 
@@ -20,17 +20,25 @@ import os
 import time
 from typing import Any, Dict, List, Optional, Set
 
-# habitat-lab/ holds the R2R dataset, allow_list.json, .env and outputs/ --
-# all the relative paths below (and in semantic_env.py) are resolved against it.
-os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "habitat-lab"))
+# habitat-lab/ holds the R2R dataset, allow_list.json and .env -- the relative
+# paths below (and in semantic_env.py) are resolved against it. outputs/ lives
+# at the project root (one level up from habitat-lab/), so it survives the chdir.
+_PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
+os.chdir(os.path.join(_PROJECT_ROOT, "habitat-lab"))
 
 import numpy as np
 
-from vlm_client import VLMClient
+from vlm_client import VLMClient, _client as _dashscope_client
 from trace_logger import (EpisodeRecorder, TraceWriter, StepTraceWriter,
                           build_step_record)
 from verifier import verify_step
 from semantic_support import build_id2name
+from conditions.v4 import V4Config, load_v4_config, dump_config as dump_v4_config, run_v4_step
+from conditions.v3 import (V3Config, load_v3_config, dump_config as dump_v3_config,
+                           run_v3_step)
+from conditions.v3_1 import (load_v3_1_config, dump_config as dump_v3_1_config,
+                             run_v3_1_step, SubgoalTracker)
+from perceiver import Perceiver
 
 
 def load_allow_list(path: str = "allow_list.json") -> Optional[Set[str]]:
@@ -129,9 +137,12 @@ def available_frame_ids(step: int, history_frames: int = 3) -> List[int]:
     return list(range(max(0, step - history_frames), step + 1))
 
 
+def _sanitise_model_name(model: str) -> str:
+    return "".join(ch for ch in model.lower() if ch.isalnum())
+
+
 def make_run_id(condition: str, model: str, seed: int) -> str:
-    m = "".join(ch for ch in model.lower() if ch.isalnum())
-    return f"{condition.lower()}_{m}_seed{seed}"
+    return f"{condition.lower()}_{_sanitise_model_name(model)}_seed{seed}"
 
 
 def _is_ungrounded(ev: Dict[str, Any]) -> bool:
@@ -163,7 +174,15 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
                 id2name: Optional[Dict[int, str]] = None,
                 allow_list: Optional[Set[str]] = None,
                 max_retries: int = 1,
-                success_radius: float = 3.0) -> Dict[str, Any]:
+                success_radius: float = 3.0,
+                v4_cfg: Optional[V4Config] = None,
+                v4_verbose: bool = False,
+                v3_cfg: Optional[V3Config] = None,
+                perceiver: Optional[Perceiver] = None,
+                reasoner_client: Any = None,
+                v3_verbose: bool = False,
+                v3_1_cfg: Optional[V3Config] = None,
+                v3_1_verbose: bool = False) -> Dict[str, Any]:
     """Runs the CURRENT episode. `obs` is the observation from env.reset()."""
     ep = env.current_episode
     ep_id = str(getattr(ep, "episode_id", "unknown"))
@@ -171,8 +190,18 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
     instruction = instruction_of(ep)
     geo = geodesic_of(ep)
 
+    # V3/V3.1 have two models (perceiver + reasoner) -- the reasoner is the
+    # one that decides, so it's what gets recorded as "the model" for this
+    # run, same as what make_run_id() already uses for their run_id.
+    if condition in ("V3", "V3_1"):
+        model_label = (v3_1_cfg if condition == "V3_1" else v3_cfg).reasoner_model
+    else:
+        model_label = client.model
     rec = EpisodeRecorder(ep_id, scene_id, instruction, condition,
-                          client.model, split, geo)
+                          model_label, split, geo)
+
+    # V3.1: fresh per-episode sub-goal tracker -- must never persist across episodes.
+    tracker = SubgoalTracker(instruction) if condition == "V3_1" else None
 
     history: List[str] = []
     collided = False
@@ -199,34 +228,94 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
         dtg = get_metric(m, "distance_to_goal", "distance_to_goal_reward")
         coll = collisions_of(m)
 
-        # initial decision + verification
-        res = client.act(rgb, instruction, step, max_steps, history, collided)
-        conf = getattr(res, "confidence", None)
-        v = _verify(res)
-
-        # --- V2 GATE: reconsider ungrounded steps before committing --------------
-        gate = {"fired": False, "retries": 0, "fallback_used": False,
-                "model_action": res.action, "executed_action": res.action}
-        if condition == "V2":
-            while _is_ungrounded(v["evaluator"]) and gate["retries"] < max_retries:
-                gate["fired"] = True
-                gate["retries"] += 1
-                res = client.act(rgb, instruction, step, max_steps, history,
-                                 collided, feedback=_reconsider_feedback(res.trace))
-                conf = getattr(res, "confidence", None)
-                v = _verify(res)
+        # --- V4: grounded best-of-N with LSR-verifier reranking -------------------
+        v4_meta = None
+        if condition == "V4":
+            res, v, v4_meta = run_v4_step(
+                client=client, verify=_verify, rgb=rgb, instruction=instruction,
+                step=step, max_steps=max_steps, history=history, collided=collided,
+                episode_id=ep_id, cfg=v4_cfg)
+            conf = getattr(res, "confidence", None)
             executed = res.action
-            # still ungrounded and about to move forward -> safe fallback (search)
-            
-            gate["model_action"] = res.action
-            gate["executed_action"] = executed
-            if gate["fired"]:
-                gate_fired_steps += 1
-                total_retries += gate["retries"]
-            if gate["fallback_used"]:
-                fallback_steps += 1
+            gate = {"fired": False, "retries": 0, "fallback_used": False,
+                    "model_action": res.action, "executed_action": res.action}
+            if v4_verbose:
+                print("  step {:3d}  K={}  selected={}  spread={:.3f}  LSRs={}".format(
+                    step, v4_meta["K"], v4_meta["selected_index"],
+                    v4_meta["lsr_spread"], v4_meta["candidate_lsr"]))
+        # --- V3: grounding-split (perceiver -> frozen reasoner, image-blind) -----
+        elif condition == "V3":
+            res, perceiver_block, loop_break_block = run_v3_step(
+                perceiver=perceiver, reasoner_client=reasoner_client, cfg=v3_cfg,
+                instruction=instruction, step=step, max_steps=max_steps,
+                history=history, collided=collided, rgb=rgb,
+                semantic_obs=obs.get("semantic") if id2name is not None else None,
+                depth_obs=obs.get("depth"), id2name=id2name, allow_list=allow_list)
+            conf = getattr(res, "confidence", None)
+            executed = res.action
+            v = _verify(res)
+            gate = {"fired": False, "retries": 0, "fallback_used": False,
+                    "model_action": res.action, "executed_action": res.action}
+            if v3_verbose:
+                lm_names = [lm.get("canonical_name") for lm in perceiver_block["landmarks"]]
+                psr = perceiver_block["psr"]
+                print("  step {:3d}  landmarks={}  PSR={}  action={}  landmark_visible={}"
+                     "{}".format(
+                    step, lm_names, "-" if psr is None else round(psr, 3), executed,
+                    v["evaluator"].get("landmark_visible"),
+                    "  [LOOP-BREAK]" if loop_break_block else ""))
+        # --- V3.1: V3 + sub-goal memory + alternating-turn-aware loop-breaker ----
+        elif condition == "V3_1":
+            res, perceiver_block, loop_break_block = run_v3_1_step(
+                perceiver=perceiver, reasoner_client=reasoner_client, cfg=v3_1_cfg,
+                tracker=tracker, instruction=instruction, step=step, max_steps=max_steps,
+                history=history, collided=collided, rgb=rgb,
+                semantic_obs=obs.get("semantic") if id2name is not None else None,
+                depth_obs=obs.get("depth"), id2name=id2name, allow_list=allow_list)
+            conf = getattr(res, "confidence", None)
+            executed = res.action
+            v = _verify(res)
+            gate = {"fired": False, "retries": 0, "fallback_used": False,
+                    "model_action": res.action, "executed_action": res.action}
+            if v3_1_verbose:
+                lm_names = [lm.get("canonical_name") for lm in perceiver_block["landmarks"]]
+                psr = perceiver_block["psr"]
+                sg = "{}/{}".format(perceiver_block.get("subgoal_index", 0) + 1,
+                                    perceiver_block.get("subgoal_total", 1))
+                print("  step {:3d}  subgoal={}  landmarks={}  PSR={}  action={}  "
+                     "landmark_visible={}{}".format(
+                    step, sg, lm_names, "-" if psr is None else round(psr, 3), executed,
+                    v["evaluator"].get("landmark_visible"),
+                    "  [LOOP-BREAK]" if loop_break_block else ""))
         else:
-            executed = res.action
+            # initial decision + verification
+            res = client.act(rgb, instruction, step, max_steps, history, collided)
+            conf = getattr(res, "confidence", None)
+            v = _verify(res)
+
+            # --- V2 GATE: reconsider ungrounded steps before committing --------------
+            gate = {"fired": False, "retries": 0, "fallback_used": False,
+                    "model_action": res.action, "executed_action": res.action}
+            if condition == "V2":
+                while _is_ungrounded(v["evaluator"]) and gate["retries"] < max_retries:
+                    gate["fired"] = True
+                    gate["retries"] += 1
+                    res = client.act(rgb, instruction, step, max_steps, history,
+                                     collided, feedback=_reconsider_feedback(res.trace))
+                    conf = getattr(res, "confidence", None)
+                    v = _verify(res)
+                executed = res.action
+                # still ungrounded and about to move forward -> safe fallback (search)
+
+                gate["model_action"] = res.action
+                gate["executed_action"] = executed
+                if gate["fired"]:
+                    gate_fired_steps += 1
+                    total_retries += gate["retries"]
+                if gate["fallback_used"]:
+                    fallback_steps += 1
+            else:
+                executed = res.action
 
         # episode JSONL — log the EXECUTED action (task metrics reflect reality)
         rec.add_step(step, executed, res.action_valid, res.parse_ok,
@@ -242,6 +331,9 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
             parse_ok=res.parse_ok, evaluator=v["evaluator"],
             error_label=v["error_label"], geom=v["geom"],
             gate=(gate if condition == "V2" else None),
+            v4=(v4_meta if condition == "V4" else None),
+            perceiver=(perceiver_block if condition in ("V3", "V3_1") else None),
+            loop_break=(loop_break_block if condition in ("V3", "V3_1") else None),
         ))
 
         act_key = action_names.get(executed) or action_names.get("turn_right")
@@ -324,8 +416,11 @@ def build_env(split: str, max_steps: int, verify: bool = True):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--condition", choices=["V0", "V1", "V2"], default="V1",
-                    help="V0 action-only, V1 grounded trace, V2 verification gate")
+    ap.add_argument("--condition", choices=["V0", "V1", "V2", "V3", "V3_1", "V4"], default="V1",
+                    help="V0 action-only, V1 grounded trace, V2 verification gate, "
+                         "V3 grounding-split (perceiver+frozen reasoner), "
+                         "V3_1 V3 + sub-goal memory + alternating-turn loop-breaker, "
+                         "V4 grounded best-of-N reranking")
     ap.add_argument("--split", default="val_unseen",
                     choices=["val_seen", "val_unseen"])
     ap.add_argument("--episodes", type=int, default=40)
@@ -338,26 +433,128 @@ def main():
                     help="disable the semantic verifier (trace-internal checks only)")
     ap.add_argument("--sem-key", default="index", choices=["index", "id_suffix"],
                     help="semantic id keying; confirm with dump_categories.py")
-    ap.add_argument("--provider", default="wenxiao",
-                    choices=["wenxiao", "qwencloud"],
-                    help="API backend: wenxiao gateway or QwenCloud/DashScope")
     ap.add_argument("--no-thinking", action="store_true",
-                    help="qwencloud only: disable xhigh reasoning (faster/cheaper)")
+                    help="disable xhigh reasoning on DashScope reasoning models (faster/cheaper)")
     ap.add_argument("--max-retries", type=int, default=1,
                     help="V2 gate: reconsideration attempts on ungrounded steps")
+    ap.add_argument("--v4-config", default=os.path.join(
+                        _PROJECT_ROOT, "configs", "conditions", "v4.yaml"),
+                    help="V4: path to the YAML defaults (K, temperature, seed, ...)")
+    ap.add_argument("--k", type=int, default=None,
+                    help="V4: override K (candidates per step) from the config")
+    ap.add_argument("--temperature", type=float, default=None,
+                    help="V4: override sampling temperature from the config")
+    ap.add_argument("--smoke", action="store_true",
+                    help="force split=val_seen, episodes=2, and print per-step "
+                         "diagnostics; defaults condition to V4 unless --condition "
+                         "V3 is given (V4: K/selected-index/candidate-LSRs/spread; "
+                         "V3: perceiver landmarks/PSR/action/landmark_visible)")
+    ap.add_argument("--episode-offset", type=int, default=0,
+                    help="skip this many episodes into the split before starting "
+                         "(e.g. to pick a different --smoke episode)")
+    ap.add_argument("--v3-config", default=os.path.join(
+                        _PROJECT_ROOT, "configs", "conditions", "v3.yaml"),
+                    help="V3: path to the YAML defaults (models, handoff_mode, thresholds, ...)")
+    ap.add_argument("--v3-1-config", default=os.path.join(
+                        _PROJECT_ROOT, "configs", "conditions", "v3_1.yaml"),
+                    help="V3_1: path to the YAML defaults (same fields as V3)")
+    ap.add_argument("--perceiver-model", default=None,
+                    help="V3/V3_1: override perceiver_model from the config")
+    ap.add_argument("--reasoner-model", default=None,
+                    help="V3/V3_1: override reasoner_model from the config")
     args = ap.parse_args()
 
+    if args.smoke:
+        if args.condition not in ("V3", "V3_1", "V4"):
+            print("--smoke forces condition=V4 (was {})".format(args.condition))
+            args.condition = "V4"
+        args.split = "val_seen"
+        args.episodes = 2
+
     verify = not args.no_verify
-    run_id = make_run_id(args.condition, args.model, args.seed)
-    out = args.out or os.path.join("outputs", run_id, args.split, "traces.json")
+
+    # V3's run_id uses the REASONER model (the model that decides), so its
+    # config has to be resolved before run_id -- unlike V4, which reuses
+    # --model directly. The perceiver model is ALSO encoded (a "_perc<name>"
+    # suffix, matching the naming already used in outputs/ by an earlier V3
+    # attempt) -- otherwise two runs that only differ by --perceiver-model
+    # would collide on the same run_id and silently overwrite each other.
+    v3_cfg = None
+    v3_1_cfg = None
+    if args.condition == "V3":
+        v3_cfg = load_v3_config(
+            args.v3_config, perceiver_model=args.perceiver_model,
+            reasoner_model=args.reasoner_model, seed=args.seed,
+            enable_thinking=not args.no_thinking)
+        run_id = (make_run_id(args.condition, v3_cfg.reasoner_model, args.seed)
+                  + "_perc" + _sanitise_model_name(v3_cfg.perceiver_model))
+    elif args.condition == "V3_1":
+        v3_1_cfg = load_v3_1_config(
+            args.v3_1_config, perceiver_model=args.perceiver_model,
+            reasoner_model=args.reasoner_model, seed=args.seed,
+            enable_thinking=not args.no_thinking)
+        run_id = (make_run_id(args.condition, v3_1_cfg.reasoner_model, args.seed)
+                  + "_perc" + _sanitise_model_name(v3_1_cfg.perceiver_model))
+    else:
+        run_id = make_run_id(args.condition, args.model, args.seed)
+
+    out = args.out or os.path.join(_PROJECT_ROOT, "outputs", run_id, args.split, "traces.json")
     episodes_out = os.path.splitext(out)[0] + "_episodes.jsonl"
 
     # NO RESUME: both outputs start fresh.
     step_writer = StepTraceWriter(out)                 # overwrites on init
     writer = TraceWriter(episodes_out, fresh=True)     # truncates on init
     client = VLMClient(model=args.model, condition=args.condition,
-                       provider=args.provider,
                        enable_thinking=not args.no_thinking)
+
+    v4_cfg = None
+    if args.condition == "V4":
+        v4_cfg = load_v4_config(
+            args.v4_config, K=args.k, temperature=args.temperature,
+            seed=args.seed, model=args.model,
+            enable_thinking=not args.no_thinking)
+        run_dir = os.path.join(_PROJECT_ROOT, "outputs", run_id)
+        cfg_path = dump_v4_config(run_dir, run_id, v4_cfg, extra={
+            "split": args.split, "episodes": args.episodes,
+            "max_steps": args.max_steps, "no_verify": args.no_verify,
+        })
+        print("V4 config -> {}".format(cfg_path))
+        print("V4: K={} temperature={} seed={}".format(
+            v4_cfg.K, v4_cfg.temperature, v4_cfg.seed))
+
+    perceiver = None
+    reasoner_client = None
+    if args.condition == "V3":
+        perceiver = Perceiver(model=v3_cfg.perceiver_model, max_tokens=v3_cfg.max_tokens,
+                              enable_thinking=v3_cfg.enable_thinking,
+                              timeout=v3_cfg.timeout,
+                              parse_retries=v3_cfg.perceiver_parse_retries)
+        reasoner_client = _dashscope_client()
+        run_dir = os.path.join(_PROJECT_ROOT, "outputs", run_id)
+        cfg_path = dump_v3_config(run_dir, run_id, v3_cfg, extra={
+            "split": args.split, "episodes": args.episodes,
+            "max_steps": args.max_steps, "no_verify": args.no_verify,
+        })
+        print("V3 config -> {}".format(cfg_path))
+        print("V3: perceiver={} reasoner={} handoff_mode={} rotation_break_threshold={}".format(
+            v3_cfg.perceiver_model, v3_cfg.reasoner_model, v3_cfg.handoff_mode,
+            v3_cfg.rotation_break_threshold))
+    elif args.condition == "V3_1":
+        perceiver = Perceiver(model=v3_1_cfg.perceiver_model, max_tokens=v3_1_cfg.max_tokens,
+                              enable_thinking=v3_1_cfg.enable_thinking,
+                              timeout=v3_1_cfg.timeout,
+                              parse_retries=v3_1_cfg.perceiver_parse_retries)
+        reasoner_client = _dashscope_client()
+        run_dir = os.path.join(_PROJECT_ROOT, "outputs", run_id)
+        cfg_path = dump_v3_1_config(run_dir, run_id, v3_1_cfg, extra={
+            "split": args.split, "episodes": args.episodes,
+            "max_steps": args.max_steps, "no_verify": args.no_verify,
+        })
+        print("V3.1 config -> {}".format(cfg_path))
+        print("V3.1: perceiver={} reasoner={} handoff_mode={} rotation_break_threshold={} "
+             "(alternating-turn-aware)".format(
+            v3_1_cfg.perceiver_model, v3_1_cfg.reasoner_model, v3_1_cfg.handoff_mode,
+            v3_1_cfg.rotation_break_threshold))
 
     allow_list = load_allow_list() if verify else None
     if verify and allow_list is None:
@@ -372,13 +569,26 @@ def main():
     print("traces  -> {}".format(out))
     print("episodes-> {}".format(episodes_out))
 
-    total = min(args.episodes, len(env.episodes))
+    offset = max(0, args.episode_offset)
+    total = min(args.episodes, max(0, len(env.episodes) - offset))
+    if offset:
+        print("Skipping the first {} episode(s) of {} ...".format(offset, len(env.episodes)))
+    if args.condition == "V3":
+        model_desc = "{} (perceiver) / {} (reasoner)".format(
+            v3_cfg.perceiver_model, v3_cfg.reasoner_model)
+    elif args.condition == "V3_1":
+        model_desc = "{} (perceiver) / {} (reasoner)".format(
+            v3_1_cfg.perceiver_model, v3_1_cfg.reasoner_model)
+    else:
+        model_desc = args.model
     print("Running {} episodes (fresh, no resume), condition {}, model {}".format(
-        total, args.condition, args.model))
+        total, args.condition, model_desc))
 
     sem_cache: Dict[str, Optional[Dict[int, str]]] = {}
 
     try:
+        for _ in range(offset):
+            env.reset()  # advance past skipped episodes (sequential iterator)
         for i in range(total):
             obs = env.reset()
             # Build the semantic lookup once per scene (cached).
@@ -399,7 +609,11 @@ def main():
             m = run_episode(env, obs, client, action_names, writer, step_writer,
                             run_id, args.condition, args.split, args.max_steps,
                             id2name=id2name, allow_list=allow_list,
-                            max_retries=args.max_retries)
+                            max_retries=args.max_retries,
+                            v4_cfg=v4_cfg, v4_verbose=args.smoke,
+                            v3_cfg=v3_cfg, perceiver=perceiver,
+                            reasoner_client=reasoner_client, v3_verbose=args.smoke,
+                            v3_1_cfg=v3_1_cfg, v3_1_verbose=args.smoke)
             step_writer.flush()  # crash-safe: valid JSON after each episode
             dt = round(time.time() - t0, 1)
             print("[{}/{}] success={} spl={} steps={} conf={} lat={}s ({}s wall)".format(

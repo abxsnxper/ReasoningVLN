@@ -161,7 +161,10 @@ def build_step_record(run_id: str, episode_id: Any, scene_id: Any, step_id: int,
                       evaluator: Optional[Dict[str, Any]] = None,
                       error_label: Optional[str] = None,
                       geom: Optional[Dict[str, Any]] = None,
-                      gate: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                      gate: Optional[Dict[str, Any]] = None,
+                      v4: Optional[Dict[str, Any]] = None,
+                      perceiver: Optional[Dict[str, Any]] = None,
+                      loop_break: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """One §5.2 record. `action` is the EXECUTED action. The model's own trace is
     preserved as-is (its trace.action may differ from the executed action when the
     V2 gate applies a safe fallback; see the `gate` block)."""
@@ -197,6 +200,12 @@ def build_step_record(run_id: str, episode_id: Any, scene_id: Any, step_id: int,
         record["geom"] = geom
     if gate:
         record["gate"] = gate                # V2: fired, retries, fallback, actions
+    if v4:
+        record["v4"] = v4                    # V4: K, per-candidate LSR, selected index, spread
+    if perceiver:
+        record["perceiver"] = perceiver      # V3: landmarks, raw text, carried_forward, PSR
+    if loop_break:
+        record["loop_break"] = loop_break    # V3: rotation loop-breaker (STOP-only, no substitution)
     return record
 
 

@@ -1,14 +1,17 @@
 """
-VLM client for the wenxiao gateway.
+VLM client for Alibaba Cloud Model Studio (DashScope), OpenAI-compatible mode.
 
-Wraps the OpenAI-compatible endpoint the plan specifies, with:
-  - the required curl/8.4.0 User-Agent (Cloudflare 403s without it)
+Wraps the DashScope chat.completions endpoint with:
   - strict JSON parsing into the grounded-trace schema
   - V0 (action-only) and V1 (grounded trace) prompt conditions
   - one schema-only retry, then a logged fallback (never crashes the rollout)
 
-V1 now follows HTML §5.1 in full: evidence carries frame_id, navigation_state
+V1 follows HTML §5.1 in full: evidence carries frame_id, navigation_state
 carries `uncertain`, and the model self-reports `confidence` in [0,1].
+
+The wenxiao gateway this used to talk to is decommissioned; DashScope is now
+the only backend. Auth is DASHSCOPE_API_KEY -- this module hard-fails at
+client construction if it is unset.
 
 Python 3.9 compatible.
 """
@@ -16,6 +19,7 @@ Python 3.9 compatible.
 import base64
 import io
 import json
+import logging
 import os
 import re
 import time
@@ -28,30 +32,46 @@ from PIL import Image
 
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "habitat-lab", ".env"))
 
-GATEWAY_BASE_URL = os.getenv("GATEWAY_BASE_URL", "https://qwen.wenxiao.link/v1")
+log = logging.getLogger(__name__)
+
 DEFAULT_MODEL = os.getenv("VLM_MODEL", "qwen3-vl-plus")
 
-# QwenCloud / DashScope OpenAI-compatible endpoint. Override region via QWEN_BASE_URL:
-#   Singapore : https://dashscope-intl.aliyuncs.com/compatible-mode/v1  (default)
+# DashScope OpenAI-compatible endpoint. We run from Perth -> Singapore/international
+# region by default. Override via DASHSCOPE_BASE_URL if you need another region:
+#   Singapore  : https://dashscope-intl.aliyuncs.com/compatible-mode/v1  (default)
 #   US-Virginia: https://dashscope-us.aliyuncs.com/compatible-mode/v1
 #   Beijing    : https://dashscope.aliyuncs.com/compatible-mode/v1
-QWEN_BASE_URL = os.getenv("QWEN_BASE_URL",
-                          "https://dashscope-intl.aliyuncs.com/compatible-mode/v1")
+DASHSCOPE_BASE_URL = os.getenv("DASHSCOPE_BASE_URL",
+                               "https://dashscope-intl.aliyuncs.com/compatible-mode/v1")
 
 ACTIONS = ["move_forward", "turn_left", "turn_right", "stop"]
 
+# Models known NOT to resolve on DashScope. If a caller requests one of these,
+# fail loudly and by name -- never silently reroute to a Qwen model, or two
+# conditions run "the same model" become incomparable without anyone noticing.
+_NON_DASHSCOPE_MODELS = {"kimi-k2.6", "kimi-k2", "kimi"}
 
-def _client(provider: str = "wenxiao") -> OpenAI:
-    if provider == "qwencloud":
-        key = os.environ.get("QWEN_KEY", "").strip()
-        if not key:
-            raise RuntimeError("QWEN_KEY not set in environment (.env)")
-        # DashScope needs no curl User-Agent; standard OpenAI-compatible auth.
-        return OpenAI(api_key=key, base_url=QWEN_BASE_URL, max_retries=0)
-    # default: wenxiao gateway
-    key = os.environ["GATEWAY_KEYS"].split(",")[0].strip()
-    return OpenAI(api_key=key, base_url=GATEWAY_BASE_URL, max_retries=0,
-                  default_headers={"User-Agent": "curl/8.4.0"})
+
+def _check_model(model: str) -> None:
+    m = (model or "").strip().lower()
+    if m in _NON_DASHSCOPE_MODELS or m.startswith("kimi"):
+        raise RuntimeError(
+            "Model '{}' is not available on DashScope (this gateway migration "
+            "dropped Kimi support). Refusing to silently reroute it to a Qwen "
+            "model -- pick a DashScope-resolvable model explicitly.".format(model))
+    if not m.startswith("qwen"):
+        log.warning("VLMClient: model '%s' is not a Qwen model string -- it may "
+                    "not resolve on the DashScope endpoint.", model)
+
+
+def _client() -> OpenAI:
+    key = os.environ.get("DASHSCOPE_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError(
+            "DASHSCOPE_API_KEY not set. Export it before running, e.g.:\n"
+            "  export DASHSCOPE_API_KEY=sk-...\n"
+            "(or add it to habitat-lab/.env)")
+    return OpenAI(api_key=key, base_url=DASHSCOPE_BASE_URL, max_retries=0)
 
 
 def frame_to_b64(rgb: np.ndarray, size: int = 512, quality: int = 85) -> str:
@@ -194,15 +214,15 @@ class VLMResult:
 
 class VLMClient:
     def __init__(self, model: str = DEFAULT_MODEL, condition: str = "V1",
-                 max_tokens: int = 500, provider: str = "wenxiao",
+                 max_tokens: int = 500,
                  enable_thinking: bool = True, timeout: float = 180.0):
+        _check_model(model)
         self.model = model
         self.condition = condition  # "V0" or "V1"
         self.max_tokens = max_tokens
-        self.provider = provider
-        self.enable_thinking = enable_thinking  # qwencloud reasoning models
+        self.enable_thinking = enable_thinking  # DashScope reasoning models (e.g. qwen3.8-max)
         self.timeout = timeout
-        self.client = _client(provider)
+        self.client = _client()
 
     def _prompt(self, instruction: str, step: int, max_steps: int,
                 history: List[str], collided: bool,
@@ -222,15 +242,15 @@ class VLMClient:
             p += "\n\nRECONSIDER: " + feedback + "\n"
         return p
 
-    def _call(self, prompt: str, b64: str) -> Tuple[str, float]:
+    def _call(self, prompt: str, b64: str, temperature: float = 0.0,
+              seed: Optional[int] = None) -> Tuple[str, float]:
         t0 = time.time()
         # With thinking ON, reasoning tokens can consume the budget before the JSON
         # answer is produced -> truncated/unparseable trace. Give it generous room.
-        think_on = (self.provider == "qwencloud" and self.enable_thinking)
-        max_toks = max(self.max_tokens, 4000) if think_on else self.max_tokens
+        max_toks = max(self.max_tokens, 4000) if self.enable_thinking else self.max_tokens
         kwargs = dict(
             model=self.model,
-            temperature=0,
+            temperature=temperature,
             max_tokens=max_toks,
             timeout=self.timeout,   # fail slow calls instead of hanging forever
             messages=[
@@ -241,17 +261,25 @@ class VLMClient:
                     {"type": "text", "text": prompt},
                 ]},
             ],
+            # DashScope reasoning models (e.g. qwen3.8-max) default to xhigh
+            # thinking. Pass the toggle through so the run evaluates the mode you chose.
+            extra_body={"enable_thinking": self.enable_thinking},
         )
-        # QwenCloud/DashScope reasoning models (e.g. qwen3.8-max) default to xhigh
-        # thinking. Pass the toggle through so the run evaluates the mode you chose.
-        if self.provider == "qwencloud":
-            kwargs["extra_body"] = {"enable_thinking": self.enable_thinking}
+        if seed is not None:
+            kwargs["seed"] = seed  # best-effort determinism; see act()'s docstring
         resp = self.client.chat.completions.create(**kwargs)
         return resp.choices[0].message.content, time.time() - t0
 
     def act(self, rgb: np.ndarray, instruction: str, step: int,
             max_steps: int, history: List[str],
-            collided: bool = False, feedback: Optional[str] = None) -> VLMResult:
+            collided: bool = False, feedback: Optional[str] = None,
+            temperature: float = 0.0, seed: Optional[int] = None) -> VLMResult:
+        """`temperature`/`seed` default to the original deterministic (T=0, no
+        seed) behaviour -- V0/V1/V2 callers that don't pass them are unaffected.
+        V4 passes temperature>0 and a per-call seed to sample K diverse
+        candidates; `seed` is forwarded to the API as a best-effort determinism
+        hint (honoured if the backend supports it) -- V4's own selection is
+        deterministic regardless (argmax-LSR, first-max tie-break)."""
         b64 = frame_to_b64(rgb)
         prompt = self._prompt(instruction, step, max_steps, history, collided, feedback)
 
@@ -262,7 +290,7 @@ class VLMClient:
         # one schema-only retry
         for attempt in range(2):
             try:
-                raw, dt = self._call(prompt, b64)
+                raw, dt = self._call(prompt, b64, temperature=temperature, seed=seed)
                 latency += dt
             except Exception as exc:  # network / gateway error
                 err = "api_error: " + str(exc)[:80]

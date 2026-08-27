@@ -1,0 +1,23 @@
+# V3: grounding-split (modality-decoupling), NavGPT-style.
+# Loaded by conditions.v3.load_v3_config(); CLI overrides on run_vln.py layer
+# on top of these.
+
+perceiver_model: qwen3-vl-flash
+reasoner_model: qwen3-vl-plus
+
+# Handoff format seam -- only "text_list" is implemented today. See
+# conditions/v3.py's _format_handoff() for the extension point.
+handoff_mode: text_list
+
+perceiver_parse_retries: 2
+rotation_break_threshold: 6
+
+seed: 100
+max_tokens: 500
+enable_thinking: true
+timeout: 180.0
+
+# Same frozen values verifier.py / spatial_rules.py / metrics.py already use.
+# Dumped into outputs/<run_id>/config.json for self-description.
+success_radius: 3.0
+tau_grnd: 0.5

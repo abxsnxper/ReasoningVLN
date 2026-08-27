@@ -23,9 +23,6 @@ import os
 from collections import defaultdict, Counter
 from typing import Any, Dict, List, Optional
 
-# habitat-lab/outputs/ is where run_vln.py actually writes runs.
-os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "habitat-lab"))
-
 SUCCESS_RADIUS = 3.0      # d_succ (§6.3)
 FORWARD_STEP = 0.25       # m per move_forward (config §4.4)
 TAU_GRND = 0.5            # per-episode grounding threshold for GSR/SUR -- FREEZE on pilot
@@ -190,6 +187,16 @@ def grounding_metrics(steps: List[Dict[str, Any]],
     uar = unsup / len(D) if D else None
     tpr = schema_ok / len(D)
 
+    # PSR (V3 diagnostic): fraction of the PERCEIVER's emitted landmarks that
+    # are actually present in the frame (perceiver.compute_psr, logged per
+    # step under s["perceiver"]["psr"]). Same forced-stop exclusion as every
+    # other grounding metric (D already has loop_break steps dropped). None
+    # for non-V3 steps (no "perceiver" block) -- those are simply skipped, so
+    # this is a no-op on V0/V1/V2/V4 runs.
+    psr_d = [s for s in D if isinstance(s.get("perceiver"), dict)
+             and s["perceiver"].get("psr") is not None]
+    psr = (sum(s["perceiver"]["psr"] for s in psr_d) / len(psr_d)) if psr_d else None
+
     # GSR / SUR need per-episode grounding aggregate g_e
     ge = {}
     for eid, sl in eps_index.items():
@@ -219,9 +226,9 @@ def grounding_metrics(steps: List[Dict[str, Any]],
     err = Counter(s.get("error_label") for s in D if s.get("error_label"))
 
     return {"TPR": tpr, "LSR": lsr, "SRA": sra, "ILA": ila, "AEC": aec,
-            "UAR": uar, "GSR": gsr, "SUR": sur,
-            "auto_verifiable_steps": len(lv_av), "decision_steps": len(D),
-            "errors": dict(err)}
+            "UAR": uar, "GSR": gsr, "SUR": sur, "PSR": psr,
+            "auto_verifiable_steps": len(lv_av), "psr_steps": len(psr_d),
+            "decision_steps": len(D), "errors": dict(err)}
 
 
 # --------------------------------------------------------------------------- #
@@ -289,7 +296,7 @@ def print_grounding(rows):
             ("split", "split", 11),
             ("TPR", "TPR", 6), ("LSR", "LSR", 6), ("SRA", "SRA", 6),
             ("ILA", "ILA", 6), ("AEC", "AEC", 6), ("UAR", "UAR", 6),
-            ("GSR", "GSR", 6), ("SUR", "SUR", 6),
+            ("GSR", "GSR", 6), ("SUR", "SUR", 6), ("PSR", "PSR", 6),
             ("auto_verifiable_steps", "AVsteps", 8)]
     head = " ".join(h.ljust(w) for _, h, w in cols)
     print(head); print("-" * len(head))

@@ -16,9 +16,6 @@ Writes back to the same files (a .bak copy is made once).
 
 import argparse, glob, json, os, shutil
 
-# habitat-lab/outputs/ is where run_vln.py actually writes runs.
-os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "habitat-lab"))
-
 RADIUS = 3.0
 FWD = 0.25
 
