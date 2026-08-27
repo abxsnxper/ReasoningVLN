@@ -1,14 +1,14 @@
 """
 make_casebook.py -- scripted version of the manual per-episode forensics done
-throughout this project's V3 ablation work (the "V3 Failure Survey"). For one
+throughout this project's V6 (formerly V3) ablation work (the "V3 Failure Survey"). For one
 run directory, emits a structured casebook: per-episode outcome, whether the
 rotation loop-breaker fired, and whether the model's `active_instruction_span`
 ever regresses to an earlier sub-goal (segmentation via
 `rollout._segment_subgoals`, applied post-hoc so it works on ANY condition's
-traces, not just V3.1's).
+traces, not just V6.1's).
 
-  python scripts/make_casebook.py outputs/v3_qwen3vlplus_seed100/val_unseen \
-      --out outputs/v3_qwen3vlplus_seed100/val_unseen/casebook
+  python scripts/make_casebook.py outputs/v6_qwen3vlplus_seed100/val_unseen \
+      --out outputs/v6_qwen3vlplus_seed100/val_unseen/casebook
 
 Writes <out>.json (full structured data) and <out>.md (short human summary).
 """

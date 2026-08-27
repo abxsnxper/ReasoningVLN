@@ -1,13 +1,13 @@
 """
 tests/test_rollout.py -- vln_grounding.rollout coverage: condition dispatch
-(V3/V3.1 perceiver+reasoner pipeline, V4 best-of-N reranking) and the
+(V6/V6.1 perceiver+reasoner pipeline, V7 best-of-N reranking) and the
 Perceiver's carry-forward behavior it depends on. Migrates
 test_v4_reranking.py's three properties onto the new import paths, plus
 SubgoalTracker/segmentation coverage (moved here from test_v3_1.py, since
 both classes now live in rollout.py, not a separate conditions/ module) and a
 Perceiver carry-forward test (moved from test_v3_grounding_split.py --
 Perceiver itself now lives in vlm_client.py, but it's exercised here as part
-of the V3 step-dispatch pipeline, same as before).
+of the V6 step-dispatch pipeline, same as before).
 
 No network, no habitat env.
 
@@ -28,8 +28,8 @@ sys.path.insert(0, _PROJECT_ROOT)
 import numpy as np  # noqa: E402
 
 from vln_grounding import rollout  # noqa: E402
-from vln_grounding.rollout import (V3Config, V4Config, candidate_lsr, run_v4_step,
-                                   run_v3_step, run_v3_1_step, SubgoalTracker,
+from vln_grounding.rollout import (V6Config, V7Config, candidate_lsr, run_v7_step,
+                                   run_v6_step, run_v6_1_step, SubgoalTracker,
                                    _segment_subgoals)  # noqa: E402
 from vln_grounding.schemas import VLMResult, PerceiverResult  # noqa: E402
 from vln_grounding.vlm_client import Perceiver  # noqa: E402
@@ -86,14 +86,14 @@ _VALID_REASONER_JSON = (
     '"action":"turn_left","confidence":0.5}')
 
 
-def _reasoner_json_v3_1(action, subgoal_complete):
+def _reasoner_json_v6_1(action, subgoal_complete):
     return ('{{"active_instruction_span":"","evidence":[],"navigation_state":{{}},'
            '"action":"{}","confidence":0.5,"subgoal_complete":{}}}').format(
         action, "true" if subgoal_complete else "false")
 
 
 class _StubVLMClient:
-    """Mimics VLMClient.act()'s signature for V4."""
+    """Mimics VLMClient.act()'s signature for V7."""
 
     def __init__(self, actions):
         self.actions = actions
@@ -144,7 +144,7 @@ class LSRReuseTest(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------- #
-# Perceiver carry-forward (exercised as part of the V3 pipeline)
+# Perceiver carry-forward (exercised as part of the V6 pipeline)
 # --------------------------------------------------------------------------- #
 class PerceiverCarryForwardTest(unittest.TestCase):
     def test_good_then_all_bad_carries_forward_last_good_list(self):
@@ -173,7 +173,7 @@ class PerceiverCarryForwardTest(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------- #
-# sub-goal segmentation + tracker (rollout.py, shared by V3.1)
+# sub-goal segmentation + tracker (rollout.py, shared by V6.1)
 # --------------------------------------------------------------------------- #
 class SubgoalTrackerTest(unittest.TestCase):
     def test_segments_sentences_and_newlines(self):
@@ -212,15 +212,15 @@ class SubgoalTrackerTest(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------- #
-# V3 step dispatch
+# V6 step dispatch
 # --------------------------------------------------------------------------- #
-class V3StepDispatchTest(unittest.TestCase):
+class V6StepDispatchTest(unittest.TestCase):
     def test_runs_perceiver_then_reasoner_and_returns_a_result(self):
-        cfg = V3Config(rotation_break_threshold=6)
+        cfg = V6Config(rotation_break_threshold=6)
         perceiver = _StubPerceiver([{"canonical_name": "door", "raw_name": "door",
                                     "spatial_hint": "front", "confidence": 0.8}])
         reasoner_client = _StubOpenAIClient(_VALID_REASONER_JSON)
-        result, perceiver_block, loop_break = run_v3_step(
+        result, perceiver_block, loop_break = run_v6_step(
             perceiver=perceiver, reasoner_client=reasoner_client, cfg=cfg,
             instruction="go to the door", step=0, max_steps=60, history=[],
             collided=False, rgb=_DUMMY_RGB, semantic_obs=None, depth_obs=None,
@@ -231,10 +231,10 @@ class V3StepDispatchTest(unittest.TestCase):
         self.assertEqual(perceiver_block["landmarks"][0]["canonical_name"], "door")
 
     def test_reasoner_call_carries_no_image_content(self):
-        cfg = V3Config(rotation_break_threshold=6)
+        cfg = V6Config(rotation_break_threshold=6)
         perceiver = _StubPerceiver([])
         reasoner_client = _StubOpenAIClient(_VALID_REASONER_JSON)
-        run_v3_step(perceiver=perceiver, reasoner_client=reasoner_client, cfg=cfg,
+        run_v6_step(perceiver=perceiver, reasoner_client=reasoner_client, cfg=cfg,
                    instruction="x", step=0, max_steps=60, history=[], collided=False,
                    rgb=_DUMMY_RGB, semantic_obs=None, depth_obs=None, id2name=None,
                    allow_list=None)
@@ -244,29 +244,29 @@ class V3StepDispatchTest(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------- #
-# V3.1 step dispatch: sub-goal advancement across calls
+# V6.1 step dispatch: sub-goal advancement across calls
 # --------------------------------------------------------------------------- #
-class V3_1StepDispatchTest(unittest.TestCase):
+class V6_1StepDispatchTest(unittest.TestCase):
     def test_reasoner_signal_advances_tracker_for_the_next_step(self):
-        cfg = V3Config(rotation_break_threshold=6)
+        cfg = V6Config(rotation_break_threshold=6)
         tracker = SubgoalTracker("Walk to the door. Turn left at the table.")
         perceiver = _StubPerceiver([{"canonical_name": "door", "raw_name": "door",
                                     "spatial_hint": "front", "confidence": 0.8}])
         reasoner_client = _StubOpenAIClient([
-            _reasoner_json_v3_1("move_forward", True),
-            _reasoner_json_v3_1("turn_left", False),
+            _reasoner_json_v6_1("move_forward", True),
+            _reasoner_json_v6_1("turn_left", False),
         ])
         self.assertEqual(tracker.current(), "Walk to the door.")
-        run_v3_1_step(perceiver=perceiver, reasoner_client=reasoner_client, cfg=cfg,
+        run_v6_1_step(perceiver=perceiver, reasoner_client=reasoner_client, cfg=cfg,
                       tracker=tracker, instruction="Walk to the door. Turn left at the table.",
                       step=0, max_steps=60, history=[], collided=False, rgb=_DUMMY_RGB,
                       semantic_obs=None, depth_obs=None, id2name=None, allow_list=None)
         self.assertEqual(tracker.current(), "Turn left at the table.")
 
     def test_alternating_turn_loop_breaker_fires(self):
-        cfg = V3Config(rotation_break_threshold=6)
+        cfg = V6Config(rotation_break_threshold=6)
         history = ["turn_right", "turn_left"] * 3
-        result, _pb, loop_break = run_v3_1_step(
+        result, _pb, loop_break = run_v6_1_step(
             perceiver=_ExplodingPerceiver(), reasoner_client=_ExplodingClient(),
             cfg=cfg, tracker=SubgoalTracker("Go to the door."), instruction="Go to the door.",
             step=6, max_steps=60, history=history, collided=False, rgb=None,
@@ -276,7 +276,7 @@ class V3_1StepDispatchTest(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------- #
-# V4: grounded best-of-N reranking
+# V7: grounded best-of-N reranking
 # --------------------------------------------------------------------------- #
 class CandidateLSRTest(unittest.TestCase):
     def test_true_false_none_mapping(self):
@@ -290,9 +290,9 @@ class ArgmaxSelectionTest(unittest.TestCase):
         actions = ["turn_left", "turn_right", "move_forward", "turn_left", "stop"]
         client = _StubVLMClient(actions)
         verify = _make_verify([False, False, True, False, False])
-        cfg = V4Config(K=5, temperature=0.7, seed=100)
+        cfg = V7Config(K=5, temperature=0.7, seed=100)
 
-        res, v, meta = run_v4_step(
+        res, v, meta = run_v7_step(
             client=client, verify=verify, rgb=None, instruction="go to the kitchen",
             step=0, max_steps=60, history=[], collided=False, episode_id="ep0", cfg=cfg)
 
@@ -308,9 +308,9 @@ class ArgmaxSelectionTest(unittest.TestCase):
         actions = ["turn_left", "move_forward", "stop"]
         client = _StubVLMClient(actions)
         verify = _make_verify([True, True, False])
-        cfg = V4Config(K=3, temperature=0.7, seed=100)
+        cfg = V7Config(K=3, temperature=0.7, seed=100)
 
-        res, v, meta = run_v4_step(
+        res, v, meta = run_v7_step(
             client=client, verify=verify, rgb=None, instruction="go to the kitchen",
             step=3, max_steps=60, history=[], collided=False, episode_id="ep0", cfg=cfg)
 
@@ -320,14 +320,14 @@ class ArgmaxSelectionTest(unittest.TestCase):
     def test_same_seed_reproduces_same_per_call_seeds(self):
         verify_a = _make_verify([True, False])
         verify_b = _make_verify([True, False])
-        cfg = V4Config(K=2, temperature=0.7, seed=100)
+        cfg = V7Config(K=2, temperature=0.7, seed=100)
         client_a = _StubVLMClient(["turn_left", "move_forward"])
         client_b = _StubVLMClient(["turn_left", "move_forward"])
 
-        run_v4_step(client=client_a, verify=verify_a, rgb=None, instruction="x",
+        run_v7_step(client=client_a, verify=verify_a, rgb=None, instruction="x",
                    step=5, max_steps=60, history=[], collided=False,
                    episode_id="ep7", cfg=cfg)
-        run_v4_step(client=client_b, verify=verify_b, rgb=None, instruction="x",
+        run_v7_step(client=client_b, verify=verify_b, rgb=None, instruction="x",
                    step=5, max_steps=60, history=[], collided=False,
                    episode_id="ep7", cfg=cfg)
 
@@ -344,16 +344,16 @@ class GroundingIsolationTest(unittest.TestCase):
             seq[i % K] = True
             client = _StubVLMClient(["turn_left", "turn_right", "move_forward", "stop"])
             verify = _make_verify(seq)
-            cfg = V4Config(K=K, temperature=0.7, seed=100)
+            cfg = V7Config(K=K, temperature=0.7, seed=100)
 
-            res, v, meta = run_v4_step(
+            res, v, meta = run_v7_step(
                 client=client, verify=verify, rgb=None, instruction="go to the kitchen",
                 step=i, max_steps=60, history=[], collided=False,
                 episode_id=episode_id, cfg=cfg)
 
             self.assertEqual(len(client.calls), K)
             rec = build_step_record(
-                run_id="v4_stub_seed100", episode_id=episode_id, scene_id="scene0",
+                run_id="v7_stub_seed100", episode_id=episode_id, scene_id="scene0",
                 step_id=i, instruction="go to the kitchen",
                 available_frame_ids=[i], agent_pose={"position": [0, 0, 0], "heading_deg": 0.0},
                 action=res.action, trace=res.trace, confidence=res.confidence,
@@ -380,9 +380,9 @@ class DegenerateK1Test(unittest.TestCase):
     def test_k1_makes_exactly_one_call_and_executes_it_verbatim(self):
         client = _StubVLMClient(["move_forward"])
         verify = _make_verify([False])
-        cfg = V4Config(K=1, temperature=0.0, seed=100)
+        cfg = V7Config(K=1, temperature=0.0, seed=100)
 
-        res, v, meta = run_v4_step(
+        res, v, meta = run_v7_step(
             client=client, verify=verify, rgb=None, instruction="go to the kitchen",
             step=0, max_steps=60, history=[], collided=False, episode_id="ep0", cfg=cfg)
 
@@ -393,11 +393,66 @@ class DegenerateK1Test(unittest.TestCase):
     def test_k_must_be_at_least_one(self):
         client = _StubVLMClient(["stop"])
         verify = _make_verify([True])
-        cfg = V4Config(K=0)
+        cfg = V7Config(K=0)
         with self.assertRaises(ValueError):
-            run_v4_step(client=client, verify=verify, rgb=None, instruction="x",
+            run_v7_step(client=client, verify=verify, rgb=None, instruction="x",
                        step=0, max_steps=60, history=[], collided=False,
                        episode_id="ep0", cfg=cfg)
+
+
+# --------------------------------------------------------------------------- #
+# 2026-08-27 renumbering (docs/RENUMBER_MAP.md): old ids must keep resolving
+# --------------------------------------------------------------------------- #
+class ConditionAliasBackwardCompatTest(unittest.TestCase):
+    """The pre-renumbering ids (V2/V3/V3_1/V4) must still resolve to their new
+    ids (V5/V6/V6_1/V7) -- a script that forgets about the rename gets a
+    logged deprecation warning, not a silent no-op or a hard error."""
+
+    def test_old_ids_resolve_to_new_ids(self):
+        self.assertEqual(rollout.normalise_condition("V2"), "V5")
+        self.assertEqual(rollout.normalise_condition("V3"), "V6")
+        self.assertEqual(rollout.normalise_condition("V3_1"), "V6_1")
+        self.assertEqual(rollout.normalise_condition("V4"), "V7")
+
+    def test_new_ids_and_untouched_ids_pass_through_unchanged(self):
+        for cond in ("V0", "V1", "V5", "V6", "V6_1", "V7"):
+            self.assertEqual(rollout.normalise_condition(cond), cond)
+
+    def test_alias_map_matches_the_documented_mapping(self):
+        self.assertEqual(rollout.CONDITION_ALIASES,
+                         {"V2": "V5", "V3": "V6", "V3_1": "V6_1", "V4": "V7"})
+
+    def test_old_id_resolution_logs_a_deprecation_warning_not_a_silent_noop(self):
+        with self.assertLogs("vln_grounding.rollout", level="WARNING") as cm:
+            self.assertEqual(rollout.normalise_condition("V4"), "V7")
+        self.assertTrue(any("deprecated" in m for m in cm.output))
+
+    def test_run_episode_normalises_an_old_condition_id_before_dispatch(self):
+        # Defensive second layer: even a caller that bypasses scripts/run_vln.py's
+        # own normalization (e.g. calls run_episode() directly with an old id)
+        # gets the alias resolved before dispatch, rather than falling through
+        # every branch and silently landing in the V0/V1-style else-branch.
+        cfg = V7Config(K=1, temperature=0.0, seed=100)
+        client = _StubVLMClient(["stop"])
+        client.model = "stub"
+
+        class _StubEnv:
+            episode_over = True  # loop body never runs -- only dispatch/labeling matters
+            current_episode = SimpleNamespace(episode_id="ep0", scene_id="scene0")
+
+            def get_metrics(self):
+                return {"success": 1.0, "spl": 1.0, "distance_to_goal": 0.5}
+
+        env = _StubEnv()
+        writer = SimpleNamespace(write=lambda rec: None)
+        step_writer = SimpleNamespace(write_step=lambda rec: None)
+
+        with self.assertLogs("vln_grounding.rollout", level="WARNING"):
+            metrics_out = rollout.run_episode(
+                env, {"rgb": None}, client, {}, writer, step_writer, "run0",
+                condition="V4",  # old id -- must still dispatch correctly
+                split="val_unseen", max_steps=60, v7_cfg=cfg)
+        self.assertEqual(metrics_out["success"], 1.0)
 
 
 if __name__ == "__main__":

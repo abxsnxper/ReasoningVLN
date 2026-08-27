@@ -165,7 +165,7 @@ def build_step_record(run_id: str, episode_id: Any, scene_id: Any, step_id: int,
                       loop_break: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """One §5.2 record. `action` is the EXECUTED action. The model's own trace is
     preserved as-is (its trace.action may differ from the executed action when the
-    V2 gate applies a safe fallback; see the `gate` block)."""
+    V5 gate applies a safe fallback; see the `gate` block)."""
     trace = dict(trace) if isinstance(trace, dict) else {}
     trace.setdefault("active_instruction_span", None)
     trace.setdefault("evidence", [])
@@ -197,13 +197,17 @@ def build_step_record(run_id: str, episode_id: Any, scene_id: Any, step_id: int,
     if geom:
         record["geom"] = geom
     if gate:
-        record["gate"] = gate                # V2: fired, retries, fallback, actions
+        record["gate"] = gate                # V5: fired, retries, fallback, actions
     if v4:
-        record["v4"] = v4                    # V4: K, per-candidate LSR, selected index, spread
+        # NOTE: dict key "v4" is unchanged by the 2026-08-27 V4->V7 renumbering
+        # (docs/RENUMBER_MAP.md) -- it's a trace JSON schema key, not a condition
+        # id, and Step 2 of that migration explicitly does not touch trace
+        # content/schema, only run_id/run_condition labels.
+        record["v4"] = v4                    # V7: K, per-candidate LSR, selected index, spread
     if perceiver:
-        record["perceiver"] = perceiver      # V3: landmarks, raw text, carried_forward, PSR
+        record["perceiver"] = perceiver      # V6: landmarks, raw text, carried_forward, PSR
     if loop_break:
-        record["loop_break"] = loop_break    # V3: rotation loop-breaker (STOP-only, no substitution)
+        record["loop_break"] = loop_break    # V6: rotation loop-breaker (STOP-only, no substitution)
     return record
 
 

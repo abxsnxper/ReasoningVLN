@@ -1,6 +1,6 @@
 """
-rollout.py -- the episode-loop library code for every condition (V0-V4,
-V3.1). scripts/run_vln.py is a thin CLI wrapper around run_episode() below;
+rollout.py -- the episode-loop library code for every condition (V0-V7,
+V6.1). scripts/run_vln.py is a thin CLI wrapper around run_episode() below;
 this module has no argparse/CLI code of its own.
 
 Consolidates what used to be run_vln.py's run_episode() + helpers, plus
@@ -8,10 +8,11 @@ conditions/v3.py, conditions/v3_1.py, and conditions/v4.py's per-condition
 orchestration (the target layout has no conditions/ package -- each
 condition's unique logic lives here as clearly-named functions instead).
 Prompt text lives in prompt_builder.py; the two rotation loop-breakers and
-V2's reconsideration gate live in gate.py; nothing here reimplements them.
+V5's reconsideration gate live in gate.py; nothing here reimplements them.
 """
 
 import json
+import logging
 import math
 import os
 from dataclasses import asdict, dataclass
@@ -27,6 +28,33 @@ from vln_grounding.trace_logger import (EpisodeRecorder, TraceWriter, StepTraceW
 from vln_grounding.verifier import verify_step, compute_psr
 from vln_grounding.vlm_client import (VLMClient, _extract_json, _parse_confidence,
                                       normalise_action)
+
+log = logging.getLogger(__name__)
+
+# --------------------------------------------------------------------------- #
+# 2026-08-27 renumbering (see docs/RENUMBER_MAP.md): real V2/V3/V3_1/V4 became
+# V5/V6/V6_1/V7 so the implemented ids match the original plan's numbering.
+# V0/V1 did not move. An old id string still resolves -- with a logged
+# deprecation warning, not a silent no-op or a hard error -- so a script that
+# still passes "V2" etc. keeps working instead of breaking unannounced.
+# --------------------------------------------------------------------------- #
+CONDITION_ALIASES = {
+    "V2": "V5",
+    "V3": "V6",
+    "V3_1": "V6_1",
+    "V4": "V7",
+}
+
+
+def normalise_condition(condition: str) -> str:
+    new = CONDITION_ALIASES.get(condition)
+    if new is not None:
+        log.warning(
+            "condition id '%s' is deprecated (renumbered to match the plan on "
+            "2026-08-27); resolving to '%s'. Update callers to pass '%s' "
+            "directly -- see docs/RENUMBER_MAP.md.", condition, new, new)
+        return new
+    return condition
 
 
 def load_allow_list(path: str = "allow_list.json") -> Optional[Set[str]]:
@@ -150,11 +178,11 @@ def make_run_id(condition: str, model: str, seed: int) -> str:
 
 
 # --------------------------------------------------------------------------- #
-# V3/V3.1 config (shared dataclass -- V3.1 needed no new fields for its two
+# V6/V6.1 config (shared dataclass -- V6.1 needed no new fields for its two
 # fixes, both are behavioral, not configurable knobs)
 # --------------------------------------------------------------------------- #
 @dataclass
-class V3Config:
+class V6Config:
     perceiver_model: str = "qwen3-vl-flash"
     reasoner_model: str = "qwen3-vl-plus"
     # Handoff format seam: only "text_list" is implemented. Future variants
@@ -178,8 +206,8 @@ class V3Config:
         return asdict(self)
 
 
-def load_v3_config(path: Optional[str] = None, **overrides: Any) -> V3Config:
-    cfg = V3Config()
+def load_v6_config(path: Optional[str] = None, **overrides: Any) -> V6Config:
+    cfg = V6Config()
     if path and os.path.exists(path):
         import yaml
         with open(path, "r", encoding="utf-8") as f:
@@ -193,9 +221,9 @@ def load_v3_config(path: Optional[str] = None, **overrides: Any) -> V3Config:
     return cfg
 
 
-def dump_v3_config(run_dir: str, run_id: str, cfg: V3Config, condition: str = "V3",
+def dump_v6_config(run_dir: str, run_id: str, cfg: V6Config, condition: str = "V6",
                    extra: Optional[Dict[str, Any]] = None) -> str:
-    """Writes the fully-resolved V3/V3.1 config (both model names,
+    """Writes the fully-resolved V6/V6.1 config (both model names,
     handoff_mode, all thresholds, + any extra run params) to
     <run_dir>/config.json."""
     os.makedirs(run_dir, exist_ok=True)
@@ -207,18 +235,18 @@ def dump_v3_config(run_dir: str, run_id: str, cfg: V3Config, condition: str = "V
 
 
 # --------------------------------------------------------------------------- #
-# V3 Stage 2: frozen reasoner call + result parsing
+# V6 Stage 2: frozen reasoner call + result parsing
 # --------------------------------------------------------------------------- #
-def call_reasoner_v3(client: Any, model: str, instruction: str, step: int,
+def call_reasoner_v6(client: Any, model: str, instruction: str, step: int,
                      max_steps: int, history: List[str], collided: bool,
                      landmarks: List[Dict[str, Any]], carried_forward: bool,
                      handoff_mode: str, max_tokens: int, timeout: float,
                      enable_thinking: bool) -> Tuple[str, float]:
     import time
-    prompt = pb.build_reasoner_prompt_v3(instruction, step, max_steps, history,
+    prompt = pb.build_reasoner_prompt_v6(instruction, step, max_steps, history,
                                          collided, landmarks, carried_forward, handoff_mode)
     messages = [
-        {"role": "system", "content": pb.REASONER_SYSTEM_V3},
+        {"role": "system", "content": pb.REASONER_SYSTEM_V6},
         {"role": "user", "content": prompt},  # plain string -- no image_url block, ever
     ]
     pb.assert_no_image_content(messages)  # un-bypassable scientific control
@@ -232,7 +260,7 @@ def call_reasoner_v3(client: Any, model: str, instruction: str, step: int,
     return resp.choices[0].message.content, time.time() - t0
 
 
-def _reasoner_result_v3(raw: str, latency: float, model: str) -> VLMResult:
+def _reasoner_result_v6(raw: str, latency: float, model: str) -> VLMResult:
     """Parses the reasoner's response into the SAME VLMResult/trace shape V1
     uses, reusing vlm_client's own helpers for identical fallback semantics."""
     obj = _extract_json(raw) or {}
@@ -252,7 +280,7 @@ def _reasoner_result_v3(raw: str, latency: float, model: str) -> VLMResult:
                      latency_s=round(latency, 3), model=model, confidence=confidence)
 
 
-def run_v3_step(perceiver: Any, reasoner_client: Any, cfg: V3Config,
+def run_v6_step(perceiver: Any, reasoner_client: Any, cfg: V6Config,
                 instruction: str, step: int, max_steps: int,
                 history: List[str], collided: bool, rgb: Any,
                 semantic_obs: Any, depth_obs: Any, id2name: Any,
@@ -280,7 +308,7 @@ def run_v3_step(perceiver: Any, reasoner_client: Any, cfg: V3Config,
     raw = ""
     latency = 0.0
     for _attempt in range(2):  # one schema-only retry, mirrors V1's vlm_client.act()
-        raw, dt = call_reasoner_v3(
+        raw, dt = call_reasoner_v6(
             reasoner_client, cfg.reasoner_model, instruction, step, max_steps,
             history, collided, p.landmarks, p.carried_forward, cfg.handoff_mode,
             cfg.max_tokens, cfg.timeout, cfg.enable_thinking)
@@ -289,13 +317,13 @@ def run_v3_step(perceiver: Any, reasoner_client: Any, cfg: V3Config,
         if obj is not None and "action" in obj:
             break
         # loop retries once
-    result = _reasoner_result_v3(raw, latency, cfg.reasoner_model)
+    result = _reasoner_result_v6(raw, latency, cfg.reasoner_model)
 
     return result, perceiver_block, None
 
 
 # --------------------------------------------------------------------------- #
-# V3.1: V3 + explicit sub-goal progress memory
+# V6.1: V6 + explicit sub-goal progress memory
 # --------------------------------------------------------------------------- #
 def _segment_subgoals(instruction: str) -> List[str]:
     """Splits an instruction into ordered sub-goal clauses. Sentence- and
@@ -329,20 +357,20 @@ class SubgoalTracker:
             self.index += 1
 
 
-def call_reasoner_v3_1(client: Any, model: str, instruction: str, current_subgoal: str,
+def call_reasoner_v6_1(client: Any, model: str, instruction: str, current_subgoal: str,
                        sg_num: int, sg_total: int, step: int, max_steps: int,
                        history: List[str], collided: bool, landmarks: List[Dict[str, Any]],
                        carried_forward: bool, handoff_mode: str, max_tokens: int,
                        timeout: float, enable_thinking: bool) -> Tuple[str, float]:
     import time
-    prompt = pb.build_reasoner_prompt_v3_1(instruction, current_subgoal, sg_num, sg_total,
+    prompt = pb.build_reasoner_prompt_v6_1(instruction, current_subgoal, sg_num, sg_total,
                                            step, max_steps, history, collided, landmarks,
                                            carried_forward, handoff_mode)
     messages = [
-        {"role": "system", "content": pb.REASONER_SYSTEM_V3_1},
+        {"role": "system", "content": pb.REASONER_SYSTEM_V6_1},
         {"role": "user", "content": prompt},
     ]
-    pb.assert_no_image_content(messages)  # un-bypassable scientific control (same as V3)
+    pb.assert_no_image_content(messages)  # un-bypassable scientific control (same as V6)
 
     t0 = time.time()
     kwargs = dict(
@@ -353,7 +381,7 @@ def call_reasoner_v3_1(client: Any, model: str, instruction: str, current_subgoa
     return resp.choices[0].message.content, time.time() - t0
 
 
-def _reasoner_result_v3_1(raw: str, latency: float, model: str,
+def _reasoner_result_v6_1(raw: str, latency: float, model: str,
                           current_subgoal: str) -> Tuple[VLMResult, bool]:
     obj = _extract_json(raw) or {}
     action, valid = normalise_action(obj.get("action"))
@@ -375,7 +403,7 @@ def _reasoner_result_v3_1(raw: str, latency: float, model: str,
     return result, subgoal_complete
 
 
-def run_v3_1_step(perceiver: Any, reasoner_client: Any, cfg: V3Config,
+def run_v6_1_step(perceiver: Any, reasoner_client: Any, cfg: V6Config,
                   tracker: SubgoalTracker, instruction: str, step: int,
                   max_steps: int, history: List[str], collided: bool, rgb: Any,
                   semantic_obs: Any, depth_obs: Any, id2name: Any, allow_list: Any
@@ -401,7 +429,7 @@ def run_v3_1_step(perceiver: Any, reasoner_client: Any, cfg: V3Config,
     raw = ""
     latency = 0.0
     for _attempt in range(2):
-        raw, dt = call_reasoner_v3_1(
+        raw, dt = call_reasoner_v6_1(
             reasoner_client, cfg.reasoner_model, instruction, current_subgoal,
             tracker.index + 1, tracker.total(), step, max_steps, history, collided,
             p.landmarks, p.carried_forward, cfg.handoff_mode, cfg.max_tokens,
@@ -410,7 +438,7 @@ def run_v3_1_step(perceiver: Any, reasoner_client: Any, cfg: V3Config,
         obj = _extract_json(raw)
         if obj is not None and "action" in obj:
             break
-    result, subgoal_complete = _reasoner_result_v3_1(raw, latency, cfg.reasoner_model,
+    result, subgoal_complete = _reasoner_result_v6_1(raw, latency, cfg.reasoner_model,
                                                       current_subgoal)
     perceiver_block["subgoal_complete"] = subgoal_complete
     tracker.advance_if_complete(subgoal_complete)
@@ -419,10 +447,10 @@ def run_v3_1_step(perceiver: Any, reasoner_client: Any, cfg: V3Config,
 
 
 # --------------------------------------------------------------------------- #
-# V4: grounded best-of-N with LSR-verifier reranking
+# V7: grounded best-of-N with LSR-verifier reranking
 # --------------------------------------------------------------------------- #
 @dataclass
-class V4Config:
+class V7Config:
     K: int = 5
     temperature: float = 0.7
     seed: int = 100
@@ -437,8 +465,8 @@ class V4Config:
         return asdict(self)
 
 
-def load_v4_config(path: Optional[str] = None, **overrides: Any) -> V4Config:
-    cfg = V4Config()
+def load_v7_config(path: Optional[str] = None, **overrides: Any) -> V7Config:
+    cfg = V7Config()
     if path and os.path.exists(path):
         import yaml
         with open(path, "r", encoding="utf-8") as f:
@@ -452,11 +480,11 @@ def load_v4_config(path: Optional[str] = None, **overrides: Any) -> V4Config:
     return cfg
 
 
-def dump_v4_config(run_dir: str, run_id: str, cfg: V4Config,
+def dump_v7_config(run_dir: str, run_id: str, cfg: V7Config,
                    extra: Optional[Dict[str, Any]] = None) -> str:
     os.makedirs(run_dir, exist_ok=True)
     path = os.path.join(run_dir, "config.json")
-    payload = {"run_id": run_id, "condition": "V4", **cfg.to_dict(), **(extra or {})}
+    payload = {"run_id": run_id, "condition": "V7", **cfg.to_dict(), **(extra or {})}
     with open(path, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False)
     return path
@@ -472,12 +500,12 @@ def _seed_for(run_seed: int, episode_id: str, step: int, k: int) -> int:
     return hash((int(run_seed), str(episode_id), int(step), int(k))) & 0x7FFFFFFF
 
 
-def run_v4_step(client: Any, verify: Callable[[Any], Dict[str, Any]],
+def run_v7_step(client: Any, verify: Callable[[Any], Dict[str, Any]],
                 rgb: Any, instruction: str, step: int, max_steps: int,
                 history: List[str], collided: bool, episode_id: str,
-                cfg: V4Config) -> Tuple[Any, Dict[str, Any], Dict[str, Any]]:
+                cfg: V7Config) -> Tuple[Any, Dict[str, Any], Dict[str, Any]]:
     if cfg.K < 1:
-        raise ValueError("V4Config.K must be >= 1, got {}".format(cfg.K))
+        raise ValueError("V7Config.K must be >= 1, got {}".format(cfg.K))
 
     candidates = []
     for k in range(cfg.K):
@@ -493,7 +521,7 @@ def run_v4_step(client: Any, verify: Callable[[Any], Dict[str, Any]],
     selected_index = lsr_values.index(best)  # first-max: deterministic tie-break
     sel_res, sel_v, _sel_lsr, _sel_seed = candidates[selected_index]
 
-    v4_meta = {
+    v7_meta = {
         "K": cfg.K,
         "temperature": cfg.temperature,
         "candidate_lsr": lsr_values,
@@ -502,7 +530,7 @@ def run_v4_step(client: Any, verify: Callable[[Any], Dict[str, Any]],
         "forward_passes": cfg.K,
         "seeds": [c[3] for c in candidates],
     }
-    return sel_res, sel_v, v4_meta
+    return sel_res, sel_v, v7_meta
 
 
 # --------------------------------------------------------------------------- #
@@ -564,33 +592,34 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
                 allow_list: Optional[Set[str]] = None,
                 max_retries: int = 1,
                 success_radius: float = 3.0,
-                v4_cfg: Optional[V4Config] = None,
-                v4_verbose: bool = False,
-                v3_cfg: Optional[V3Config] = None,
+                v7_cfg: Optional[V7Config] = None,
+                v7_verbose: bool = False,
+                v6_cfg: Optional[V6Config] = None,
                 perceiver: Optional[Any] = None,
                 reasoner_client: Any = None,
-                v3_verbose: bool = False,
-                v3_1_cfg: Optional[V3Config] = None,
-                v3_1_verbose: bool = False) -> Dict[str, Any]:
+                v6_verbose: bool = False,
+                v6_1_cfg: Optional[V6Config] = None,
+                v6_1_verbose: bool = False) -> Dict[str, Any]:
     """Runs the CURRENT episode. `obs` is the observation from env.reset()."""
+    condition = normalise_condition(condition)  # old ids (V2/V3/V3_1/V4) still resolve
     ep = env.current_episode
     ep_id = str(getattr(ep, "episode_id", "unknown"))
     scene_id = str(getattr(ep, "scene_id", "unknown"))
     instruction = instruction_of(ep)
     geo = geodesic_of(ep)
 
-    # V3/V3.1 have two models (perceiver + reasoner) -- the reasoner is the
+    # V6/V6.1 have two models (perceiver + reasoner) -- the reasoner is the
     # one that decides, so it's what gets recorded as "the model" for this
     # run, same as what make_run_id() already uses for their run_id.
-    if condition in ("V3", "V3_1"):
-        model_label = (v3_1_cfg if condition == "V3_1" else v3_cfg).reasoner_model
+    if condition in ("V6", "V6_1"):
+        model_label = (v6_1_cfg if condition == "V6_1" else v6_cfg).reasoner_model
     else:
         model_label = client.model
     rec = EpisodeRecorder(ep_id, scene_id, instruction, condition,
                           model_label, split, geo)
 
-    # V3.1: fresh per-episode sub-goal tracker -- must never persist across episodes.
-    tracker = SubgoalTracker(instruction) if condition == "V3_1" else None
+    # V6.1: fresh per-episode sub-goal tracker -- must never persist across episodes.
+    tracker = SubgoalTracker(instruction) if condition == "V6_1" else None
 
     history: List[str] = []
     collided = False
@@ -617,25 +646,25 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
         dtg = get_metric(m, "distance_to_goal", "distance_to_goal_reward")
         coll = collisions_of(m)
 
-        # --- V4: grounded best-of-N with LSR-verifier reranking -------------------
-        v4_meta = None
-        if condition == "V4":
-            res, v, v4_meta = run_v4_step(
+        # --- V7: grounded best-of-N with LSR-verifier reranking -------------------
+        v7_meta = None
+        if condition == "V7":
+            res, v, v7_meta = run_v7_step(
                 client=client, verify=_verify, rgb=rgb, instruction=instruction,
                 step=step, max_steps=max_steps, history=history, collided=collided,
-                episode_id=ep_id, cfg=v4_cfg)
+                episode_id=ep_id, cfg=v7_cfg)
             conf = getattr(res, "confidence", None)
             executed = res.action
             gate_block = {"fired": False, "retries": 0, "fallback_used": False,
                           "model_action": res.action, "executed_action": res.action}
-            if v4_verbose:
+            if v7_verbose:
                 print("  step {:3d}  K={}  selected={}  spread={:.3f}  LSRs={}".format(
-                    step, v4_meta["K"], v4_meta["selected_index"],
-                    v4_meta["lsr_spread"], v4_meta["candidate_lsr"]))
-        # --- V3: grounding-split (perceiver -> frozen reasoner, image-blind) -----
-        elif condition == "V3":
-            res, perceiver_block, loop_break_block = run_v3_step(
-                perceiver=perceiver, reasoner_client=reasoner_client, cfg=v3_cfg,
+                    step, v7_meta["K"], v7_meta["selected_index"],
+                    v7_meta["lsr_spread"], v7_meta["candidate_lsr"]))
+        # --- V6: grounding-split (perceiver -> frozen reasoner, image-blind) -----
+        elif condition == "V6":
+            res, perceiver_block, loop_break_block = run_v6_step(
+                perceiver=perceiver, reasoner_client=reasoner_client, cfg=v6_cfg,
                 instruction=instruction, step=step, max_steps=max_steps,
                 history=history, collided=collided, rgb=rgb,
                 semantic_obs=obs.get("semantic") if id2name is not None else None,
@@ -645,7 +674,7 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
             v = _verify(res)
             gate_block = {"fired": False, "retries": 0, "fallback_used": False,
                           "model_action": res.action, "executed_action": res.action}
-            if v3_verbose:
+            if v6_verbose:
                 lm_names = [lm.get("canonical_name") for lm in perceiver_block["landmarks"]]
                 psr = perceiver_block["psr"]
                 print("  step {:3d}  landmarks={}  PSR={}  action={}  landmark_visible={}"
@@ -653,10 +682,10 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
                     step, lm_names, "-" if psr is None else round(psr, 3), executed,
                     v["evaluator"].get("landmark_visible"),
                     "  [LOOP-BREAK]" if loop_break_block else ""))
-        # --- V3.1: V3 + sub-goal memory + alternating-turn-aware loop-breaker ----
-        elif condition == "V3_1":
-            res, perceiver_block, loop_break_block = run_v3_1_step(
-                perceiver=perceiver, reasoner_client=reasoner_client, cfg=v3_1_cfg,
+        # --- V6.1: V6 + sub-goal memory + alternating-turn-aware loop-breaker ----
+        elif condition == "V6_1":
+            res, perceiver_block, loop_break_block = run_v6_1_step(
+                perceiver=perceiver, reasoner_client=reasoner_client, cfg=v6_1_cfg,
                 tracker=tracker, instruction=instruction, step=step, max_steps=max_steps,
                 history=history, collided=collided, rgb=rgb,
                 semantic_obs=obs.get("semantic") if id2name is not None else None,
@@ -666,7 +695,7 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
             v = _verify(res)
             gate_block = {"fired": False, "retries": 0, "fallback_used": False,
                           "model_action": res.action, "executed_action": res.action}
-            if v3_1_verbose:
+            if v6_1_verbose:
                 lm_names = [lm.get("canonical_name") for lm in perceiver_block["landmarks"]]
                 psr = perceiver_block["psr"]
                 sg = "{}/{}".format(perceiver_block.get("subgoal_index", 0) + 1,
@@ -682,14 +711,14 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
             conf = getattr(res, "confidence", None)
             v = _verify(res)
 
-            # --- V2 GATE: reconsider ungrounded steps before committing --------------
+            # --- V5 GATE: reconsider ungrounded steps before committing --------------
             gate_block = {"fired": False, "retries": 0, "fallback_used": False,
                           "model_action": res.action, "executed_action": res.action}
-            if condition == "V2":
+            if condition == "V5":
                 def _act_with_feedback(feedback, _rgb=rgb, _instr=instruction, _step=step,
                                        _max=max_steps, _hist=history, _coll=collided):
                     return client.act(_rgb, _instr, _step, _max, _hist, _coll, feedback=feedback)
-                res, v, gate_block = gate.v2_reconsideration_gate(
+                res, v, gate_block = gate.v5_reconsideration_gate(
                     res, v, _act_with_feedback, _verify, max_retries)
                 executed = res.action
                 if gate_block["fired"]:
@@ -713,10 +742,10 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
             confidence=conf, distance_to_goal=dtg, collisions=coll,
             parse_ok=res.parse_ok, evaluator=v["evaluator"],
             error_label=v["error_label"], geom=v["geom"],
-            gate=(gate_block if condition == "V2" else None),
-            v4=(v4_meta if condition == "V4" else None),
-            perceiver=(perceiver_block if condition in ("V3", "V3_1") else None),
-            loop_break=(loop_break_block if condition in ("V3", "V3_1") else None),
+            gate=(gate_block if condition == "V5" else None),
+            v4=(v7_meta if condition == "V7" else None),
+            perceiver=(perceiver_block if condition in ("V6", "V6_1") else None),
+            loop_break=(loop_break_block if condition in ("V6", "V6_1") else None),
         ))
 
         act_key = action_names.get(executed) or action_names.get("turn_right")

@@ -3,15 +3,17 @@
 # flags scripts/run_vln.py otherwise takes individually.
 #
 # This is an ADDITIVE alternative invocation mode -- configs/conditions/
-# {v3,v3_1,v4}.yaml still exist and are still the default source for each
+# {v6,v6_1,v7}.yaml still exist and are still the default source for each
 # condition's own settings; --experiment layers overrides from the matching
-# section below (v3: / v3_1: / v4:) on top of them. Explicit CLI flags
+# section below (v6: / v6_1: / v7:) on top of them. Explicit CLI flags
 # (--perceiver-model, --k, etc.) still win over both.
+#
+# Ids updated 2026-08-27 (was v3/v3_1/v4) -- see docs/RENUMBER_MAP.md.
 #
 #   python scripts/run_vln.py --experiment configs/experiment_frozen.yaml
 
-condition: V3_1
-model: qwen3-vl-plus       # used for V0/V1/V2/V4 (V3/V3.1 use the sections below instead)
+condition: V6_1
+model: qwen3-vl-plus       # used for V0/V1/V5/V7 (V6/V6.1 use the sections below instead)
 seed: 100
 split: val_unseen
 episodes: 40
@@ -19,14 +21,14 @@ max_steps: 60
 
 # per-condition overrides, applied on top of configs/conditions/*.yaml.
 # Omit a key to leave that condition's own default in place.
-v3:
+v6:
   perceiver_model: qwen3-vl-flash
   reasoner_model: qwen3-vl-plus
 
-v3_1:
+v6_1:
   perceiver_model: qwen3-vl-flash
   reasoner_model: qwen3-vl-plus
 
-v4:
+v7:
   K: 5
   temperature: 0.7

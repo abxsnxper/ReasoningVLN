@@ -2,21 +2,21 @@
 gate.py -- every mechanism that can override or reconsider the model's
 default action, in one place. Three existing gates, consolidated:
 
-  1. V2's reconsideration gate: re-asks the model (with feedback, no oracle
+  1. V5's reconsideration gate: re-asks the model (with feedback, no oracle
      leakage) when its own claim fails verification, up to `max_retries`.
-  2. V3's rotation loop-breaker: forces STOP after N consecutive SAME-
+  2. V6's rotation loop-breaker: forces STOP after N consecutive SAME-
      direction turns.
-  3. V3.1's rotation loop-breaker: forces STOP after N consecutive turns of
-     EITHER direction (catches the alternating-dither case V3's guard missed
+  3. V6.1's rotation loop-breaker: forces STOP after N consecutive turns of
+     EITHER direction (catches the alternating-dither case V6's guard missed
      -- episode 973: 25 turn_right / 23 turn_left interleaved, 48 of 60
-     steps, V3's same-direction-only check never fired).
+     steps, V6's same-direction-only check never fired).
 
 (2) and (3) are now ONE function (`rotation_loop_breaker`) with a
 `same_direction_only` flag, since (3) is a strict superset of (2) -- a run of
 6 same-direction turns is also a run of 6 any-direction turns. This replaces
 two near-duplicate implementations with one, parameterized.
 
-V2's mistake (documented at the time) was substituting a DIFFERENT action
+V5's mistake (documented at the time) was substituting a DIFFERENT action
 when ungrounded, which caused spin-loops of its own -- both rotation
 loop-breakers deliberately do the opposite: they never pick an alternative
 action, they only ever emit stop.
@@ -27,7 +27,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from vln_grounding.schemas import VLMResult
 
 # --------------------------------------------------------------------------- #
-# gate 1: V2's reconsideration gate
+# gate 1: V5's reconsideration gate
 # --------------------------------------------------------------------------- #
 def is_ungrounded(evaluator: Dict[str, Any]) -> bool:
     """A step is ungrounded if a verifiable claim was checked and FAILED."""
@@ -36,10 +36,10 @@ def is_ungrounded(evaluator: Dict[str, Any]) -> bool:
 
 
 def reconsider_feedback(trace: Dict[str, Any]) -> str:
-    """V2 reconsideration prompt. Echoes only the model's OWN cited landmark
+    """V5 reconsideration prompt. Echoes only the model's OWN cited landmark
     and says it wasn't supported -- it does NOT reveal ground truth or the
     right action (that would be oracle leakage). The gate TRIGGER is
-    oracle-based; the CONTENT is not. V2 is therefore an oracle-gated upper
+    oracle-based; the CONTENT is not. V5 is therefore an oracle-gated upper
     bound, documented as such."""
     lm = ""
     ev = trace.get("evidence") if isinstance(trace, dict) else None
@@ -51,7 +51,7 @@ def reconsider_feedback(trace: Dict[str, Any]) -> str:
            "you can actually see.").format(who)
 
 
-def v2_reconsideration_gate(res: VLMResult, v: Dict[str, Any],
+def v5_reconsideration_gate(res: VLMResult, v: Dict[str, Any],
                             act_with_feedback: Callable[[str], VLMResult],
                             verify: Callable[[VLMResult], Dict[str, Any]],
                             max_retries: int) -> Tuple[VLMResult, Dict[str, Any], Dict[str, Any]]:
@@ -129,8 +129,8 @@ def rotation_loop_breaker(history: List[str], threshold: int, model: str,
     (proving no action substitution: the model is never even asked).
     Returns None if the guard doesn't fire.
 
-    same_direction_only=True reproduces V3's original guard exactly (episode
-    632/1056/1799/1800's rotation spins). same_direction_only=False (V3.1's
+    same_direction_only=True reproduces V6's original guard exactly (episode
+    632/1056/1799/1800's rotation spins). same_direction_only=False (V6.1's
     default) also catches alternating dithering (episode 973)."""
     n_turns = _consecutive_turns(history, same_direction_only)
     if n_turns >= threshold:

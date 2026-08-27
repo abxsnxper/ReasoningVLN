@@ -1,0 +1,20 @@
+# V6.1 (was V3.1 pre-2026-08-27 renumbering, see docs/RENUMBER_MAP.md):
+# V6's grounding-split + explicit sub-goal memory + an alternating-turn-
+# aware loop-breaker. Same fields as V6 -- neither fix needed a new config
+# knob, both are behavioral changes in rollout.py's run_v6_1_step() itself.
+
+perceiver_model: qwen3-vl-flash
+reasoner_model: qwen3-vl-plus
+
+handoff_mode: text_list
+
+perceiver_parse_retries: 2
+rotation_break_threshold: 6
+
+seed: 100
+max_tokens: 500
+enable_thinking: true
+timeout: 180.0
+
+success_radius: 3.0
+tau_grnd: 0.5

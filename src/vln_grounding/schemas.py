@@ -1,6 +1,6 @@
 """
 schemas.py -- canonical shapes for model outputs and trace records, shared
-across every condition (V0-V4, V3.1).
+across every condition (V0-V7, V6.1).
 
 Previously these were implicit dict literals duplicated across vlm_client.py,
 conditions/v3.py, and conditions/v3_1.py; this module is the one place that
@@ -20,9 +20,9 @@ ACTION_VOCAB = {"move_forward", "turn_left", "turn_right", "stop"}
 
 class VLMResult:
     """One model decision: an action plus its full grounded trace. V0 traces
-    carry only `action`; V1+ (and V3/V3.1's reasoner) carry the full §5.1
+    carry only `action`; V1+ (and V6/V6.1's reasoner) carry the full §5.1
     trace (active_instruction_span, evidence, navigation_state, action,
-    confidence). V3.1 additionally requests `subgoal_complete`, but that's
+    confidence). V6.1 additionally requests `subgoal_complete`, but that's
     orchestration state, not part of the scored trace, so it's returned
     alongside a VLMResult rather than inside one -- see rollout.py."""
 
@@ -42,7 +42,7 @@ class VLMResult:
 
 
 class PerceiverResult:
-    """V3/V3.1 Stage 1 output: a structured landmark list for one frame.
+    """V6/V6.1 Stage 1 output: a structured landmark list for one frame.
     `landmarks` items are {raw_name, canonical_name, spatial_hint, confidence}."""
 
     def __init__(self, landmarks: List[Dict[str, Any]], raw_text: str,

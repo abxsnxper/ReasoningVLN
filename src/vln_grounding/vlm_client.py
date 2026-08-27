@@ -1,8 +1,8 @@
 """
 vlm_client.py -- every "call a DashScope model" concern in one place: the
-reasoner-facing VLMClient (V0/V1/V2/V4's single decision-making call, and
-V3/V3.1's frozen reasoner is called separately via call_reasoner-style
-functions built on prompt_builder.py) and the Perceiver (V3/V3.1 Stage 1).
+reasoner-facing VLMClient (V0/V1/V5/V7's single decision-making call, and
+V6/V6.1's frozen reasoner is called separately via call_reasoner-style
+functions built on prompt_builder.py) and the Perceiver (V6/V6.1 Stage 1).
 Both talk to the same DashScope OpenAI-compatible endpoint via the same
 _client() construction; Perceiver moved in here from the old perceiver.py
 since it's the same kind of concern, just a different prompt contract.
@@ -153,8 +153,8 @@ def normalise_action(raw: Any) -> Tuple[str, bool]:
 
 
 # ---------------------------------------------------------------------------
-# VLMClient -- the single decision-making call (V0/V1/V2's base decision,
-# V4's candidate sampling)
+# VLMClient -- the single decision-making call (V0/V1/V5's base decision,
+# V7's candidate sampling)
 # ---------------------------------------------------------------------------
 class VLMClient:
     def __init__(self, model: str = DEFAULT_MODEL, condition: str = "V1",
@@ -207,10 +207,10 @@ class VLMClient:
             collided: bool = False, feedback: Optional[str] = None,
             temperature: float = 0.0, seed: Optional[int] = None) -> VLMResult:
         """`temperature`/`seed` default to the original deterministic (T=0, no
-        seed) behaviour -- V0/V1/V2 callers that don't pass them are unaffected.
-        V4 passes temperature>0 and a per-call seed to sample K diverse
+        seed) behaviour -- V0/V1/V5 callers that don't pass them are unaffected.
+        V7 passes temperature>0 and a per-call seed to sample K diverse
         candidates; `seed` is forwarded to the API as a best-effort determinism
-        hint (honoured if the backend supports it) -- V4's own selection is
+        hint (honoured if the backend supports it) -- V7's own selection is
         deterministic regardless (argmax-LSR, first-max tie-break)."""
         b64 = frame_to_b64(rgb)
         prompt = self._prompt(instruction, step, max_steps, history, collided, feedback)
@@ -263,7 +263,7 @@ class VLMClient:
 
 
 # ---------------------------------------------------------------------------
-# Perceiver -- V3/V3.1 Stage 1. Moved from perceiver.py: the same "call a
+# Perceiver -- V6/V6.1 Stage 1. Moved from perceiver.py: the same "call a
 # DashScope model" concern as VLMClient above, just a different prompt
 # contract (a landmark list, not an action).
 # ---------------------------------------------------------------------------
@@ -311,7 +311,7 @@ def _normalise_landmark(item: Any) -> Optional[Dict[str, Any]]:
 
 
 class Perceiver:
-    """V3/V3.1 Stage 1. Extracts a structured landmark list per frame. Never
+    """V6/V6.1 Stage 1. Extracts a structured landmark list per frame. Never
     emits an action or reasons about navigation -- that's the frozen
     reasoner's job (rollout.py), and it never sees this class's image input.
 

@@ -160,10 +160,10 @@ def _step_support(ev: Dict[str, Any]) -> Optional[bool]:
 
 
 def _exclude_forced_stops(steps: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Drop V3/V3.1 spin-breaker steps (`loop_break.loop_break_fired`): the
+    """Drop V6/V6.1 spin-breaker steps (`loop_break.loop_break_fired`): the
     executed `stop` there was never a model-authored decision, so it carries
     no grounding signal and must not feed ILA/LSR/SRA/AEC/UAR/GSR/SUR or the
-    error taxonomy. No-op for V0/V1/V2/V4 steps, which never carry a
+    error taxonomy. No-op for V0/V1/V5/V7 steps, which never carry a
     `loop_break` block."""
     return [s for s in steps if not (s.get("loop_break") or {}).get("loop_break_fired")]
 
@@ -198,12 +198,12 @@ def grounding_metrics(steps: List[Dict[str, Any]],
     uar = unsup / len(D) if D else None
     tpr = schema_ok / len(D)
 
-    # PSR (V3/V3.1 diagnostic): fraction of the PERCEIVER's emitted landmarks
+    # PSR (V6/V6.1 diagnostic): fraction of the PERCEIVER's emitted landmarks
     # that are actually present in the frame (verifier.compute_psr, logged
     # per step under s["perceiver"]["psr"]). Same forced-stop exclusion as
     # every other grounding metric (D already has loop_break steps dropped).
-    # None for non-V3/V3.1 steps (no "perceiver" block) -- simply skipped, so
-    # this is a no-op on V0/V1/V2/V4 runs.
+    # None for non-V6/V6.1 steps (no "perceiver" block) -- simply skipped, so
+    # this is a no-op on V0/V1/V5/V7 runs.
     psr_d = [s for s in D if isinstance(s.get("perceiver"), dict)
              and s["perceiver"].get("psr") is not None]
     psr = (sum(s["perceiver"]["psr"] for s in psr_d) / len(psr_d)) if psr_d else None

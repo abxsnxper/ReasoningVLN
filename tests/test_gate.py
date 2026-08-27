@@ -1,9 +1,9 @@
 """
-tests/test_gate.py -- vln_grounding.gate coverage: V2's reconsideration gate
-and the unified rotation loop-breaker (V3's same-direction-only guard, V3.1's
+tests/test_gate.py -- vln_grounding.gate coverage: V5's reconsideration gate
+and the unified rotation loop-breaker (V6's same-direction-only guard, V6.1's
 generalized any-direction guard -- now ONE function with a flag, see gate.py's
 module docstring for why). Also covers prompt_builder.assert_no_image_content,
-the modality-decoupling control every V3/V3.1 reasoner call runs through --
+the modality-decoupling control every V6/V6.1 reasoner call runs through --
 tested here rather than test_rollout.py since it's the same "gate the model's
 inputs/outputs" concern as everything else in this file.
 
@@ -50,7 +50,7 @@ def _verdict(landmark_visible):
 
 
 # --------------------------------------------------------------------------- #
-# gate 1: V2 reconsideration gate
+# gate 1: V5 reconsideration gate
 # --------------------------------------------------------------------------- #
 class IsUngroundedTest(unittest.TestCase):
     def test_true_when_landmark_or_relation_explicitly_failed(self):
@@ -77,7 +77,7 @@ class ReconsiderFeedbackTest(unittest.TestCase):
         self.assertIn("landmark", fb)
 
 
-class V2ReconsiderationGateTest(unittest.TestCase):
+class V5ReconsiderationGateTest(unittest.TestCase):
     def test_fires_and_retries_until_grounded(self):
         res0 = _vlm_result("move_forward")
         v0 = _verdict(False)                       # ungrounded -> must retry
@@ -93,7 +93,7 @@ class V2ReconsiderationGateTest(unittest.TestCase):
         def verify(res):
             return _verdict(True)                   # grounded on the retry
 
-        res, v, block = gate.v2_reconsideration_gate(
+        res, v, block = gate.v5_reconsideration_gate(
             res0, v0, act_with_feedback, verify, max_retries=2)
 
         self.assertEqual(calls["n"], 1)
@@ -112,7 +112,7 @@ class V2ReconsiderationGateTest(unittest.TestCase):
         def verify(res):
             return _verdict(False)
 
-        res, v, block = gate.v2_reconsideration_gate(
+        res, v, block = gate.v5_reconsideration_gate(
             res0, v0, act_with_feedback, verify, max_retries=2)
 
         self.assertEqual(block["retries"], 2)   # never exceeds max_retries
@@ -125,7 +125,7 @@ class V2ReconsiderationGateTest(unittest.TestCase):
         def act_with_feedback(feedback):
             raise AssertionError("must not reconsider an already-grounded step")
 
-        res, v, block = gate.v2_reconsideration_gate(
+        res, v, block = gate.v5_reconsideration_gate(
             res0, v0, act_with_feedback, lambda r: _verdict(True), max_retries=2)
 
         self.assertFalse(block["fired"])
@@ -146,11 +146,11 @@ class ConsecutiveTurnsTest(unittest.TestCase):
             gate._consecutive_turns(["turn_left"] * 5 + ["move_forward"], True), 0)
 
     def test_any_direction_catches_alternating_turns(self):
-        # episode 973's exact shape -- V3's same-direction-only guard missed
-        # this; V3.1's any-direction guard must catch it.
+        # episode 973's exact shape -- V6's same-direction-only guard missed
+        # this; V6.1's any-direction guard must catch it.
         history = ["turn_right", "turn_left"] * 3
         self.assertEqual(gate._consecutive_turns(history, False), 6)
-        self.assertEqual(gate._consecutive_turns(history, True), 1)  # V3's guard: misses it
+        self.assertEqual(gate._consecutive_turns(history, True), 1)  # V6's guard: misses it
 
     def test_any_direction_is_a_superset_of_same_direction(self):
         history = ["turn_left"] * 6

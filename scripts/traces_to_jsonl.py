@@ -9,9 +9,9 @@ valid JSON) -- this is a read-only converter, run whenever you want a JSONL
 snapshot; safe to re-run on a traces.json that's still being written to by an
 in-progress run_vln.py (it just reads whatever's currently flushed).
 
-  python scripts/traces_to_jsonl.py outputs/v3_qwen3vlplus_seed100/val_unseen/traces.json
+  python scripts/traces_to_jsonl.py outputs/v6_qwen3vlplus_seed100/val_unseen/traces.json
   python scripts/traces_to_jsonl.py outputs/*/*/traces.json
-  python scripts/traces_to_jsonl.py outputs/v3_qwen3vlplus_seed100/val_unseen/traces.json --out foo.jsonl
+  python scripts/traces_to_jsonl.py outputs/v6_qwen3vlplus_seed100/val_unseen/traces.json --out foo.jsonl
 """
 
 import argparse

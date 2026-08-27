@@ -40,11 +40,16 @@ from vln_grounding import rollout
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--condition", choices=["V0", "V1", "V2", "V3", "V3_1", "V4"], default="V1",
-                    help="V0 action-only, V1 grounded trace, V2 verification gate, "
-                         "V3 grounding-split (perceiver+frozen reasoner), "
-                         "V3_1 V3 + sub-goal memory + alternating-turn loop-breaker, "
-                         "V4 grounded best-of-N reranking")
+    ap.add_argument("--condition",
+                    choices=["V0", "V1", "V5", "V6", "V6_1", "V7",
+                             "V2", "V3", "V3_1", "V4"],  # old ids kept for backward compat, see below
+                    default="V1",
+                    help="V0 action-only, V1 grounded trace, V5 verification gate, "
+                         "V6 grounding-split (perceiver+frozen reasoner), "
+                         "V6_1 V6 + sub-goal memory + alternating-turn loop-breaker, "
+                         "V7 grounded best-of-N reranking. V2/V3/V3_1/V4 (the pre-"
+                         "2026-08-27 ids) still work but are deprecated -- see "
+                         "docs/RENUMBER_MAP.md")
     ap.add_argument("--split", default="val_unseen",
                     choices=["val_seen", "val_unseen"])
     ap.add_argument("--episodes", type=int, default=40)
@@ -60,19 +65,19 @@ def main():
     ap.add_argument("--no-thinking", action="store_true",
                     help="disable xhigh reasoning on DashScope reasoning models (faster/cheaper)")
     ap.add_argument("--max-retries", type=int, default=1,
-                    help="V2 gate: reconsideration attempts on ungrounded steps")
-    ap.add_argument("--v4-config", default=os.path.join(
-                        _PROJECT_ROOT, "configs", "conditions", "v4.yaml"),
-                    help="V4: path to the YAML defaults (K, temperature, seed, ...)")
+                    help="V5 gate: reconsideration attempts on ungrounded steps")
+    ap.add_argument("--v7-config", default=os.path.join(
+                        _PROJECT_ROOT, "configs", "conditions", "v7.yaml"),
+                    help="V7: path to the YAML defaults (K, temperature, seed, ...)")
     ap.add_argument("--k", type=int, default=None,
-                    help="V4: override K (candidates per step) from the config")
+                    help="V7: override K (candidates per step) from the config")
     ap.add_argument("--temperature", type=float, default=None,
-                    help="V4: override sampling temperature from the config")
+                    help="V7: override sampling temperature from the config")
     ap.add_argument("--smoke", action="store_true",
                     help="force split=val_seen, episodes=2, and print per-step "
-                         "diagnostics; defaults condition to V4 unless --condition "
-                         "V3/V3_1 is given (V4: K/selected-index/candidate-LSRs/spread; "
-                         "V3/V3_1: perceiver landmarks/PSR/action/landmark_visible)")
+                         "diagnostics; defaults condition to V7 unless --condition "
+                         "V6/V6_1 is given (V7: K/selected-index/candidate-LSRs/spread; "
+                         "V6/V6_1: perceiver landmarks/PSR/action/landmark_visible)")
     ap.add_argument("--episode-offset", type=int, default=0,
                     help="skip this many episodes into the split before starting "
                          "(e.g. to pick a different --smoke episode); ignored if "
@@ -80,16 +85,16 @@ def main():
     ap.add_argument("--manifest", default=None,
                     help="path to a manifests/*.json episode list -- iterate exactly "
                          "those (episode_id, split) pairs instead of --episodes/--episode-offset")
-    ap.add_argument("--v3-config", default=os.path.join(
-                        _PROJECT_ROOT, "configs", "conditions", "v3.yaml"),
-                    help="V3: path to the YAML defaults (models, handoff_mode, thresholds, ...)")
-    ap.add_argument("--v3-1-config", default=os.path.join(
-                        _PROJECT_ROOT, "configs", "conditions", "v3_1.yaml"),
-                    help="V3_1: path to the YAML defaults (same fields as V3)")
+    ap.add_argument("--v6-config", default=os.path.join(
+                        _PROJECT_ROOT, "configs", "conditions", "v6.yaml"),
+                    help="V6: path to the YAML defaults (models, handoff_mode, thresholds, ...)")
+    ap.add_argument("--v6-1-config", default=os.path.join(
+                        _PROJECT_ROOT, "configs", "conditions", "v6_1.yaml"),
+                    help="V6_1: path to the YAML defaults (same fields as V6)")
     ap.add_argument("--perceiver-model", default=None,
-                    help="V3/V3_1: override perceiver_model from the config")
+                    help="V6/V6_1: override perceiver_model from the config")
     ap.add_argument("--reasoner-model", default=None,
-                    help="V3/V3_1: override reasoner_model from the config")
+                    help="V6/V6_1: override reasoner_model from the config")
     ap.add_argument("--experiment", default=None,
                     help="path to an experiment_frozen.yaml-style file: sets "
                          "condition/model/seed/split/episodes/max_steps and "
@@ -108,23 +113,28 @@ def main():
         experiment_overrides = _exp.get(args.condition.lower(), {}) or {}
         print("Experiment config -> {} (condition={})".format(args.experiment, args.condition))
 
+    # Old ids (V2/V3/V3_1/V4) still resolve here -- backward-compat alias,
+    # logged deprecation warning, see docs/RENUMBER_MAP.md. Everything below
+    # this point only ever sees the new ids.
+    args.condition = rollout.normalise_condition(args.condition)
+
     if args.smoke:
-        if args.condition not in ("V3", "V3_1", "V4"):
-            print("--smoke forces condition=V4 (was {})".format(args.condition))
-            args.condition = "V4"
+        if args.condition not in ("V6", "V6_1", "V7"):
+            print("--smoke forces condition=V7 (was {})".format(args.condition))
+            args.condition = "V7"
         args.split = "val_seen"
         args.episodes = 2
 
     verify = not args.no_verify
 
-    # V3/V3.1's run_id uses the REASONER model (the model that decides), so
-    # its config has to be resolved before run_id -- unlike V4, which reuses
+    # V6/V6.1's run_id uses the REASONER model (the model that decides), so
+    # its config has to be resolved before run_id -- unlike V7, which reuses
     # --model directly. The perceiver model is ALSO encoded (a "_perc<name>"
     # suffix) -- otherwise two runs that only differ by --perceiver-model
     # would collide on the same run_id and silently overwrite each other.
     def _apply_experiment_overrides(cfg):
         """Applies --experiment's per-condition section on top of an already-
-        loaded V3Config/V4Config -- explicit CLI flags (perceiver_model etc.,
+        loaded V6Config/V7Config -- explicit CLI flags (perceiver_model etc.,
         already baked into `cfg` by this point) still win over this, since
         they were applied first."""
         for k, v in experiment_overrides.items():
@@ -133,24 +143,24 @@ def main():
                 setattr(cfg, k, v)
         return cfg
 
-    v3_cfg = None
-    v3_1_cfg = None
-    if args.condition == "V3":
-        v3_cfg = rollout.load_v3_config(
-            args.v3_config, perceiver_model=args.perceiver_model,
+    v6_cfg = None
+    v6_1_cfg = None
+    if args.condition == "V6":
+        v6_cfg = rollout.load_v6_config(
+            args.v6_config, perceiver_model=args.perceiver_model,
             reasoner_model=args.reasoner_model, seed=args.seed,
             enable_thinking=not args.no_thinking)
-        v3_cfg = _apply_experiment_overrides(v3_cfg)
-        run_id = (rollout.make_run_id(args.condition, v3_cfg.reasoner_model, args.seed)
-                  + "_perc" + rollout._sanitise_model_name(v3_cfg.perceiver_model))
-    elif args.condition == "V3_1":
-        v3_1_cfg = rollout.load_v3_config(
-            args.v3_1_config, perceiver_model=args.perceiver_model,
+        v6_cfg = _apply_experiment_overrides(v6_cfg)
+        run_id = (rollout.make_run_id(args.condition, v6_cfg.reasoner_model, args.seed)
+                  + "_perc" + rollout._sanitise_model_name(v6_cfg.perceiver_model))
+    elif args.condition == "V6_1":
+        v6_1_cfg = rollout.load_v6_config(
+            args.v6_1_config, perceiver_model=args.perceiver_model,
             reasoner_model=args.reasoner_model, seed=args.seed,
             enable_thinking=not args.no_thinking)
-        v3_1_cfg = _apply_experiment_overrides(v3_1_cfg)
-        run_id = (rollout.make_run_id(args.condition, v3_1_cfg.reasoner_model, args.seed)
-                  + "_perc" + rollout._sanitise_model_name(v3_1_cfg.perceiver_model))
+        v6_1_cfg = _apply_experiment_overrides(v6_1_cfg)
+        run_id = (rollout.make_run_id(args.condition, v6_1_cfg.reasoner_model, args.seed)
+                  + "_perc" + rollout._sanitise_model_name(v6_1_cfg.perceiver_model))
     else:
         run_id = rollout.make_run_id(args.condition, args.model, args.seed)
 
@@ -163,58 +173,58 @@ def main():
     client = VLMClient(model=args.model, condition=args.condition,
                        enable_thinking=not args.no_thinking)
 
-    v4_cfg = None
-    if args.condition == "V4":
-        v4_cfg = rollout.load_v4_config(
-            args.v4_config, K=args.k, temperature=args.temperature,
+    v7_cfg = None
+    if args.condition == "V7":
+        v7_cfg = rollout.load_v7_config(
+            args.v7_config, K=args.k, temperature=args.temperature,
             seed=args.seed, model=args.model,
             enable_thinking=not args.no_thinking)
         for k, v in experiment_overrides.items():
-            if hasattr(v4_cfg, k) and (k != "K" or args.k is None) \
+            if hasattr(v7_cfg, k) and (k != "K" or args.k is None) \
                     and (k != "temperature" or args.temperature is None):
-                setattr(v4_cfg, k, v)
+                setattr(v7_cfg, k, v)
         run_dir = os.path.join(_PROJECT_ROOT, "outputs", run_id)
-        cfg_path = rollout.dump_v4_config(run_dir, run_id, v4_cfg, extra={
+        cfg_path = rollout.dump_v7_config(run_dir, run_id, v7_cfg, extra={
             "split": args.split, "episodes": args.episodes,
             "max_steps": args.max_steps, "no_verify": args.no_verify,
         })
-        print("V4 config -> {}".format(cfg_path))
-        print("V4: K={} temperature={} seed={}".format(
-            v4_cfg.K, v4_cfg.temperature, v4_cfg.seed))
+        print("V7 config -> {}".format(cfg_path))
+        print("V7: K={} temperature={} seed={}".format(
+            v7_cfg.K, v7_cfg.temperature, v7_cfg.seed))
 
     perceiver = None
     reasoner_client = None
-    if args.condition == "V3":
-        perceiver = Perceiver(model=v3_cfg.perceiver_model, max_tokens=v3_cfg.max_tokens,
-                              enable_thinking=v3_cfg.enable_thinking,
-                              timeout=v3_cfg.timeout,
-                              parse_retries=v3_cfg.perceiver_parse_retries)
+    if args.condition == "V6":
+        perceiver = Perceiver(model=v6_cfg.perceiver_model, max_tokens=v6_cfg.max_tokens,
+                              enable_thinking=v6_cfg.enable_thinking,
+                              timeout=v6_cfg.timeout,
+                              parse_retries=v6_cfg.perceiver_parse_retries)
         reasoner_client = _dashscope_client()
         run_dir = os.path.join(_PROJECT_ROOT, "outputs", run_id)
-        cfg_path = rollout.dump_v3_config(run_dir, run_id, v3_cfg, condition="V3", extra={
+        cfg_path = rollout.dump_v6_config(run_dir, run_id, v6_cfg, condition="V6", extra={
             "split": args.split, "episodes": args.episodes,
             "max_steps": args.max_steps, "no_verify": args.no_verify,
         })
-        print("V3 config -> {}".format(cfg_path))
-        print("V3: perceiver={} reasoner={} handoff_mode={} rotation_break_threshold={}".format(
-            v3_cfg.perceiver_model, v3_cfg.reasoner_model, v3_cfg.handoff_mode,
-            v3_cfg.rotation_break_threshold))
-    elif args.condition == "V3_1":
-        perceiver = Perceiver(model=v3_1_cfg.perceiver_model, max_tokens=v3_1_cfg.max_tokens,
-                              enable_thinking=v3_1_cfg.enable_thinking,
-                              timeout=v3_1_cfg.timeout,
-                              parse_retries=v3_1_cfg.perceiver_parse_retries)
+        print("V6 config -> {}".format(cfg_path))
+        print("V6: perceiver={} reasoner={} handoff_mode={} rotation_break_threshold={}".format(
+            v6_cfg.perceiver_model, v6_cfg.reasoner_model, v6_cfg.handoff_mode,
+            v6_cfg.rotation_break_threshold))
+    elif args.condition == "V6_1":
+        perceiver = Perceiver(model=v6_1_cfg.perceiver_model, max_tokens=v6_1_cfg.max_tokens,
+                              enable_thinking=v6_1_cfg.enable_thinking,
+                              timeout=v6_1_cfg.timeout,
+                              parse_retries=v6_1_cfg.perceiver_parse_retries)
         reasoner_client = _dashscope_client()
         run_dir = os.path.join(_PROJECT_ROOT, "outputs", run_id)
-        cfg_path = rollout.dump_v3_config(run_dir, run_id, v3_1_cfg, condition="V3.1", extra={
+        cfg_path = rollout.dump_v6_config(run_dir, run_id, v6_1_cfg, condition="V6.1", extra={
             "split": args.split, "episodes": args.episodes,
             "max_steps": args.max_steps, "no_verify": args.no_verify,
         })
-        print("V3.1 config -> {}".format(cfg_path))
-        print("V3.1: perceiver={} reasoner={} handoff_mode={} rotation_break_threshold={} "
+        print("V6.1 config -> {}".format(cfg_path))
+        print("V6.1: perceiver={} reasoner={} handoff_mode={} rotation_break_threshold={} "
              "(alternating-turn-aware)".format(
-            v3_1_cfg.perceiver_model, v3_1_cfg.reasoner_model, v3_1_cfg.handoff_mode,
-            v3_1_cfg.rotation_break_threshold))
+            v6_1_cfg.perceiver_model, v6_1_cfg.reasoner_model, v6_1_cfg.handoff_mode,
+            v6_1_cfg.rotation_break_threshold))
 
     allow_list = rollout.load_allow_list() if verify else None
     if verify and allow_list is None:
@@ -242,12 +252,12 @@ def main():
         if offset:
             print("Skipping the first {} episode(s) of {} ...".format(offset, len(env.episodes)))
 
-    if args.condition == "V3":
+    if args.condition == "V6":
         model_desc = "{} (perceiver) / {} (reasoner)".format(
-            v3_cfg.perceiver_model, v3_cfg.reasoner_model)
-    elif args.condition == "V3_1":
+            v6_cfg.perceiver_model, v6_cfg.reasoner_model)
+    elif args.condition == "V6_1":
         model_desc = "{} (perceiver) / {} (reasoner)".format(
-            v3_1_cfg.perceiver_model, v3_1_cfg.reasoner_model)
+            v6_1_cfg.perceiver_model, v6_1_cfg.reasoner_model)
     else:
         model_desc = args.model
     print("Running {} episodes (fresh, no resume), condition {}, model {}".format(
@@ -276,10 +286,10 @@ def main():
                                 run_id, args.condition, args.split, args.max_steps,
                                 id2name=id2name, allow_list=allow_list,
                                 max_retries=args.max_retries,
-                                v4_cfg=v4_cfg, v4_verbose=args.smoke,
-                                v3_cfg=v3_cfg, perceiver=perceiver,
-                                reasoner_client=reasoner_client, v3_verbose=args.smoke,
-                                v3_1_cfg=v3_1_cfg, v3_1_verbose=args.smoke)
+                                v7_cfg=v7_cfg, v7_verbose=args.smoke,
+                                v6_cfg=v6_cfg, perceiver=perceiver,
+                                reasoner_client=reasoner_client, v6_verbose=args.smoke,
+                                v6_1_cfg=v6_1_cfg, v6_1_verbose=args.smoke)
         step_writer.flush()  # crash-safe: valid JSON after each episode
         dt = round(time.time() - t0, 1)
         print("[{}/{}] success={} spl={} steps={} conf={} lat={}s ({}s wall)".format(

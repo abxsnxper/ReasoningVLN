@@ -3,13 +3,13 @@ prompt_builder.py -- every prompt template used anywhere in the pipeline,
 plus the pure functions that render them, in one place.
 
 Previously these were scattered: V0/V1 in vlm_client.py, the perceiver's in
-perceiver.py, V3's reasoner in conditions/v3.py, V3.1's reasoner (a genuinely
+perceiver.py, V6's reasoner in conditions/v3.py, V6.1's reasoner (a genuinely
 different template -- sub-goal framing) in conditions/v3_1.py. Consolidating
 them here doesn't change any wording -- every string below is verbatim from
 its original location, verified by direct comparison during the move.
 
 Also carries `assert_no_image_content()`, the modality-decoupling control for
-V3/V3.1's reasoner: it's checked at the exact point the reasoner's outgoing
+V6/V6.1's reasoner: it's checked at the exact point the reasoner's outgoing
 message list is assembled, so it lives with the prompt-building code that
 produces that list, not off in a separate gating module.
 """
@@ -18,7 +18,7 @@ import os
 from typing import Any, Dict, List, Optional
 
 # --------------------------------------------------------------------------- #
-# V0 / V1 (also used, unmodified, as V2's base decision and V4's candidate
+# V0 / V1 (also used, unmodified, as V5's base decision and V7's candidate
 # sampling prompt)
 # --------------------------------------------------------------------------- #
 SYSTEM = (
@@ -76,7 +76,7 @@ def build_v0_v1_prompt(condition: str, instruction: str, step: int, max_steps: i
                        history: List[str], collided: bool,
                        feedback: Optional[str] = None) -> str:
     """condition == "V0" -> V0_TEMPLATE (action-only); anything else (V1, and
-    V2's base decision before its gate, V4's candidate sampling) -> V1_TEMPLATE."""
+    V5's base decision before its gate, V7's candidate sampling) -> V1_TEMPLATE."""
     tmpl = V0_TEMPLATE if condition == "V0" else V1_TEMPLATE
     recent = history[-5:] if history else []
     note = ("NOTE: last move caused a collision; do not repeat it.\n"
@@ -87,14 +87,14 @@ def build_v0_v1_prompt(condition: str, instruction: str, step: int, max_steps: i
         collision_note=note,
     )
     if feedback:
-        # Reconsideration note (V2 gate). Tells the model its claim was
+        # Reconsideration note (V5 gate). Tells the model its claim was
         # unsupported; deliberately does NOT reveal ground truth or the answer.
         p += "\n\nRECONSIDER: " + feedback + "\n"
     return p
 
 
 # --------------------------------------------------------------------------- #
-# V3/V3.1 Stage 1: perceiver
+# V6/V6.1 Stage 1: perceiver
 # --------------------------------------------------------------------------- #
 PERCEIVER_SYSTEM = (
     "You are a visual perception module for an indoor navigation agent. You "
@@ -153,7 +153,7 @@ def build_perceiver_prompt() -> str:
 # shared: the modality-decoupling control + landmark handoff formatting
 # --------------------------------------------------------------------------- #
 def assert_no_image_content(messages: List[Dict[str, Any]]) -> None:
-    """The scientific control: the frozen reasoner (V3/V3.1) must NEVER see
+    """The scientific control: the frozen reasoner (V6/V6.1) must NEVER see
     the raw frame. Called unconditionally on the ACTUAL outgoing messages
     right before every reasoner API call -- not trusted from the caller, so
     it can't be silently bypassed by a future edit that adds an image block.
@@ -169,7 +169,7 @@ def assert_no_image_content(messages: List[Dict[str, Any]]) -> None:
             if btype == "image_url" or "image_url" in block or \
                     (isinstance(btype, str) and btype.startswith("image")):
                 raise RuntimeError(
-                    "V3/V3.1 reasoner call blocked an image content block -- "
+                    "V6/V6.1 reasoner call blocked an image content block -- "
                     "the frozen reasoner must NEVER see the raw frame. This is "
                     "the modality-decoupling control; refusing to send.")
 
@@ -197,9 +197,9 @@ def format_handoff(landmarks: List[Dict[str, Any]], mode: str) -> str:
 
 
 # --------------------------------------------------------------------------- #
-# V3 Stage 2: frozen reasoner
+# V6 Stage 2: frozen reasoner
 # --------------------------------------------------------------------------- #
-REASONER_SYSTEM_V3 = (
+REASONER_SYSTEM_V6 = (
     "You are a navigation reasoning module for an indoor agent. You do NOT "
     "see the camera frame directly -- you only receive a structured landmark "
     "list from a separate perception module, the instruction, and the recent "
@@ -208,7 +208,7 @@ REASONER_SYSTEM_V3 = (
     "there. Respond with JSON only -- no prose, no markdown fences."
 )
 
-REASONER_TEMPLATE_V3 = """Instruction: "{instruction}"
+REASONER_TEMPLATE_V6 = """Instruction: "{instruction}"
 
 Current step: {step}/{max_steps}
 Recent actions: {history}
@@ -236,7 +236,7 @@ Rules:
 """
 
 
-def build_reasoner_prompt_v3(instruction: str, step: int, max_steps: int,
+def build_reasoner_prompt_v6(instruction: str, step: int, max_steps: int,
                              history: List[str], collided: bool,
                              landmarks: List[Dict[str, Any]], carried_forward: bool,
                              handoff_mode: str) -> str:
@@ -247,7 +247,7 @@ def build_reasoner_prompt_v3(instruction: str, step: int, max_steps: int,
         "NOTE: the perception module failed to parse this step; the landmark "
         "list above is CARRIED FORWARD from the last successful perception "
         "and may be stale.\n" if carried_forward else "")
-    return REASONER_TEMPLATE_V3.format(
+    return REASONER_TEMPLATE_V6.format(
         instruction=instruction, step=step, max_steps=max_steps,
         history=str(recent) if recent else "none yet",
         collision_note=collision_note,
@@ -257,12 +257,12 @@ def build_reasoner_prompt_v3(instruction: str, step: int, max_steps: int,
 
 
 # --------------------------------------------------------------------------- #
-# V3.1 Stage 2: frozen reasoner, sub-goal-aware (genuinely different wording
-# from V3 -- explicit current-sub-goal framing + the subgoal_complete field)
+# V6.1 Stage 2: frozen reasoner, sub-goal-aware (genuinely different wording
+# from V6 -- explicit current-sub-goal framing + the subgoal_complete field)
 # --------------------------------------------------------------------------- #
-REASONER_SYSTEM_V3_1 = REASONER_SYSTEM_V3  # identical framing; only the template differs
+REASONER_SYSTEM_V6_1 = REASONER_SYSTEM_V6  # identical framing; only the template differs
 
-REASONER_TEMPLATE_V3_1 = """Full instruction: "{instruction}"
+REASONER_TEMPLATE_V6_1 = """Full instruction: "{instruction}"
 
 You are currently working on sub-goal {sg_num} of {sg_total} -- focus ONLY on
 completing this part before anything else:
@@ -296,7 +296,7 @@ Rules:
 """
 
 
-def build_reasoner_prompt_v3_1(instruction: str, current_subgoal: str, sg_num: int,
+def build_reasoner_prompt_v6_1(instruction: str, current_subgoal: str, sg_num: int,
                                sg_total: int, step: int, max_steps: int,
                                history: List[str], collided: bool,
                                landmarks: List[Dict[str, Any]], carried_forward: bool,
@@ -308,7 +308,7 @@ def build_reasoner_prompt_v3_1(instruction: str, current_subgoal: str, sg_num: i
         "NOTE: the perception module failed to parse this step; the landmark "
         "list above is CARRIED FORWARD from the last successful perception "
         "and may be stale.\n" if carried_forward else "")
-    return REASONER_TEMPLATE_V3_1.format(
+    return REASONER_TEMPLATE_V6_1.format(
         instruction=instruction, sg_num=sg_num, sg_total=sg_total,
         current_subgoal=current_subgoal, step=step, max_steps=max_steps,
         history=str(recent) if recent else "none yet",

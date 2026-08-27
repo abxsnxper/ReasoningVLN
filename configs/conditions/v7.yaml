@@ -1,5 +1,6 @@
-# V4: grounded best-of-N with LSR-verifier reranking.
-# Loaded by conditions.v4.load_v4_config(); any --k/--temperature/--seed/
+# V7 (was V4 pre-2026-08-27 renumbering, see docs/RENUMBER_MAP.md):
+# grounded best-of-N with LSR-verifier reranking.
+# Loaded by rollout.load_v7_config(); any --k/--temperature/--seed/
 # --model CLI flag on run_vln.py overrides the corresponding field here.
 
 K: 5
@@ -12,7 +13,7 @@ enable_thinking: true
 timeout: 180.0
 
 # Same frozen values verifier.py / spatial_rules.py / metrics.py already use.
-# Dumped into outputs/<run_id>/config.json for self-description -- V4 does
+# Dumped into outputs/<run_id>/config.json for self-description -- V7 does
 # not retune these.
 success_radius: 3.0
 tau_grnd: 0.5
