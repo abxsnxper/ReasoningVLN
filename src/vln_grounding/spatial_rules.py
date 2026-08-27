@@ -14,6 +14,7 @@ Frozen development defaults (§5.4):
   - clear corridor:  median depth in centre-bottom corridor >= 0.35 m
 """
 
+import os
 from dataclasses import dataclass
 from typing import Optional
 
@@ -31,7 +32,32 @@ class Thresholds:
     corridor_y: tuple = (0.50, 1.00)   # ... and height
 
 
-THR = Thresholds()
+def _load_thresholds() -> Thresholds:
+    """Loads configs/verifier_v1.yaml if present; falls back to the hardcoded
+    defaults above (which are IDENTICAL to that file's values) if it's
+    missing or unreadable -- so an unusual working directory never breaks
+    this module, it just silently uses the frozen Python defaults."""
+    defaults = Thresholds()
+    try:
+        import yaml
+        _root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        path = os.path.join(_root, "configs", "verifier_v1.yaml")
+        with open(path, "r", encoding="utf-8") as f:
+            raw = yaml.safe_load(f) or {}
+        return Thresholds(
+            left_max=raw.get("left_max", defaults.left_max),
+            right_min=raw.get("right_min", defaults.right_min),
+            near_max_m=raw.get("near_max_m", defaults.near_max_m),
+            visible_pix_frac=raw.get("visible_pix_frac", defaults.visible_pix_frac),
+            clear_corridor_min_m=raw.get("clear_corridor_min_m", defaults.clear_corridor_min_m),
+            corridor_x=tuple(raw.get("corridor_x", defaults.corridor_x)),
+            corridor_y=tuple(raw.get("corridor_y", defaults.corridor_y)),
+        )
+    except Exception:
+        return defaults
+
+
+THR = _load_thresholds()
 
 
 def relation_from_centroid(cx_frac: float, thr: Thresholds = THR) -> str:

@@ -1,0 +1,322 @@
+[
+  {
+    "episode_id": "457",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "731",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "135",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "58",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "732",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "136",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "134",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "59",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "733",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "455",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "456",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "60",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "61",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "446",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "447",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "63",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "348",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "206",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "106",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "565",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "349",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "208",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "443",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "207",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "105",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "62",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "564",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "563",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "448",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "445",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "104",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "347",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "444",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "710",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "313",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "591",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "202",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "378",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "304",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "303",
+    "split": "val_seen"
+  },
+  {
+    "episode_id": "632",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "310",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "229",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "1056",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "973",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "1800",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "101",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "1799",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "9",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "225",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "32",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "1663",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "1671",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "1291",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "231",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "224",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "817",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "230",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "187",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "640",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "1728",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "1146",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "1727",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "983",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "553",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "1055",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "1348",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "1051",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "1635",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "520",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "284",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "1053",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "951",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "100",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "199",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "312",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "223",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "1269",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "189",
+    "split": "val_unseen"
+  },
+  {
+    "episode_id": "1118",
+    "split": "val_unseen"
+  }
+]

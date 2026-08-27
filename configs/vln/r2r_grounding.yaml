@@ -1,0 +1,18 @@
+# r2r_grounding.yaml -- the R2R-CE/habitat dataset+env config every condition
+# runs against. Previously hardcoded inline in both semantic_env.py's
+# build_env_with_semantics() and rollout.py's build_env() (duplicated).
+# Both now read these same values (falling back to the identical hardcoded
+# defaults if this file is missing) rather than defining them twice.
+#
+# Paths are relative to habitat-lab/ (rollout.py chdirs there before
+# building the env, for the same reason the R2R dataset/scene files live
+# there).
+
+data_path_template: "data/datasets/vln/mp3d/r2r/v1/{split}/{split}.json.gz"
+scenes_dir: "data/scene_datasets/"
+base_config: "benchmark/nav/vln_r2r.yaml"   # habitat's own base task config
+
+# semantic+depth sensor specs, cloned from the RGB sensor's intrinsics by
+# semantic_env.py -- rgb_size is the only one actually overridable here today
+# (hfov/position/orientation are read live from the RGB sensor at build time).
+rgb_size: 512

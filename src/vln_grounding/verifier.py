@@ -3,22 +3,27 @@ verifier.py -- passive grounding verifier (HTML §5.3).
 
 Given a model trace + the hidden semantic/depth observation, fills the evaluator
 block and assigns one error label from the §5.3 taxonomy. Passive: it never
-changes the executed action (that is the V3 gate's job, not this).
+changes the executed action (that is gate.py's job, not this).
 
 Degrades gracefully: if semantic_obs is None (semantic sensor not enabled), the
 two mask-dependent fields stay None (not_auto_verifiable) and only the trace-
 internal checks are reported -- i.e. today's behaviour, no crash.
+
+Also carries compute_psr() (moved here from perceiver.py): PSR is ground-truth
+verification of the perceiver's landmark list, the same concern as verify_step
+verifying the reasoner's trace, not a "call the model" concern -- it belongs
+with verify_step, not with the client code that calls the perception model.
 """
 
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 
-from spatial_rules import (THR, Thresholds, relation_matches, is_near,
-                           relation_from_centroid, central_clearance_m)
-from semantic_support import (candidate_categories, mask_for_categories,
-                              mask_stats)
-from trace_logger import evaluate_trace_internal  # schema/instruction/action checks
+from vln_grounding.spatial_rules import (THR, Thresholds, relation_matches, is_near,
+                                          relation_from_centroid, central_clearance_m)
+from vln_grounding.semantic_support import (candidate_categories, mask_for_categories,
+                                             mask_stats)
+from vln_grounding.trace_logger import evaluate_trace_internal  # schema/instruction/action checks
 
 # §5.3 error-label priority (first failing check wins).
 ERROR_LABELS = [
@@ -116,3 +121,40 @@ def verify_step(trace: Dict[str, Any], instruction: str, action: str,
         error = "premature_stop"
 
     return {"evaluator": ev, "error_label": error, "geom": geom}
+
+
+def compute_psr(landmarks: List[Dict[str, Any]],
+                semantic_obs: Optional[np.ndarray],
+                depth_obs: Optional[np.ndarray],
+                id2name: Optional[Dict[int, str]],
+                allow_list: Optional[Set[str]],
+                thr: Thresholds = THR) -> Tuple[Optional[float], List[Dict[str, Any]]]:
+    """PSR (Perceiver Support Rate): fraction of the perceiver's emitted
+    landmarks that are actually present in the frame per the hidden semantic
+    mask. Reuses this module's own masking -- the SAME ground-truth check
+    verify_step uses for LSR -- just applied to every perceiver landmark
+    rather than only the reasoner's first verifiable citation.
+
+    Landmarks that don't map into the allow-list are skipped (not auto-
+    verifiable), same convention as LSR. Returns (psr, per_landmark_detail);
+    psr is None if there's no semantic sensor or nothing was auto-verifiable.
+    """
+    if semantic_obs is None or id2name is None:
+        return None, []
+    checked = []
+    for lm in landmarks:
+        cats = candidate_categories(lm.get("canonical_name", ""), allow_list)
+        if not cats:
+            continue
+        mask = mask_for_categories(semantic_obs, id2name, cats)
+        frac, _cx, _med = mask_stats(mask, depth_obs)
+        present = bool(frac >= thr.visible_pix_frac)
+        checked.append({
+            "canonical_name": lm.get("canonical_name"),
+            "present": present,
+            "pixel_frac": round(frac, 5),
+        })
+    if not checked:
+        return None, checked
+    psr = sum(1 for c in checked if c["present"]) / len(checked)
+    return psr, checked

@@ -1,31 +1,41 @@
 """
-Aggregate VLN grounding runs into the plan's §6.3 / §6.4 metrics and §6.6 tables.
-
-  python metrics.py --runs outputs
-  python metrics.py --runs outputs/v1_qwen3vlplus_seed100/val_unseen
-  python metrics.py --episodes a_episodes.jsonl b_episodes.jsonl   # explicit files
+metrics.py -- library functions for the plan's §6.3 / §6.4 metrics. The CLI
+(printing tables, writing CSV, --relabel) lives in scripts/aggregate.py; this
+module has no argparse/CLI code of its own.
 
 For each run it pairs the per-episode file (<stem>_episodes.jsonl) with its
 per-step traces (<stem>.json / traces.json in the same dir). Task metrics come
 from the episode file; grounding metrics from the verified per-step evaluator.
 
 SR follows the PLAN (§6.3): SR = (1/N) Sum 1[d_i <= d_succ], d_succ = 3.0 m.
-This is DTG-based (stop not required). A stricter stop-based SR is also reported
-for reference. SPL uses the same DTG-based success (S_i).
+This is DTG-based (stop not required). A stricter stop-based SR is also
+reported for reference. SPL uses the same DTG-based success (S_i).
 """
 
-import argparse
-import csv
 import glob
 import json
-import math
 import os
 from collections import defaultdict, Counter
 from typing import Any, Dict, List, Optional
 
-SUCCESS_RADIUS = 3.0      # d_succ (§6.3)
-FORWARD_STEP = 0.25       # m per move_forward (config §4.4)
-TAU_GRND = 0.5            # per-episode grounding threshold for GSR/SUR -- FREEZE on pilot
+
+def _load_frozen(key: str, default: float) -> float:
+    """Loads one value from configs/verifier_v1.yaml; falls back to `default`
+    (IDENTICAL to that file's value) if the file is missing/unreadable."""
+    try:
+        import yaml
+        _root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        path = os.path.join(_root, "configs", "verifier_v1.yaml")
+        with open(path, "r", encoding="utf-8") as f:
+            raw = yaml.safe_load(f) or {}
+        return raw.get(key, default)
+    except Exception:
+        return default
+
+
+SUCCESS_RADIUS = _load_frozen("success_radius", 3.0)   # d_succ (§6.3)
+FORWARD_STEP = _load_frozen("forward_step", 0.25)       # m per move_forward (config §4.4)
+TAU_GRND = _load_frozen("tau_grnd", 0.5)   # per-episode grounding threshold for GSR/SUR -- FREEZE on pilot
 ERROR_LABELS = ["schema_error", "invalid_frame_reference", "unsupported_landmark",
                 "wrong_spatial_relation", "instruction_mismatch",
                 "action_trace_inconsistency", "obstacle_ignored", "premature_stop"]
@@ -150,10 +160,11 @@ def _step_support(ev: Dict[str, Any]) -> Optional[bool]:
 
 
 def _exclude_forced_stops(steps: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Drop V3 spin-breaker steps (`loop_break.loop_break_fired`): the executed
-    `stop` there was never a model-authored decision, so it carries no grounding
-    signal and must not feed ILA/LSR/SRA/AEC/UAR/GSR/SUR or the error taxonomy.
-    No-op for V0/V1/V2 steps, which never carry a `loop_break` block."""
+    """Drop V3/V3.1 spin-breaker steps (`loop_break.loop_break_fired`): the
+    executed `stop` there was never a model-authored decision, so it carries
+    no grounding signal and must not feed ILA/LSR/SRA/AEC/UAR/GSR/SUR or the
+    error taxonomy. No-op for V0/V1/V2/V4 steps, which never carry a
+    `loop_break` block."""
     return [s for s in steps if not (s.get("loop_break") or {}).get("loop_break_fired")]
 
 
@@ -187,11 +198,11 @@ def grounding_metrics(steps: List[Dict[str, Any]],
     uar = unsup / len(D) if D else None
     tpr = schema_ok / len(D)
 
-    # PSR (V3 diagnostic): fraction of the PERCEIVER's emitted landmarks that
-    # are actually present in the frame (perceiver.compute_psr, logged per
-    # step under s["perceiver"]["psr"]). Same forced-stop exclusion as every
-    # other grounding metric (D already has loop_break steps dropped). None
-    # for non-V3 steps (no "perceiver" block) -- those are simply skipped, so
+    # PSR (V3/V3.1 diagnostic): fraction of the PERCEIVER's emitted landmarks
+    # that are actually present in the frame (verifier.compute_psr, logged
+    # per step under s["perceiver"]["psr"]). Same forced-stop exclusion as
+    # every other grounding metric (D already has loop_break steps dropped).
+    # None for non-V3/V3.1 steps (no "perceiver" block) -- simply skipped, so
     # this is a no-op on V0/V1/V2/V4 runs.
     psr_d = [s for s in D if isinstance(s.get("perceiver"), dict)
              and s["perceiver"].get("psr") is not None]
@@ -261,108 +272,3 @@ def process(episodes_path: str, tau_grnd: float) -> Dict[str, Any]:
 
     return {"condition": cond, "split": split, "model": model,
             **task, **ground}
-
-
-# --------------------------------------------------------------------------- #
-# printing
-# --------------------------------------------------------------------------- #
-def f(x, nd=3):
-    if x is None:
-        return "-"
-    if isinstance(x, float):
-        return ("{:." + str(nd) + "f}").format(x)
-    return str(x)
-
-
-def print_main(rows):
-    print("\n=== Main table (§6.6): task metrics ===")
-    cols = [("model", "model", 16), ("condition", "cond", 5),
-            ("split", "split", 11), ("N", "N", 4),
-            ("SR", "SR", 6), ("SR_stop", "SRstop", 7), ("SPL", "SPL", 6),
-            ("DTG", "DTG", 6), ("L", "steps", 6), ("C", "coll", 5),
-            ("StopR", "stopR", 6), ("FailR", "failR", 6)]
-    head = " ".join(h.ljust(w) for _, h, w in cols)
-    print(head); print("-" * len(head))
-    for r in rows:
-        print(" ".join(f(r.get(k)).ljust(w) for k, _, w in cols))
-
-
-def print_grounding(rows):
-    gr = [r for r in rows if r.get("condition") != "V0"]
-    if not gr:
-        return
-    print("\n=== Grounding table (§6.6): §6.4 metrics (V1+) ===")
-    cols = [("model", "model", 16), ("condition", "cond", 5),
-            ("split", "split", 11),
-            ("TPR", "TPR", 6), ("LSR", "LSR", 6), ("SRA", "SRA", 6),
-            ("ILA", "ILA", 6), ("AEC", "AEC", 6), ("UAR", "UAR", 6),
-            ("GSR", "GSR", 6), ("SUR", "SUR", 6), ("PSR", "PSR", 6),
-            ("auto_verifiable_steps", "AVsteps", 8)]
-    head = " ".join(h.ljust(w) for _, h, w in cols)
-    print(head); print("-" * len(head))
-    for r in gr:
-        print(" ".join(f(r.get(k)).ljust(w) for k, _, w in cols))
-
-
-def print_errors(rows):
-    gr = [r for r in rows if r.get("condition") != "V0" and r.get("errors")]
-    if not gr:
-        return
-    print("\n=== Error taxonomy (§6.6): step error labels ===")
-    for r in gr:
-        tot = sum(r["errors"].values()) or 1
-        print("{} {} {}:".format(r.get("model", "?"), r["condition"], r["split"]))
-        for lbl in ERROR_LABELS:
-            c = r["errors"].get(lbl, 0)
-            if c:
-                print("   {:<28} {:>5}  ({:.1%})".format(lbl, c, c / tot))
-
-
-def write_csv(rows, path):
-    if not rows:
-        return
-    keys = [k for k in rows[0].keys() if k != "errors"]
-    with open(path, "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=keys, extrasaction="ignore")
-        w.writeheader()
-        for r in rows:
-            w.writerow(r)
-    print("\nCSV -> " + path)
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--runs", nargs="*", default=["outputs"],
-                    help="dirs to search for *_episodes.jsonl")
-    ap.add_argument("--episodes", nargs="*", default=[],
-                    help="explicit *_episodes.jsonl files")
-    ap.add_argument("--tau-grnd", type=float, default=TAU_GRND)
-    ap.add_argument("--csv", default="results_table.csv")
-    args = ap.parse_args()
-
-    files = discover(args.episodes + args.runs)
-    if not files:
-        print("No *_episodes.jsonl found under:", args.episodes + args.runs)
-        return
-
-    rows = []
-    for ep_file in files:
-        r = process(ep_file, args.tau_grnd)
-        if r:
-            rows.append(r)
-    rows.sort(key=lambda r: (r["condition"], r["split"]))
-
-    print_main(rows)
-    print_grounding(rows)
-    print_errors(rows)
-    write_csv(rows, args.csv)
-
-    print("\nSR = plan §6.3 (final DTG <= {}m). SR_stop = strict stop-based (habitat)."
-          .format(SUCCESS_RADIUS))
-    print("tau_grnd = {} for GSR/SUR -- FREEZE this on the pilot before final runs."
-          .format(args.tau_grnd))
-    print("AVsteps = auto-verifiable landmark steps (LSR/SRA denominators).")
-
-
-if __name__ == "__main__":
-    main()

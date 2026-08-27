@@ -7,16 +7,39 @@ If injection fails on your habitat build, the printed error is the thing to fix;
 run_vln falls back to RGB-only (verifier then degrades to trace-internal checks).
 """
 
+import os
+
 from omegaconf import OmegaConf
+
+
+def _load_r2r_config() -> dict:
+    """Loads configs/vln/r2r_grounding.yaml; falls back to the historical
+    hardcoded values (identical to that file's defaults) if it's missing."""
+    defaults = {
+        "data_path_template": "data/datasets/vln/mp3d/r2r/v1/{split}/{split}.json.gz",
+        "scenes_dir": "data/scene_datasets/",
+        "base_config": "benchmark/nav/vln_r2r.yaml",
+        "rgb_size": 512,
+    }
+    try:
+        import yaml
+        _root = os.path.dirname(os.path.abspath(__file__))
+        path = os.path.join(_root, "configs", "vln", "r2r_grounding.yaml")
+        with open(path, "r", encoding="utf-8") as f:
+            raw = yaml.safe_load(f) or {}
+        defaults.update({k: v for k, v in raw.items() if v is not None})
+    except Exception:
+        pass
+    return defaults
 
 
 def build_env_with_semantics(split: str, max_steps: int, rgb_size: int = 512):
     import habitat
-    cfg = habitat.get_config("benchmark/nav/vln_r2r.yaml")
+    r2r_cfg = _load_r2r_config()
+    cfg = habitat.get_config(r2r_cfg["base_config"])
     with habitat.config.read_write(cfg):
-        cfg.habitat.dataset.data_path = (
-            "data/datasets/vln/mp3d/r2r/v1/{split}/{split}.json.gz")
-        cfg.habitat.dataset.scenes_dir = "data/scene_datasets/"
+        cfg.habitat.dataset.data_path = r2r_cfg["data_path_template"]
+        cfg.habitat.dataset.scenes_dir = r2r_cfg["scenes_dir"]
         cfg.habitat.dataset.split = split
         try:
             cfg.habitat.environment.max_episode_steps = max_steps

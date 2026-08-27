@@ -1,0 +1,321 @@
+"""
+Closed-loop rollout over R2R-CE episodes on habitat.Env.
+
+Thin CLI wrapper around vln_grounding.rollout -- all episode-loop logic lives
+there; this file only parses args, builds the env/client/configs, and drives
+the per-episode loop.
+
+Writes TWO fresh outputs every run (NO RESUME -- always starts at episode 0):
+  1. <out>            per-step §5.2 grounded traces with `confidence`, as a
+                      pretty JSON array (HTML §5.1/§5.2).
+  2. <out>_episodes.jsonl   one line per episode (task metrics + steps), kept
+                      for scripts/aggregate.py.
+
+  python scripts/run_vln.py --condition V1 --split val_unseen --episodes 40
+
+--out defaults to <project_root>/outputs/<run_id>/<split>/traces.json where
+run_id = <cond>_<model>_seed<seed> (e.g. v1_qwen3vlplus_seed100).
+"""
+
+import argparse
+import os
+import sys
+import time
+from typing import Dict, Optional
+
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(_PROJECT_ROOT, "src"))
+sys.path.insert(0, _PROJECT_ROOT)  # semantic_env.py stays at project root
+
+# habitat-lab/ holds the R2R dataset, allow_list.json and .env -- the relative
+# paths below (and in semantic_env.py) are resolved against it. outputs/ lives
+# at the project root (one level up from habitat-lab/), so it survives the chdir.
+os.chdir(os.path.join(_PROJECT_ROOT, "habitat-lab"))
+
+from vln_grounding.vlm_client import VLMClient, Perceiver, _client as _dashscope_client
+from vln_grounding.trace_logger import TraceWriter, StepTraceWriter
+from vln_grounding.semantic_support import build_id2name
+from vln_grounding import rollout
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--condition", choices=["V0", "V1", "V2", "V3", "V3_1", "V4"], default="V1",
+                    help="V0 action-only, V1 grounded trace, V2 verification gate, "
+                         "V3 grounding-split (perceiver+frozen reasoner), "
+                         "V3_1 V3 + sub-goal memory + alternating-turn loop-breaker, "
+                         "V4 grounded best-of-N reranking")
+    ap.add_argument("--split", default="val_unseen",
+                    choices=["val_seen", "val_unseen"])
+    ap.add_argument("--episodes", type=int, default=40)
+    ap.add_argument("--max-steps", type=int, default=60)
+    ap.add_argument("--model", default="qwen3-vl-plus")
+    ap.add_argument("--seed", type=int, default=100)
+    ap.add_argument("--out", default=None,
+                    help="per-step JSON path; default outputs/<run_id>/<split>/traces.json")
+    ap.add_argument("--no-verify", action="store_true",
+                    help="disable the semantic verifier (trace-internal checks only)")
+    ap.add_argument("--sem-key", default="index", choices=["index", "id_suffix"],
+                    help="semantic id keying; confirm with scripts/check_assets.py")
+    ap.add_argument("--no-thinking", action="store_true",
+                    help="disable xhigh reasoning on DashScope reasoning models (faster/cheaper)")
+    ap.add_argument("--max-retries", type=int, default=1,
+                    help="V2 gate: reconsideration attempts on ungrounded steps")
+    ap.add_argument("--v4-config", default=os.path.join(
+                        _PROJECT_ROOT, "configs", "conditions", "v4.yaml"),
+                    help="V4: path to the YAML defaults (K, temperature, seed, ...)")
+    ap.add_argument("--k", type=int, default=None,
+                    help="V4: override K (candidates per step) from the config")
+    ap.add_argument("--temperature", type=float, default=None,
+                    help="V4: override sampling temperature from the config")
+    ap.add_argument("--smoke", action="store_true",
+                    help="force split=val_seen, episodes=2, and print per-step "
+                         "diagnostics; defaults condition to V4 unless --condition "
+                         "V3/V3_1 is given (V4: K/selected-index/candidate-LSRs/spread; "
+                         "V3/V3_1: perceiver landmarks/PSR/action/landmark_visible)")
+    ap.add_argument("--episode-offset", type=int, default=0,
+                    help="skip this many episodes into the split before starting "
+                         "(e.g. to pick a different --smoke episode); ignored if "
+                         "--manifest is given")
+    ap.add_argument("--manifest", default=None,
+                    help="path to a manifests/*.json episode list -- iterate exactly "
+                         "those (episode_id, split) pairs instead of --episodes/--episode-offset")
+    ap.add_argument("--v3-config", default=os.path.join(
+                        _PROJECT_ROOT, "configs", "conditions", "v3.yaml"),
+                    help="V3: path to the YAML defaults (models, handoff_mode, thresholds, ...)")
+    ap.add_argument("--v3-1-config", default=os.path.join(
+                        _PROJECT_ROOT, "configs", "conditions", "v3_1.yaml"),
+                    help="V3_1: path to the YAML defaults (same fields as V3)")
+    ap.add_argument("--perceiver-model", default=None,
+                    help="V3/V3_1: override perceiver_model from the config")
+    ap.add_argument("--reasoner-model", default=None,
+                    help="V3/V3_1: override reasoner_model from the config")
+    ap.add_argument("--experiment", default=None,
+                    help="path to an experiment_frozen.yaml-style file: sets "
+                         "condition/model/seed/split/episodes/max_steps and "
+                         "per-condition overrides at once. Explicit CLI flags "
+                         "(this list, --perceiver-model, --k, ...) still win.")
+    args = ap.parse_args()
+
+    experiment_overrides: Dict[str, object] = {}
+    if args.experiment:
+        import yaml as _yaml
+        with open(args.experiment, "r", encoding="utf-8") as _f:
+            _exp = _yaml.safe_load(_f) or {}
+        for _k in ("condition", "model", "seed", "split", "episodes", "max_steps"):
+            if _k in _exp and getattr(args, _k.replace("-", "_")) == ap.get_default(_k):
+                setattr(args, _k.replace("-", "_"), _exp[_k])
+        experiment_overrides = _exp.get(args.condition.lower(), {}) or {}
+        print("Experiment config -> {} (condition={})".format(args.experiment, args.condition))
+
+    if args.smoke:
+        if args.condition not in ("V3", "V3_1", "V4"):
+            print("--smoke forces condition=V4 (was {})".format(args.condition))
+            args.condition = "V4"
+        args.split = "val_seen"
+        args.episodes = 2
+
+    verify = not args.no_verify
+
+    # V3/V3.1's run_id uses the REASONER model (the model that decides), so
+    # its config has to be resolved before run_id -- unlike V4, which reuses
+    # --model directly. The perceiver model is ALSO encoded (a "_perc<name>"
+    # suffix) -- otherwise two runs that only differ by --perceiver-model
+    # would collide on the same run_id and silently overwrite each other.
+    def _apply_experiment_overrides(cfg):
+        """Applies --experiment's per-condition section on top of an already-
+        loaded V3Config/V4Config -- explicit CLI flags (perceiver_model etc.,
+        already baked into `cfg` by this point) still win over this, since
+        they were applied first."""
+        for k, v in experiment_overrides.items():
+            if hasattr(cfg, k) and (args.perceiver_model is None or k != "perceiver_model") \
+                    and (args.reasoner_model is None or k != "reasoner_model"):
+                setattr(cfg, k, v)
+        return cfg
+
+    v3_cfg = None
+    v3_1_cfg = None
+    if args.condition == "V3":
+        v3_cfg = rollout.load_v3_config(
+            args.v3_config, perceiver_model=args.perceiver_model,
+            reasoner_model=args.reasoner_model, seed=args.seed,
+            enable_thinking=not args.no_thinking)
+        v3_cfg = _apply_experiment_overrides(v3_cfg)
+        run_id = (rollout.make_run_id(args.condition, v3_cfg.reasoner_model, args.seed)
+                  + "_perc" + rollout._sanitise_model_name(v3_cfg.perceiver_model))
+    elif args.condition == "V3_1":
+        v3_1_cfg = rollout.load_v3_config(
+            args.v3_1_config, perceiver_model=args.perceiver_model,
+            reasoner_model=args.reasoner_model, seed=args.seed,
+            enable_thinking=not args.no_thinking)
+        v3_1_cfg = _apply_experiment_overrides(v3_1_cfg)
+        run_id = (rollout.make_run_id(args.condition, v3_1_cfg.reasoner_model, args.seed)
+                  + "_perc" + rollout._sanitise_model_name(v3_1_cfg.perceiver_model))
+    else:
+        run_id = rollout.make_run_id(args.condition, args.model, args.seed)
+
+    out = args.out or os.path.join(_PROJECT_ROOT, "outputs", run_id, args.split, "traces.json")
+    episodes_out = os.path.splitext(out)[0] + "_episodes.jsonl"
+
+    # NO RESUME: both outputs start fresh.
+    step_writer = StepTraceWriter(out)                 # overwrites on init
+    writer = TraceWriter(episodes_out, fresh=True)     # truncates on init
+    client = VLMClient(model=args.model, condition=args.condition,
+                       enable_thinking=not args.no_thinking)
+
+    v4_cfg = None
+    if args.condition == "V4":
+        v4_cfg = rollout.load_v4_config(
+            args.v4_config, K=args.k, temperature=args.temperature,
+            seed=args.seed, model=args.model,
+            enable_thinking=not args.no_thinking)
+        for k, v in experiment_overrides.items():
+            if hasattr(v4_cfg, k) and (k != "K" or args.k is None) \
+                    and (k != "temperature" or args.temperature is None):
+                setattr(v4_cfg, k, v)
+        run_dir = os.path.join(_PROJECT_ROOT, "outputs", run_id)
+        cfg_path = rollout.dump_v4_config(run_dir, run_id, v4_cfg, extra={
+            "split": args.split, "episodes": args.episodes,
+            "max_steps": args.max_steps, "no_verify": args.no_verify,
+        })
+        print("V4 config -> {}".format(cfg_path))
+        print("V4: K={} temperature={} seed={}".format(
+            v4_cfg.K, v4_cfg.temperature, v4_cfg.seed))
+
+    perceiver = None
+    reasoner_client = None
+    if args.condition == "V3":
+        perceiver = Perceiver(model=v3_cfg.perceiver_model, max_tokens=v3_cfg.max_tokens,
+                              enable_thinking=v3_cfg.enable_thinking,
+                              timeout=v3_cfg.timeout,
+                              parse_retries=v3_cfg.perceiver_parse_retries)
+        reasoner_client = _dashscope_client()
+        run_dir = os.path.join(_PROJECT_ROOT, "outputs", run_id)
+        cfg_path = rollout.dump_v3_config(run_dir, run_id, v3_cfg, condition="V3", extra={
+            "split": args.split, "episodes": args.episodes,
+            "max_steps": args.max_steps, "no_verify": args.no_verify,
+        })
+        print("V3 config -> {}".format(cfg_path))
+        print("V3: perceiver={} reasoner={} handoff_mode={} rotation_break_threshold={}".format(
+            v3_cfg.perceiver_model, v3_cfg.reasoner_model, v3_cfg.handoff_mode,
+            v3_cfg.rotation_break_threshold))
+    elif args.condition == "V3_1":
+        perceiver = Perceiver(model=v3_1_cfg.perceiver_model, max_tokens=v3_1_cfg.max_tokens,
+                              enable_thinking=v3_1_cfg.enable_thinking,
+                              timeout=v3_1_cfg.timeout,
+                              parse_retries=v3_1_cfg.perceiver_parse_retries)
+        reasoner_client = _dashscope_client()
+        run_dir = os.path.join(_PROJECT_ROOT, "outputs", run_id)
+        cfg_path = rollout.dump_v3_config(run_dir, run_id, v3_1_cfg, condition="V3.1", extra={
+            "split": args.split, "episodes": args.episodes,
+            "max_steps": args.max_steps, "no_verify": args.no_verify,
+        })
+        print("V3.1 config -> {}".format(cfg_path))
+        print("V3.1: perceiver={} reasoner={} handoff_mode={} rotation_break_threshold={} "
+             "(alternating-turn-aware)".format(
+            v3_1_cfg.perceiver_model, v3_1_cfg.reasoner_model, v3_1_cfg.handoff_mode,
+            v3_1_cfg.rotation_break_threshold))
+
+    allow_list = rollout.load_allow_list() if verify else None
+    if verify and allow_list is None:
+        print("NOTE: no allow_list.json found -- verifying any known noun. "
+              "Run scripts/check_assets.py and freeze an allow-list before final runs.")
+
+    print("Building env (split={}, verify={}) ...".format(args.split, verify))
+    env = rollout.build_env(args.split, args.max_steps, verify=verify)
+    action_names = rollout.resolve_action_names(env)
+    print("Resolved actions:", action_names)
+    print("run_id={}".format(run_id))
+    print("traces  -> {}".format(out))
+    print("episodes-> {}".format(episodes_out))
+
+    manifest_episodes = None
+    if args.manifest:
+        import json as _json
+        manifest_episodes = [e for e in _json.load(open(args.manifest)) if e.get("split") == args.split]
+        total = len(manifest_episodes)
+        print("Manifest {} -> {} episode(s) for split={}".format(args.manifest, total, args.split))
+        offset = 0
+    else:
+        offset = max(0, args.episode_offset)
+        total = min(args.episodes, max(0, len(env.episodes) - offset))
+        if offset:
+            print("Skipping the first {} episode(s) of {} ...".format(offset, len(env.episodes)))
+
+    if args.condition == "V3":
+        model_desc = "{} (perceiver) / {} (reasoner)".format(
+            v3_cfg.perceiver_model, v3_cfg.reasoner_model)
+    elif args.condition == "V3_1":
+        model_desc = "{} (perceiver) / {} (reasoner)".format(
+            v3_1_cfg.perceiver_model, v3_1_cfg.reasoner_model)
+    else:
+        model_desc = args.model
+    print("Running {} episodes (fresh, no resume), condition {}, model {}".format(
+        total, args.condition, model_desc))
+
+    sem_cache: Dict[str, Optional[Dict[int, str]]] = {}
+
+    def _get_id2name(obs):
+        id2name = None
+        if verify and "semantic" in obs:
+            sid = str(getattr(env.current_episode, "scene_id", "?"))
+            if sid not in sem_cache:
+                try:
+                    sem_cache[sid] = build_id2name(env.sim.semantic_scene, key=args.sem_key)
+                except Exception as exc:
+                    print("WARN: semantic lookup failed ({}); "
+                          "trace-internal only.".format(str(exc)[:80]))
+                    sem_cache[sid] = None
+            id2name = sem_cache[sid]
+        return id2name
+
+    def _run_one(i, obs):
+        id2name = _get_id2name(obs)
+        t0 = time.time()
+        m = rollout.run_episode(env, obs, client, action_names, writer, step_writer,
+                                run_id, args.condition, args.split, args.max_steps,
+                                id2name=id2name, allow_list=allow_list,
+                                max_retries=args.max_retries,
+                                v4_cfg=v4_cfg, v4_verbose=args.smoke,
+                                v3_cfg=v3_cfg, perceiver=perceiver,
+                                reasoner_client=reasoner_client, v3_verbose=args.smoke,
+                                v3_1_cfg=v3_1_cfg, v3_1_verbose=args.smoke)
+        step_writer.flush()  # crash-safe: valid JSON after each episode
+        dt = round(time.time() - t0, 1)
+        print("[{}/{}] success={} spl={} steps={} conf={} lat={}s ({}s wall)".format(
+            i + 1, total, m["success"],
+            "-" if m["spl"] is None else round(m["spl"], 3),
+            m["steps"],
+            "-" if m["mean_confidence"] is None else m["mean_confidence"],
+            m["mean_step_latency_s"], dt))
+
+    try:
+        if manifest_episodes is not None:
+            targets = {str(e["episode_id"]) for e in manifest_episodes}
+            found = 0
+            for _ in range(len(env.episodes)):
+                if found >= total:
+                    break
+                obs = env.reset()
+                if str(env.current_episode.episode_id) in targets:
+                    _run_one(found, obs)
+                    found += 1
+            if found < total:
+                print("WARN: only found {}/{} manifest episodes in the live iterator"
+                     .format(found, total))
+        else:
+            for _ in range(offset):
+                env.reset()  # advance past skipped episodes (sequential iterator)
+            for i in range(total):
+                obs = env.reset()
+                _run_one(i, obs)
+    finally:
+        env.close()
+        step_writer.flush()
+
+    print("\nWrote traces  -> " + out)
+    print("Wrote episodes-> " + episodes_out)
+
+
+if __name__ == "__main__":
+    main()

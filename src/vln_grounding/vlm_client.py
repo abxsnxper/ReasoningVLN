@@ -1,7 +1,12 @@
 """
-VLM client for Alibaba Cloud Model Studio (DashScope), OpenAI-compatible mode.
+vlm_client.py -- every "call a DashScope model" concern in one place: the
+reasoner-facing VLMClient (V0/V1/V2/V4's single decision-making call, and
+V3/V3.1's frozen reasoner is called separately via call_reasoner-style
+functions built on prompt_builder.py) and the Perceiver (V3/V3.1 Stage 1).
+Both talk to the same DashScope OpenAI-compatible endpoint via the same
+_client() construction; Perceiver moved in here from the old perceiver.py
+since it's the same kind of concern, just a different prompt contract.
 
-Wraps the DashScope chat.completions endpoint with:
   - strict JSON parsing into the grounded-trace schema
   - V0 (action-only) and V1 (grounded trace) prompt conditions
   - one schema-only retry, then a logged fallback (never crashes the rollout)
@@ -30,7 +35,13 @@ from openai import OpenAI
 from dotenv import load_dotenv
 from PIL import Image
 
-load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "habitat-lab", ".env"))
+from vln_grounding.schemas import VLMResult, PerceiverResult
+from vln_grounding import prompt_builder as pb
+
+# __file__ is src/vln_grounding/vlm_client.py -- three levels up is the
+# project root, where habitat-lab/.env lives (chdir target used elsewhere).
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+load_dotenv(os.path.join(_PROJECT_ROOT, "habitat-lab", ".env"))
 
 log = logging.getLogger(__name__)
 
@@ -85,62 +96,7 @@ def frame_to_b64(rgb: np.ndarray, size: int = 512, quality: int = 85) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Prompts
-# ---------------------------------------------------------------------------
-
-SYSTEM = (
-    "You are an indoor navigation agent in a photorealistic 3D house. You see "
-    "one egocentric camera frame at a time and choose one discrete action. "
-    "Describe only what is actually visible in the frame; never assume an "
-    "object is present because the instruction mentions it. Respond with JSON "
-    "only -- no prose, no markdown fences."
-)
-
-V1_TEMPLATE = """Instruction: "{instruction}"
-
-Current step: {step}/{max_steps}
-The current frame id is {step}.
-Recent actions: {history}
-{collision_note}
-Available actions: move_forward (0.25m), turn_left (15 deg), turn_right (15 deg), stop
-
-Return ONLY this JSON object:
-{{
-  "active_instruction_span": "the part of the instruction you are executing now",
-  "evidence": [
-    {{"frame_id": {step}, "landmark": "a single common category noun (see rule below), or a short phrase only if none fits", "visual_relation": "left|right|front|near", "description": "brief: what and where in the frame"}}
-  ],
-  "navigation_state": {{"progress": "in_progress|near_goal|arrived", "obstacle_ahead": true|false, "uncertain": true|false}},
-  "action": "one of: move_forward, turn_left, turn_right, stop",
-  "confidence": <a single number from 0.0 to 1.0 = how sure you are in this action>
-}}
-
-Rules:
-- For each evidence "landmark", use ONE common category noun from this list when one applies:
-  door, window, table, chair, sofa, bed, sink, toilet, stairs, counter, cabinet,
-  shelf, mirror, plant, tv, curtain, bathtub, fireplace, column.
-  Use a short free-form phrase ONLY if nothing in the list fits what you see.
-- Cite only landmarks actually visible in THIS frame; use frame_id {step}.
-- If the target landmark is not visible, turning to search beats moving blindly.
-- Do not move_forward if a wall/obstacle fills the lower-centre of the frame.
-- stop only when the instruction's destination is reached.
-- confidence must reflect real certainty: low when the landmark is unclear or you are guessing.
-"""
-
-V0_TEMPLATE = """Instruction: "{instruction}"
-
-Current step: {step}/{max_steps}
-Recent actions: {history}
-{collision_note}
-Available actions: move_forward (0.25m), turn_left (15 deg), turn_right (15 deg), stop
-
-Return ONLY this JSON object and nothing else:
-{{"action": "one of: move_forward, turn_left, turn_right, stop"}}
-"""
-
-
-# ---------------------------------------------------------------------------
-# Parsing
+# Parsing (shared by VLMClient and Perceiver)
 # ---------------------------------------------------------------------------
 
 def _strip_fences(text: str) -> str:
@@ -196,22 +152,10 @@ def normalise_action(raw: Any) -> Tuple[str, bool]:
     return "turn_right", False
 
 
-class VLMResult:
-    def __init__(self, action: str, action_valid: bool, trace: Dict[str, Any],
-                 raw_text: str, parse_ok: bool, parse_error: Optional[str],
-                 latency_s: float, model: str,
-                 confidence: Optional[float] = None):
-        self.action = action
-        self.action_valid = action_valid
-        self.trace = trace
-        self.raw_text = raw_text
-        self.parse_ok = parse_ok
-        self.parse_error = parse_error
-        self.latency_s = latency_s
-        self.model = model
-        self.confidence = confidence  # §5.1 self-reported certainty, [0,1] or None
-
-
+# ---------------------------------------------------------------------------
+# VLMClient -- the single decision-making call (V0/V1/V2's base decision,
+# V4's candidate sampling)
+# ---------------------------------------------------------------------------
 class VLMClient:
     def __init__(self, model: str = DEFAULT_MODEL, condition: str = "V1",
                  max_tokens: int = 500,
@@ -227,20 +171,8 @@ class VLMClient:
     def _prompt(self, instruction: str, step: int, max_steps: int,
                 history: List[str], collided: bool,
                 feedback: Optional[str] = None) -> str:
-        tmpl = V0_TEMPLATE if self.condition == "V0" else V1_TEMPLATE
-        recent = history[-5:] if history else []
-        note = ("NOTE: last move caused a collision; do not repeat it.\n"
-                if collided else "")
-        p = tmpl.format(
-            instruction=instruction, step=step, max_steps=max_steps,
-            history=str(recent) if recent else "none yet",
-            collision_note=note,
-        )
-        if feedback:
-            # Reconsideration note (V2 gate). Tells the model its claim was
-            # unsupported; deliberately does NOT reveal ground truth or the answer.
-            p += "\n\nRECONSIDER: " + feedback + "\n"
-        return p
+        return pb.build_v0_v1_prompt(self.condition, instruction, step, max_steps,
+                                     history, collided, feedback)
 
     def _call(self, prompt: str, b64: str, temperature: float = 0.0,
               seed: Optional[int] = None) -> Tuple[str, float]:
@@ -254,7 +186,7 @@ class VLMClient:
             max_tokens=max_toks,
             timeout=self.timeout,   # fail slow calls instead of hanging forever
             messages=[
-                {"role": "system", "content": SYSTEM},
+                {"role": "system", "content": pb.SYSTEM},
                 {"role": "user", "content": [
                     {"type": "image_url",
                      "image_url": {"url": "data:image/jpeg;base64," + b64}},
@@ -328,3 +260,109 @@ class VLMClient:
             latency_s=round(latency, 3), model=self.model,
             confidence=confidence,
         )
+
+
+# ---------------------------------------------------------------------------
+# Perceiver -- V3/V3.1 Stage 1. Moved from perceiver.py: the same "call a
+# DashScope model" concern as VLMClient above, just a different prompt
+# contract (a landmark list, not an action).
+# ---------------------------------------------------------------------------
+def _call_perceiver(client: Any, model: str, b64: str, max_tokens: int,
+                    timeout: float, enable_thinking: bool) -> Tuple[str, float]:
+    t0 = time.time()
+    kwargs = dict(
+        model=model,
+        temperature=0,
+        max_tokens=max_tokens,
+        timeout=timeout,
+        messages=[
+            {"role": "system", "content": pb.PERCEIVER_SYSTEM},
+            {"role": "user", "content": [
+                {"type": "image_url",
+                 "image_url": {"url": "data:image/jpeg;base64," + b64}},
+                {"type": "text", "text": pb.build_perceiver_prompt()},
+            ]},
+        ],
+        extra_body={"enable_thinking": enable_thinking},
+    )
+    resp = client.chat.completions.create(**kwargs)
+    return resp.choices[0].message.content, time.time() - t0
+
+
+def _normalise_landmark(item: Any) -> Optional[Dict[str, Any]]:
+    if not isinstance(item, dict):
+        return None
+    raw = item.get("raw_name")
+    canon = item.get("canonical_name") or raw
+    if not raw and not canon:
+        return None
+    hint = item.get("spatial_hint")
+    conf = item.get("confidence")
+    try:
+        conf = max(0.0, min(1.0, float(conf))) if conf is not None else None
+    except (TypeError, ValueError):
+        conf = None
+    return {
+        "raw_name": str(raw or "").strip(),
+        "canonical_name": str(canon or "").strip().lower(),
+        "spatial_hint": (str(hint).strip().lower() if hint else None),
+        "confidence": conf,
+    }
+
+
+class Perceiver:
+    """V3/V3.1 Stage 1. Extracts a structured landmark list per frame. Never
+    emits an action or reasons about navigation -- that's the frozen
+    reasoner's job (rollout.py), and it never sees this class's image input.
+
+    `client` is injectable (defaults to a real DashScope client via
+    _client()) so tests can supply a stub without needing DASHSCOPE_API_KEY
+    set or a network call.
+    """
+
+    def __init__(self, model: str = DEFAULT_MODEL, max_tokens: int = 500,
+                 enable_thinking: bool = True, timeout: float = 180.0,
+                 parse_retries: int = 2, client: Any = None):
+        self.model = model
+        self.max_tokens = max_tokens
+        self.enable_thinking = enable_thinking
+        self.timeout = timeout
+        self.parse_retries = parse_retries
+        self.client = client if client is not None else _client()
+        self._last_good_landmarks: List[Dict[str, Any]] = []
+
+    def perceive(self, rgb: np.ndarray) -> PerceiverResult:
+        b64 = frame_to_b64(rgb)
+        raw = ""
+        latency = 0.0
+        landmarks: Optional[List[Dict[str, Any]]] = None
+
+        # Retry up to `parse_retries` times on a bad/unparseable response,
+        # THEN carry forward the last good list -- a single bad parse must
+        # never kill the episode.
+        for _attempt in range(self.parse_retries + 1):
+            try:
+                raw, dt = _call_perceiver(self.client, self.model, b64,
+                                          self.max_tokens, self.timeout,
+                                          self.enable_thinking)
+                latency += dt
+            except Exception as exc:  # network / API error -- treat like a bad parse
+                raw = "api_error: " + str(exc)[:80]
+                continue
+            obj = _extract_json(raw)
+            if obj is not None and isinstance(obj.get("landmarks"), list):
+                landmarks = [x for x in (_normalise_landmark(i) for i in obj["landmarks"]) if x]
+                break
+            # else: fall through and retry
+
+        if landmarks is None:
+            carried_forward = True
+            landmarks = list(self._last_good_landmarks)
+        else:
+            carried_forward = False
+            self._last_good_landmarks = list(landmarks)
+
+        return PerceiverResult(
+            landmarks=landmarks, raw_text=raw, parse_ok=not carried_forward,
+            carried_forward=carried_forward, latency_s=round(latency, 3),
+            model=self.model)

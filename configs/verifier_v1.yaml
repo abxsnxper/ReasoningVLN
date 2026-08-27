@@ -1,0 +1,48 @@
+# verifier_v1.yaml -- every frozen number the passive grounding verifier
+# uses, in one place. Previously scattered: spatial_rules.py's Thresholds
+# dataclass defaults, metrics.py's SUCCESS_RADIUS/TAU_GRND/FORWARD_STEP, and
+# habitat-lab/allow_list.json's category list. Loaded at import by
+# spatial_rules.py and metrics.py (both fall back to their historical
+# hardcoded defaults -- identical to the values below -- if this file is
+# ever missing, so nothing breaks if the working directory is unusual).
+#
+# These are genuinely FROZEN per the pipeline's own convention (see
+# scripts/check_assets.py's warning) -- don't retune on the test set.
+
+# spatial_rules.Thresholds (§5.4)
+left_max: 0.40             # centroid_x_frac < this -> "left"
+right_min: 0.60            # centroid_x_frac > this -> "right"
+near_max_m: 3.0            # median masked depth <= this -> "near"
+visible_pix_frac: 0.005    # semantic pixel fraction >= this -> "visible" (0.5%)
+clear_corridor_min_m: 0.35 # median depth in centre-bottom corridor >= this -> clear
+corridor_x: [0.30, 0.70]   # centre-bottom corridor, frac of width
+corridor_y: [0.50, 1.00]   # ... and height
+
+# metrics.py (§6.3/§6.4)
+success_radius: 3.0        # d_succ -- final distance_to_goal <= this -> success (plan SR)
+forward_step: 0.25         # m per move_forward (path-length denominator for SPL)
+tau_grnd: 0.5              # per-episode grounding threshold for GSR/SUR
+
+# the reviewed, trusted landmark vocabulary (was habitat-lab/allow_list.json)
+landmark_categories:
+  - bathtub
+  - bed
+  - cabinet
+  - chair
+  - counter
+  - curtain
+  - door
+  - fireplace
+  - mirror
+  - picture
+  - plant
+  - seating
+  - shelving
+  - sink
+  - sofa
+  - stairs
+  - stool
+  - table
+  - toilet
+  - tv_monitor
+  - window

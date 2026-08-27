@@ -21,9 +21,7 @@ import threading
 import time
 from typing import Any, Dict, List, Optional
 
-SCHEMA_VERSION = "grounding-1.1"  # 1.1: step-level confidence added
-
-ACTION_VOCAB = {"move_forward", "turn_left", "turn_right", "stop"}
+from vln_grounding.schemas import ACTION_VOCAB, SCHEMA_VERSION
 
 # §5.3 action-consistency rule table: visual_relation the model cited vs action.
 _RELATION_ACTION = {
