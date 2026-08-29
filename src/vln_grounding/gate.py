@@ -1,6 +1,6 @@
 """
 gate.py -- every mechanism that can override or reconsider the model's
-default action, in one place. Three existing gates, consolidated:
+default action, in one place. Four gates, consolidated:
 
   1. V5's reconsideration gate: re-asks the model (with feedback, no oracle
      leakage) when its own claim fails verification, up to `max_retries`.
@@ -10,6 +10,10 @@ default action, in one place. Three existing gates, consolidated:
      EITHER direction (catches the alternating-dither case V6's guard missed
      -- episode 973: 25 turn_right / 23 turn_left interleaved, 48 of 60
      steps, V6's same-direction-only check never fired).
+  4. V3's conservative execution gate: overrides ONLY on schema/frame errors
+     (retry_once), a too-early stop (block_and_continue), or forward motion
+     into a near obstacle (safe_rotate) -- never on verifier-uncertain, never
+     to judge optimality. See `v3_execution_gate` below for the full rationale.
 
 (2) and (3) are now ONE function (`rotation_loop_breaker`) with a
 `same_direction_only` flag, since (3) is a strict superset of (2) -- a run of
@@ -19,7 +23,10 @@ two near-duplicate implementations with one, parameterized.
 V5's mistake (documented at the time) was substituting a DIFFERENT action
 when ungrounded, which caused spin-loops of its own -- both rotation
 loop-breakers deliberately do the opposite: they never pick an alternative
-action, they only ever emit stop.
+action, they only ever emit stop. V3's gate DOES substitute (the plan
+specifies safe_rotate as a real substitution, unlike V5/V6/V6.1) -- so
+rollout.py's run_v3_step wires (2)'s same-direction loop-breaker in as a
+safety net ahead of it, to guarantee V3 can't reproduce V5's old bug.
 """
 
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -136,3 +143,86 @@ def rotation_loop_breaker(history: List[str], threshold: int, model: str,
     if n_turns >= threshold:
         return forced_stop_result(model, threshold, n_turns)
     return None
+
+
+# --------------------------------------------------------------------------- #
+# gate 4: V3's conservative execution gate (plan §5.5, §6.2)
+#
+# Deliberately narrow -- fires ONLY on these three objective, directly-
+# computable conditions, never on verifier-uncertain (landmark_visible/
+# spatial_relation_valid being None or False is NOT a trigger here -- that's
+# V5's job, a different gate) and never to second-guess whether an action was
+# the OPTIMAL choice:
+#   1. schema invalid OR cited an unavailable frame -> retry_once (ONE re-ask,
+#      not looped like V5's up-to-max_retries reconsideration)
+#   2. stop with distance_to_goal > stop_threshold -> block_and_continue
+#      (substitute move_forward -- the model claimed arrival prematurely)
+#   3. move_forward with central_clearance_m < clearance_threshold ->
+#      safe_rotate (substitute turn_right)
+#
+# Cases 2/3 are substitutions, not re-asks: the model is never called again,
+# so res/v after this function still describe the MODEL's own claim (case 1's
+# retry is the one exception -- a genuinely new model call) -- same
+# model_action/executed_action split V5's gate already uses (see
+# trace_logger.build_step_record's docstring: trace.action may legitimately
+# differ from the executed action).
+#
+# Spin-loop safety is NOT this function's job -- rollout.py's run_v3_step
+# checks rotation_loop_breaker(..., same_direction_only=True) BEFORE calling
+# this at all, exactly like V6/V6.1 do, so repeated safe_rotate substitutions
+# can never accumulate past `threshold` consecutive same-direction turns
+# without being forced to STOP. That is what makes this gate safe to
+# substitute at all, unlike V5's old mistake of substituting without a net.
+# --------------------------------------------------------------------------- #
+def v3_execution_gate(res: VLMResult, v: Dict[str, Any],
+                      act_with_feedback: Callable[[str], VLMResult],
+                      verify: Callable[[VLMResult], Dict[str, Any]],
+                      distance_to_goal: Optional[float],
+                      stop_threshold: float,
+                      clearance_threshold: float,
+                      ) -> Tuple[VLMResult, Dict[str, Any], str, Dict[str, Any]]:
+    """Returns (res, v, executed_action, gate_block)."""
+    block = {
+        "fired": False, "case": None, "reason": None, "retried": False,
+        "model_action": res.action, "executed_action": res.action,
+        "distance_to_goal": distance_to_goal,
+        "central_clearance_m": v.get("geom", {}).get("central_clearance_m"),
+        "stop_threshold": stop_threshold, "clearance_threshold": clearance_threshold,
+    }
+
+    # --- case 1: schema invalid or an unavailable-frame citation -> retry_once
+    if v["error_label"] in ("schema_error", "invalid_frame_reference"):
+        block["retried"] = True
+        feedback = (
+            "Your previous response was not valid JSON with a legal action, or "
+            "cited a frame_id that is not currently available. Respond with "
+            "valid JSON, citing only the frame ids you were given.")
+        res = act_with_feedback(feedback)
+        v = verify(res)
+        block["model_action"] = res.action
+        block["executed_action"] = res.action
+        block["central_clearance_m"] = v.get("geom", {}).get("central_clearance_m")
+
+    executed = res.action
+
+    # --- case 2: stop called too early -> block_and_continue
+    if res.action == "stop" and distance_to_goal is not None \
+            and distance_to_goal > stop_threshold:
+        block["fired"] = True
+        block["case"] = "block_and_continue"
+        block["reason"] = ("stop with distance_to_goal={:.2f}m > stop_threshold={:.2f}m"
+                           .format(distance_to_goal, stop_threshold))
+        executed = "move_forward"
+
+    # --- case 3: forward into a near-obstacle -> safe_rotate
+    clearance = block["central_clearance_m"]
+    if res.action == "move_forward" and clearance is not None \
+            and clearance < clearance_threshold:
+        block["fired"] = True
+        block["case"] = "safe_rotate"
+        block["reason"] = ("move_forward with central_clearance_m={:.3f} < "
+                           "clearance_threshold={:.2f}".format(clearance, clearance_threshold))
+        executed = "turn_right"
+
+    block["executed_action"] = executed
+    return res, v, executed, block

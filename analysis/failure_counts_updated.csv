@@ -1,0 +1,41 @@
+Run,Model,Failure,Count
+V0,qwen3-vl-plus,missing_stop,26
+V0,qwen3-vl-plus,perception_miss,see perception_miss_v6.csv
+V0 (kimi),kimi-k2.6,missing_stop,74
+V0 (kimi),kimi-k2.6,perception_miss,see perception_miss_v6.csv
+V1,qwen3-vl-plus,hallucinated_landmark,1285
+V1,qwen3-vl-plus,wrong_reasoning_action,234
+V1,qwen3-vl-plus,missing_stop,0
+V1,qwen3-vl-plus,perception_miss,see perception_miss_v6.csv
+V1 (kimi),kimi-k2.6,hallucinated_landmark,681
+V1 (kimi),kimi-k2.6,wrong_reasoning_action,67
+V1 (kimi),kimi-k2.6,premature_stop,2
+V1 (kimi),kimi-k2.6,missing_stop,22
+V1 (kimi),kimi-k2.6,perception_miss,see perception_miss_v6.csv
+V1 (qwen3.8-max),qwen3.8-max,hallucinated_landmark,832
+V1 (qwen3.8-max),qwen3.8-max,wrong_reasoning_action,61
+V1 (qwen3.8-max),qwen3.8-max,premature_stop,1
+V1 (qwen3.8-max),qwen3.8-max,missing_stop,0
+V1 (qwen3.8-max),qwen3.8-max,perception_miss,see perception_miss_v6.csv
+V2,qwen3-vl-plus,hallucinated_landmark,1357
+V2,qwen3-vl-plus,wrong_reasoning_action,263
+V2,qwen3-vl-plus,premature_stop,4
+V2,qwen3-vl-plus,missing_stop,9
+V2,qwen3-vl-plus,perception_miss,see perception_miss_v6.csv
+V5,qwen3-vl-plus,hallucinated_landmark,744
+V5,qwen3-vl-plus,wrong_reasoning_action,272
+V5,qwen3-vl-plus,premature_stop,1
+V5,qwen3-vl-plus,missing_stop,0
+V5,qwen3-vl-plus,perception_miss,see perception_miss_v6.csv
+V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),hallucinated_landmark,840
+V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),wrong_reasoning_action,58
+V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),missing_stop,29
+V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),perception_miss,see perception_miss_v6.csv
+V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),hallucinated_landmark,862
+V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),wrong_reasoning_action,85
+V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),missing_stop,10
+V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),perception_miss,see perception_miss_v6.csv
+V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),hallucinated_landmark,875
+V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),wrong_reasoning_action,47
+V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),missing_stop,0
+V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),perception_miss,see perception_miss_v6.csv

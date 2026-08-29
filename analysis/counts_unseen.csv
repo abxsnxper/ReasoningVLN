@@ -1,0 +1,49 @@
+1_labels,V0,val_unseen,UNCLASSIFIED,instruction_mismatch,step,2150,2151,steps in failed episodes,0.9995,instruction_mismatch
+1_labels,V0,val_unseen,UNCLASSIFIED,schema_error,step,1,2151,steps in failed episodes,0.0005,schema_error
+1_labels,V0,val_unseen,STOPPING,missing_stop,step,26,2151,steps in failed episodes,0.0121,(derived: dtg<=3.0m & action!=stop)
+1_labels,V0,val_unseen,PERCEPTION,perception_miss,step,,2151,steps in failed episodes,,(not computable)
+1_labels,V1,val_unseen,PERCEPTION,hallucinated_landmark,step,1285,2067,steps in failed episodes,0.6217,unsupported_landmark
+1_labels,V1,val_unseen,UNCLASSIFIED,obstacle_ignored,step,229,2067,steps in failed episodes,0.1108,obstacle_ignored
+1_labels,V1,val_unseen,REASONING,wrong_reasoning_action,step,234,2067,steps in failed episodes,0.1132,action_trace_inconsistency
+1_labels,V1,val_unseen,UNCLASSIFIED,wrong_spatial_relation,step,271,2067,steps in failed episodes,0.1311,wrong_spatial_relation
+1_labels,V1,val_unseen,UNCLASSIFIED,schema_error,step,1,2067,steps in failed episodes,0.0005,schema_error
+1_labels,V1,val_unseen,UNCLASSIFIED,instruction_mismatch,step,4,2067,steps in failed episodes,0.0019,instruction_mismatch
+1_labels,V1,val_unseen,STOPPING,missing_stop,step,0,2067,steps in failed episodes,0.0,(derived: dtg<=3.0m & action!=stop)
+1_labels,V1,val_unseen,PERCEPTION,perception_miss,step,,2067,steps in failed episodes,,(not computable)
+1_labels,V5,val_unseen,PERCEPTION,hallucinated_landmark,step,744,1307,steps in failed episodes,0.5692,unsupported_landmark
+1_labels,V5,val_unseen,REASONING,wrong_reasoning_action,step,272,1307,steps in failed episodes,0.2081,action_trace_inconsistency
+1_labels,V5,val_unseen,UNCLASSIFIED,obstacle_ignored,step,89,1307,steps in failed episodes,0.0681,obstacle_ignored
+1_labels,V5,val_unseen,UNCLASSIFIED,wrong_spatial_relation,step,105,1307,steps in failed episodes,0.0803,wrong_spatial_relation
+1_labels,V5,val_unseen,STOPPING,premature_stop,step,1,1307,steps in failed episodes,0.0008,premature_stop
+1_labels,V5,val_unseen,UNCLASSIFIED,schema_error,step,1,1307,steps in failed episodes,0.0008,schema_error
+1_labels,V5,val_unseen,UNCLASSIFIED,instruction_mismatch,step,19,1307,steps in failed episodes,0.0145,instruction_mismatch
+1_labels,V5,val_unseen,STOPPING,missing_stop,step,0,1307,steps in failed episodes,0.0,(derived: dtg<=3.0m & action!=stop)
+1_labels,V5,val_unseen,PERCEPTION,perception_miss,step,,1307,steps in failed episodes,,(not computable)
+1_labels,V6,val_unseen,PERCEPTION,hallucinated_landmark,step,840,1202,steps in failed episodes,0.6988,unsupported_landmark
+1_labels,V6,val_unseen,UNCLASSIFIED,instruction_mismatch,step,16,1202,steps in failed episodes,0.0133,instruction_mismatch
+1_labels,V6,val_unseen,UNCLASSIFIED,obstacle_ignored,step,65,1202,steps in failed episodes,0.0541,obstacle_ignored
+1_labels,V6,val_unseen,REASONING,wrong_reasoning_action,step,58,1202,steps in failed episodes,0.0483,action_trace_inconsistency
+1_labels,V6,val_unseen,UNCLASSIFIED,wrong_spatial_relation,step,157,1202,steps in failed episodes,0.1306,wrong_spatial_relation
+1_labels,V6,val_unseen,STOPPING,missing_stop,step,29,1202,steps in failed episodes,0.0241,(derived: dtg<=3.0m & action!=stop)
+1_labels,V6,val_unseen,PERCEPTION,perception_miss,step,,1202,steps in failed episodes,,(not computable)
+1_labels,V6 (perc=flash),val_unseen,PERCEPTION,hallucinated_landmark,step,862,1238,steps in failed episodes,0.6963,unsupported_landmark
+1_labels,V6 (perc=flash),val_unseen,UNCLASSIFIED,instruction_mismatch,step,15,1238,steps in failed episodes,0.0121,instruction_mismatch
+1_labels,V6 (perc=flash),val_unseen,REASONING,wrong_reasoning_action,step,85,1238,steps in failed episodes,0.0687,action_trace_inconsistency
+1_labels,V6 (perc=flash),val_unseen,UNCLASSIFIED,wrong_spatial_relation,step,121,1238,steps in failed episodes,0.0977,wrong_spatial_relation
+1_labels,V6 (perc=flash),val_unseen,UNCLASSIFIED,obstacle_ignored,step,73,1238,steps in failed episodes,0.059,obstacle_ignored
+1_labels,V6 (perc=flash),val_unseen,UNCLASSIFIED,schema_error,step,1,1238,steps in failed episodes,0.0008,schema_error
+1_labels,V6 (perc=flash),val_unseen,STOPPING,missing_stop,step,10,1238,steps in failed episodes,0.0081,(derived: dtg<=3.0m & action!=stop)
+1_labels,V6 (perc=flash),val_unseen,PERCEPTION,perception_miss,step,,1238,steps in failed episodes,,(not computable)
+1_labels,V6 (perc=plus),val_unseen,PERCEPTION,hallucinated_landmark,step,875,1249,steps in failed episodes,0.7006,unsupported_landmark
+1_labels,V6 (perc=plus),val_unseen,UNCLASSIFIED,instruction_mismatch,step,24,1249,steps in failed episodes,0.0192,instruction_mismatch
+1_labels,V6 (perc=plus),val_unseen,UNCLASSIFIED,wrong_spatial_relation,step,129,1249,steps in failed episodes,0.1033,wrong_spatial_relation
+1_labels,V6 (perc=plus),val_unseen,REASONING,wrong_reasoning_action,step,47,1249,steps in failed episodes,0.0376,action_trace_inconsistency
+1_labels,V6 (perc=plus),val_unseen,UNCLASSIFIED,obstacle_ignored,step,101,1249,steps in failed episodes,0.0809,obstacle_ignored
+1_labels,V6 (perc=plus),val_unseen,STOPPING,missing_stop,step,0,1249,steps in failed episodes,0.0,(derived: dtg<=3.0m & action!=stop)
+1_labels,V6 (perc=plus),val_unseen,PERCEPTION,perception_miss,step,,1249,steps in failed episodes,,(not computable)
+1_labels,V0,val_unseen,SEARCH,search_exhaustion,episode,35,36,failed episodes,0.9722,(derived: steps>=max_steps & not stopped)
+1_labels,V1,val_unseen,SEARCH,search_exhaustion,episode,30,35,failed episodes,0.8571,(derived: steps>=max_steps & not stopped)
+1_labels,V5,val_unseen,SEARCH,search_exhaustion,episode,20,22,failed episodes,0.9091,(derived: steps>=max_steps & not stopped)
+1_labels,V6,val_unseen,SEARCH,search_exhaustion,episode,14,32,failed episodes,0.4375,(derived: steps>=max_steps & not stopped)
+1_labels,V6 (perc=flash),val_unseen,SEARCH,search_exhaustion,episode,15,31,failed episodes,0.4839,(derived: steps>=max_steps & not stopped)
+1_labels,V6 (perc=plus),val_unseen,SEARCH,search_exhaustion,episode,12,35,failed episodes,0.3429,(derived: steps>=max_steps & not stopped)

@@ -32,15 +32,18 @@ from vln_grounding.vlm_client import (VLMClient, _extract_json, _parse_confidenc
 log = logging.getLogger(__name__)
 
 # --------------------------------------------------------------------------- #
-# 2026-08-27 renumbering (see docs/RENUMBER_MAP.md): real V2/V3/V3_1/V4 became
-# V5/V6/V6_1/V7 so the implemented ids match the original plan's numbering.
-# V0/V1 did not move. An old id string still resolves -- with a logged
-# deprecation warning, not a silent no-op or a hard error -- so a script that
-# still passes "V2" etc. keeps working instead of breaking unannounced.
+# 2026-08-27 renumbering: real V2/V3/V3_1/V4 became V5/V6/V6_1/V7 so the
+# implemented ids match the original plan's numbering. V0/V1 did not move.
+#
+# 2026-08-27 (later same day): the plan's own V2 (passive verifier) and V3
+# (conservative execution gate) were implemented into the now-freed V2/V3
+# slots (see rollout.py's run_v2_step/run_v3_step). "V2"/"V3" are therefore
+# first-class condition ids again, NOT aliases -- the alias entries for them
+# are gone from this table. Only V3_1->V6_1 and V4->V7 remain deprecated (no
+# condition claimed those ids), and still resolve with a logged deprecation
+# warning rather than a silent no-op or a hard error.
 # --------------------------------------------------------------------------- #
 CONDITION_ALIASES = {
-    "V2": "V5",
-    "V3": "V6",
     "V3_1": "V6_1",
     "V4": "V7",
 }
@@ -52,7 +55,7 @@ def normalise_condition(condition: str) -> str:
         log.warning(
             "condition id '%s' is deprecated (renumbered to match the plan on "
             "2026-08-27); resolving to '%s'. Update callers to pass '%s' "
-            "directly -- see docs/RENUMBER_MAP.md.", condition, new, new)
+            "directly.", condition, new, new)
         return new
     return condition
 
@@ -534,6 +537,123 @@ def run_v7_step(client: Any, verify: Callable[[Any], Dict[str, Any]],
 
 
 # --------------------------------------------------------------------------- #
+# V2: plan §6.2 passive verifier. Model output IDENTICAL to V1 (same
+# prompt_builder.build_v0_v1_prompt/VLMClient path -- both only special-case
+# condition=="V0", so "V2" already renders the V1 grounded-trace template and
+# full schema with zero new prompt code). verify_step runs every step and its
+# full evaluator block is logged, same as V1/V5. The executed action is
+# ALWAYS the model's own action -- log-only, no gate, no substitution. See
+# run_episode()'s V2 branch for the `assert executed == res.action` this
+# guarantees at the code level, not just by convention.
+#
+# No dedicated run_v2_step() helper: this is exactly V0/V1's existing
+# "else" branch body (call, verify, execute verbatim), so it's written
+# inline in run_episode() rather than duplicating that shape in a function
+# nothing else would call.
+# --------------------------------------------------------------------------- #
+@dataclass
+class V2Config:
+    # No runtime-tunable behavior -- V2 has no gate/thresholds to configure.
+    # Dumped for self-description only, same frozen values the rest of the
+    # pipeline already uses (verifier.py / spatial_rules.py / metrics.py).
+    success_radius: float = 3.0
+    tau_grnd: float = 0.5
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+def load_v2_config(path: Optional[str] = None, **overrides: Any) -> V2Config:
+    cfg = V2Config()
+    if path and os.path.exists(path):
+        import yaml
+        with open(path, "r", encoding="utf-8") as f:
+            raw = yaml.safe_load(f) or {}
+        for k, v in raw.items():
+            if hasattr(cfg, k):
+                setattr(cfg, k, v)
+    for k, v in overrides.items():
+        if v is not None and hasattr(cfg, k):
+            setattr(cfg, k, v)
+    return cfg
+
+
+def dump_v2_config(run_dir: str, run_id: str, cfg: V2Config,
+                   extra: Optional[Dict[str, Any]] = None) -> str:
+    os.makedirs(run_dir, exist_ok=True)
+    path = os.path.join(run_dir, "config.json")
+    payload = {"run_id": run_id, "condition": "V2", **cfg.to_dict(), **(extra or {})}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, ensure_ascii=False)
+    return path
+
+
+# --------------------------------------------------------------------------- #
+# V3: plan §5.5/§6.2 conservative execution gate. Same V1-identical trace +
+# verifier as V2, plus gate.v3_execution_gate -- see that function's
+# docstring in gate.py for the full case-by-case rationale and the spin-loop
+# safety argument. run_v3_step here only owns the loop-breaker pre-check
+# (mirroring run_v6_step's exact pattern); the gate call itself needs the
+# `verify`/`act_with_feedback` closures that only exist inside run_episode's
+# loop, same reason V5's gate is invoked inline there rather than from a
+# separate helper -- so run_v3_step is deliberately thin.
+# --------------------------------------------------------------------------- #
+@dataclass
+class V3Config:
+    stop_threshold: float = 3.0        # plan's own threshold, independent of success_radius
+    clearance_threshold: float = 0.35  # matches spatial_rules.THR.clear_corridor_min_m
+    rotation_break_threshold: int = 6  # safety-net loop-breaker (same-direction guard, like V6's)
+    # Dumped for self-description only, same frozen values the rest of the
+    # pipeline (verifier.py / spatial_rules.py / metrics.py) already uses.
+    success_radius: float = 3.0
+    tau_grnd: float = 0.5
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+def load_v3_config(path: Optional[str] = None, **overrides: Any) -> V3Config:
+    cfg = V3Config()
+    if path and os.path.exists(path):
+        import yaml
+        with open(path, "r", encoding="utf-8") as f:
+            raw = yaml.safe_load(f) or {}
+        for k, v in raw.items():
+            if hasattr(cfg, k):
+                setattr(cfg, k, v)
+    for k, v in overrides.items():
+        if v is not None and hasattr(cfg, k):
+            setattr(cfg, k, v)
+    return cfg
+
+
+def dump_v3_config(run_dir: str, run_id: str, cfg: V3Config,
+                   extra: Optional[Dict[str, Any]] = None) -> str:
+    os.makedirs(run_dir, exist_ok=True)
+    path = os.path.join(run_dir, "config.json")
+    payload = {"run_id": run_id, "condition": "V3", **cfg.to_dict(), **(extra or {})}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, ensure_ascii=False)
+    return path
+
+
+def run_v3_step_loop_break(history: List[str], cfg: V3Config, model: str
+                           ) -> Optional[Tuple[VLMResult, Dict[str, Any]]]:
+    """Checked BEFORE calling the model for the step -- if it fires, the
+    caller must skip the model call and gate.v3_execution_gate entirely for
+    this step (same no-substitution-when-forced contract V6/V6.1 have).
+    Returns None if the guard doesn't fire. Discards rotation_loop_breaker's
+    perceiver_block (a V6/V6.1-specific shape that doesn't apply here -- V3
+    has no perceiver, so it's never written into V3's trace records)."""
+    fired = gate.rotation_loop_breaker(history, cfg.rotation_break_threshold,
+                                       model, same_direction_only=True)
+    if fired is None:
+        return None
+    result, _perceiver_block_unused, loop_break = fired
+    return result, loop_break
+
+
+# --------------------------------------------------------------------------- #
 # env
 # --------------------------------------------------------------------------- #
 def _load_r2r_config() -> Dict[str, Any]:
@@ -599,9 +719,12 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
                 reasoner_client: Any = None,
                 v6_verbose: bool = False,
                 v6_1_cfg: Optional[V6Config] = None,
-                v6_1_verbose: bool = False) -> Dict[str, Any]:
+                v6_1_verbose: bool = False,
+                v3_cfg: Optional[V3Config] = None,
+                v3_verbose: bool = False,
+                v2_verbose: bool = False) -> Dict[str, Any]:
     """Runs the CURRENT episode. `obs` is the observation from env.reset()."""
-    condition = normalise_condition(condition)  # old ids (V2/V3/V3_1/V4) still resolve
+    condition = normalise_condition(condition)  # only V3_1/V4 are still deprecated aliases
     ep = env.current_episode
     ep_id = str(getattr(ep, "episode_id", "unknown"))
     scene_id = str(getattr(ep, "scene_id", "unknown"))
@@ -705,6 +828,65 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
                     step, sg, lm_names, "-" if psr is None else round(psr, 3), executed,
                     v["evaluator"].get("landmark_visible"),
                     "  [LOOP-BREAK]" if loop_break_block else ""))
+        # --- V2: passive verifier -- log-only, NEVER alters the executed action --
+        elif condition == "V2":
+            res = client.act(rgb, instruction, step, max_steps, history, collided)
+            conf = getattr(res, "confidence", None)
+            v = _verify(res)
+            executed = res.action
+            assert executed == res.action, \
+                "V2 is log-only and must never alter the executed action"
+            gate_block = None
+            loop_break_block = None
+            if v2_verbose:
+                ev = v["evaluator"]
+                print("  step {:3d}  action={}  schema_valid={}  landmark_visible={}  "
+                     "spatial_relation_valid={}  instruction_span_valid={}  "
+                     "action_consistent={}  executed==model_action: {}".format(
+                    step, executed, ev["schema_valid"], ev["landmark_visible"],
+                    ev["spatial_relation_valid"], ev["instruction_span_valid"],
+                    ev["action_consistent"], executed == res.action))
+        # --- V3: conservative execution gate (retry_once/block_and_continue/safe_rotate) --
+        elif condition == "V3":
+            fired = run_v3_step_loop_break(history, v3_cfg, client.model)
+            if fired is not None:
+                res, loop_break_block = fired
+                conf = None
+                executed = res.action
+                v = _verify(res)
+                gate_block = None
+                if v3_verbose:
+                    print("  step {:3d}  [LOOP-BREAK] consecutive_turns={} threshold={} "
+                         "-> forced stop".format(
+                        step, loop_break_block["consecutive_turns"],
+                        loop_break_block["threshold"]))
+            else:
+                res = client.act(rgb, instruction, step, max_steps, history, collided)
+                conf = getattr(res, "confidence", None)
+                v = _verify(res)
+
+                def _act_with_feedback(feedback, _rgb=rgb, _instr=instruction, _step=step,
+                                       _max=max_steps, _hist=history, _coll=collided):
+                    return client.act(_rgb, _instr, _step, _max, _hist, _coll, feedback=feedback)
+
+                res, v, executed, gate_block = gate.v3_execution_gate(
+                    res, v, _act_with_feedback, _verify, dtg,
+                    v3_cfg.stop_threshold, v3_cfg.clearance_threshold)
+                loop_break_block = None
+                if gate_block["fired"]:
+                    gate_fired_steps += 1
+                if gate_block["retried"]:
+                    total_retries += 1
+                if v3_verbose:
+                    if gate_block["fired"]:
+                        print("  step {:3d}  GATE[{}]  {}  before={}  after={}".format(
+                            step, gate_block["case"], gate_block["reason"],
+                            gate_block["model_action"], gate_block["executed_action"]))
+                    else:
+                        print("  step {:3d}  action={}  gate: no override (dtg={} "
+                             "clearance={})".format(
+                            step, executed, gate_block["distance_to_goal"],
+                            gate_block["central_clearance_m"]))
         else:
             # initial decision + verification
             res = client.act(rgb, instruction, step, max_steps, history, collided)
@@ -742,10 +924,10 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
             confidence=conf, distance_to_goal=dtg, collisions=coll,
             parse_ok=res.parse_ok, evaluator=v["evaluator"],
             error_label=v["error_label"], geom=v["geom"],
-            gate=(gate_block if condition == "V5" else None),
+            gate=(gate_block if condition in ("V5", "V3") else None),
             v4=(v7_meta if condition == "V7" else None),
             perceiver=(perceiver_block if condition in ("V6", "V6_1") else None),
-            loop_break=(loop_break_block if condition in ("V6", "V6_1") else None),
+            loop_break=(loop_break_block if condition in ("V6", "V6_1", "V3") else None),
         ))
 
         act_key = action_names.get(executed) or action_names.get("turn_right")

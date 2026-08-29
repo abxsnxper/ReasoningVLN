@@ -1,0 +1,28 @@
+# V3: plan §5.5/§6.2 conservative execution gate.
+# Same V1-identical trace + verifier as V2, plus a gate that overrides
+# execution ONLY in three named cases -- never on verifier-uncertain, never
+# to judge optimality:
+#   schema invalid or unavailable-frame citation -> retry_once
+#   stop with distance_to_goal > stop_threshold  -> block_and_continue
+#   move_forward with central_clearance_m < clearance_threshold -> safe_rotate
+#
+# Loaded by rollout.load_v3_config(); CLI overrides on run_vln.py layer on
+# top of these.
+
+# The plan's own threshold, kept independent of success_radius/SUCCESS_RADIUS
+# below (metrics.py's scoring boundary) so it can be tuned separately.
+stop_threshold: 3.0
+
+# Matches spatial_rules.THR.clear_corridor_min_m (the same "clear corridor"
+# reading verify_step already computes into geom.central_clearance_m).
+clearance_threshold: 0.35
+
+# Safety net for safe_rotate substitutions -- the existing STOP-only,
+# same-direction rotation loop-breaker (gate.rotation_loop_breaker), reused
+# unchanged, same threshold convention V6/V6.1 use.
+rotation_break_threshold: 6
+
+# Same frozen values verifier.py / spatial_rules.py / metrics.py already use.
+# Dumped into outputs/<run_id>/config.json for self-description.
+success_radius: 3.0
+tau_grnd: 0.5

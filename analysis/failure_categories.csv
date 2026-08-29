@@ -1,0 +1,7 @@
+Failure,Question
+Perception miss,Was the relevant landmark visible but not extracted?
+Hallucinated landmark,Did the model report something not visible?
+Wrong reasoning/action,Were observations correct but next action wrong?
+Premature STOP,Did it stop before reaching the goal?
+Missing STOP,Did it reach/recognize the goal but keep moving?
+Search exhaustion,Did it never find enough evidence and hit max steps?

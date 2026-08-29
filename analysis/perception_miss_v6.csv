@@ -1,0 +1,7 @@
+run_id,condition_label,split,visible_landmarks_total,missed,miss_rate,recall,precision,steps_replayed,steps_excluded_loop_break
+v6_qwen3vlplus_seed100,V6,val_seen,91,54,0.5934,0.4066,0.1634,67,2
+v6_qwen3vlplus_seed100,V6,val_unseen,3438,2206,0.6417,0.3583,0.3119,1634,18
+v6_qwen3vlplus_seed100_percqwen3vlflash,V6 (perc=flash),val_seen,4534,3166,0.6983,0.3017,0.267,1543,18
+v6_qwen3vlplus_seed100_percqwen3vlflash,V6 (perc=flash),val_unseen,3791,2445,0.6449,0.3551,0.3065,1756,14
+v6_qwen3vlplus_seed100_percqwen3vlplus,V6 (perc=plus),val_seen,4079,2850,0.6987,0.3013,0.2877,1484,18
+v6_qwen3vlplus_seed100_percqwen3vlplus,V6 (perc=plus),val_unseen,3886,2677,0.6889,0.3111,0.344,1543,20

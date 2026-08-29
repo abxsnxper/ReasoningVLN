@@ -41,15 +41,19 @@ from vln_grounding import rollout
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--condition",
-                    choices=["V0", "V1", "V5", "V6", "V6_1", "V7",
-                             "V2", "V3", "V3_1", "V4"],  # old ids kept for backward compat, see below
+                    choices=["V0", "V1", "V2", "V3", "V5", "V6", "V6_1", "V7",
+                             "V3_1", "V4"],  # V3_1/V4 deprecated aliases, see below
                     default="V1",
-                    help="V0 action-only, V1 grounded trace, V5 verification gate, "
+                    help="V0 action-only, V1 grounded trace, "
+                         "V2 plan passive verifier (log-only, never alters the "
+                         "executed action), V3 plan conservative execution gate "
+                         "(retry_once/block_and_continue/safe_rotate only), "
+                         "V5 active reconsideration gate, "
                          "V6 grounding-split (perceiver+frozen reasoner), "
                          "V6_1 V6 + sub-goal memory + alternating-turn loop-breaker, "
-                         "V7 grounded best-of-N reranking. V2/V3/V3_1/V4 (the pre-"
-                         "2026-08-27 ids) still work but are deprecated -- see "
-                         "docs/RENUMBER_MAP.md")
+                         "V7 grounded best-of-N reranking. V3_1/V4 (the pre-"
+                         "2026-08-27 ids for what are now V6_1/V7) still work "
+                         "but are deprecated.")
     ap.add_argument("--split", default="val_unseen",
                     choices=["val_seen", "val_unseen"])
     ap.add_argument("--episodes", type=int, default=40)
@@ -66,6 +70,13 @@ def main():
                     help="disable xhigh reasoning on DashScope reasoning models (faster/cheaper)")
     ap.add_argument("--max-retries", type=int, default=1,
                     help="V5 gate: reconsideration attempts on ungrounded steps")
+    ap.add_argument("--v2-config", default=os.path.join(
+                        _PROJECT_ROOT, "configs", "conditions", "v2.yaml"),
+                    help="V2: path to the YAML defaults (self-description only, no gate)")
+    ap.add_argument("--v3-config", default=os.path.join(
+                        _PROJECT_ROOT, "configs", "conditions", "v3.yaml"),
+                    help="V3: path to the YAML defaults (stop_threshold, "
+                         "clearance_threshold, rotation_break_threshold, ...)")
     ap.add_argument("--v7-config", default=os.path.join(
                         _PROJECT_ROOT, "configs", "conditions", "v7.yaml"),
                     help="V7: path to the YAML defaults (K, temperature, seed, ...)")
@@ -76,8 +87,11 @@ def main():
     ap.add_argument("--smoke", action="store_true",
                     help="force split=val_seen, episodes=2, and print per-step "
                          "diagnostics; defaults condition to V7 unless --condition "
-                         "V6/V6_1 is given (V7: K/selected-index/candidate-LSRs/spread; "
-                         "V6/V6_1: perceiver landmarks/PSR/action/landmark_visible)")
+                         "V2/V3/V6/V6_1 is given (V7: K/selected-index/candidate-LSRs/"
+                         "spread; V6/V6_1: perceiver landmarks/PSR/action/"
+                         "landmark_visible; V2: evaluator block + executed==model_action "
+                         "confirmation; V3: gate decision, and for any substitution the "
+                         "reason + before/after action)")
     ap.add_argument("--episode-offset", type=int, default=0,
                     help="skip this many episodes into the split before starting "
                          "(e.g. to pick a different --smoke episode); ignored if "
@@ -102,6 +116,18 @@ def main():
                          "(this list, --perceiver-model, --k, ...) still win.")
     args = ap.parse_args()
 
+    # --manifest/--experiment are typically passed as paths relative to the
+    # project root (e.g. "manifests/final_80.json"), but by this point we've
+    # already chdir'd into habitat-lab/ (see the top of this file) -- a
+    # relative path would silently resolve against the WRONG directory and
+    # raise FileNotFoundError. Anchor both to _PROJECT_ROOT if not absolute;
+    # an already-absolute path (or one already anchored elsewhere) passes
+    # through unchanged.
+    if args.manifest and not os.path.isabs(args.manifest):
+        args.manifest = os.path.join(_PROJECT_ROOT, args.manifest)
+    if args.experiment and not os.path.isabs(args.experiment):
+        args.experiment = os.path.join(_PROJECT_ROOT, args.experiment)
+
     experiment_overrides: Dict[str, object] = {}
     if args.experiment:
         import yaml as _yaml
@@ -113,13 +139,13 @@ def main():
         experiment_overrides = _exp.get(args.condition.lower(), {}) or {}
         print("Experiment config -> {} (condition={})".format(args.experiment, args.condition))
 
-    # Old ids (V2/V3/V3_1/V4) still resolve here -- backward-compat alias,
-    # logged deprecation warning, see docs/RENUMBER_MAP.md. Everything below
-    # this point only ever sees the new ids.
+    # Only V3_1/V4 are still deprecated aliases (-> V6_1/V7) -- V2/V3 are now
+    # first-class plan conditions, not aliases, so they pass through
+    # unchanged. Everything below this point only ever sees resolved ids.
     args.condition = rollout.normalise_condition(args.condition)
 
     if args.smoke:
-        if args.condition not in ("V6", "V6_1", "V7"):
+        if args.condition not in ("V2", "V3", "V6", "V6_1", "V7"):
             print("--smoke forces condition=V7 (was {})".format(args.condition))
             args.condition = "V7"
         args.split = "val_seen"
@@ -191,6 +217,32 @@ def main():
         print("V7 config -> {}".format(cfg_path))
         print("V7: K={} temperature={} seed={}".format(
             v7_cfg.K, v7_cfg.temperature, v7_cfg.seed))
+
+    if args.condition == "V2":
+        v2_cfg = rollout.load_v2_config(args.v2_config)
+        run_dir = os.path.join(_PROJECT_ROOT, "outputs", run_id)
+        cfg_path = rollout.dump_v2_config(run_dir, run_id, v2_cfg, extra={
+            "split": args.split, "episodes": args.episodes,
+            "max_steps": args.max_steps, "no_verify": args.no_verify,
+        })
+        print("V2 config -> {}".format(cfg_path))
+        print("V2: passive verifier -- log-only, no gate")
+
+    v3_cfg = None
+    if args.condition == "V3":
+        v3_cfg = rollout.load_v3_config(args.v3_config)
+        for k, v in experiment_overrides.items():
+            if hasattr(v3_cfg, k):
+                setattr(v3_cfg, k, v)
+        run_dir = os.path.join(_PROJECT_ROOT, "outputs", run_id)
+        cfg_path = rollout.dump_v3_config(run_dir, run_id, v3_cfg, extra={
+            "split": args.split, "episodes": args.episodes,
+            "max_steps": args.max_steps, "no_verify": args.no_verify,
+        })
+        print("V3 config -> {}".format(cfg_path))
+        print("V3: stop_threshold={} clearance_threshold={} rotation_break_threshold={}"
+             .format(v3_cfg.stop_threshold, v3_cfg.clearance_threshold,
+                    v3_cfg.rotation_break_threshold))
 
     perceiver = None
     reasoner_client = None
@@ -289,7 +341,9 @@ def main():
                                 v7_cfg=v7_cfg, v7_verbose=args.smoke,
                                 v6_cfg=v6_cfg, perceiver=perceiver,
                                 reasoner_client=reasoner_client, v6_verbose=args.smoke,
-                                v6_1_cfg=v6_1_cfg, v6_1_verbose=args.smoke)
+                                v6_1_cfg=v6_1_cfg, v6_1_verbose=args.smoke,
+                                v3_cfg=v3_cfg, v3_verbose=args.smoke,
+                                v2_verbose=args.smoke)
         step_writer.flush()  # crash-safe: valid JSON after each episode
         dt = round(time.time() - t0, 1)
         print("[{}/{}] success={} spl={} steps={} conf={} lat={}s ({}s wall)".format(

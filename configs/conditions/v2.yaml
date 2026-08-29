@@ -1,0 +1,13 @@
+# V2: plan §6.2 passive verifier.
+# Model output IDENTICAL to V1 (same grounded-trace prompt, same schema) --
+# the verifier runs every step and logs its full evaluator block, but the
+# executed action is ALWAYS the model's own action. Log-only: no
+# reconsideration, no substitution, no gate.
+#
+# Loaded by rollout.load_v2_config(); has no runtime-tunable behavior (no
+# gate, no thresholds to configure), so these two fields are dumped into
+# outputs/<run_id>/config.json purely for self-description -- the same
+# frozen values verifier.py / spatial_rules.py / metrics.py already use.
+
+success_radius: 3.0
+tau_grnd: 0.5

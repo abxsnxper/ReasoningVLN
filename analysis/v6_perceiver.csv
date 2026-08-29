@@ -1,0 +1,10 @@
+error_type,flash_count,plus_count
+hallucinated_landmark,862,875
+wrong_spatial_relation,121,129
+missing_stop,10,0
+obstacle_ignored,73,101
+instruction_mismatch,15,24
+premature_stop,0,0
+perception_miss,2445 (64.4%),2677 (68.8%)
+wrong_reasoning_action,85,47
+schema_error,1,0

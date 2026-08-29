@@ -1,0 +1,8 @@
+error_type,count
+hallucinated_landmark,840
+instruction_mismatch,16
+obstacle_ignored,65
+wrong_reasoning_action,58
+wrong_spatial_relation,157
+missing_stop,29
+perception_miss,

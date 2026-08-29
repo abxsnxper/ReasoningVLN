@@ -15,6 +15,7 @@ Run with:  python -m unittest tests/test_rollout.py
        or: python -m unittest discover -s tests
 """
 
+import logging
 import os
 import sys
 import unittest
@@ -401,31 +402,51 @@ class DegenerateK1Test(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------- #
-# 2026-08-27 renumbering (docs/RENUMBER_MAP.md): old ids must keep resolving
+# 2026-08-27 renumbering, then same-day V2/V3 slot reclaim by the plan's own
+# conditions: V3_1/V4 stay deprecated aliases (-> V6_1/V7); V2/V3 are once
+# again first-class ids, now meaning the PLAN's passive-verifier/conservative-
+# gate conditions, not the old real ones (those live at V5/V6 now).
 # --------------------------------------------------------------------------- #
 class ConditionAliasBackwardCompatTest(unittest.TestCase):
-    """The pre-renumbering ids (V2/V3/V3_1/V4) must still resolve to their new
-    ids (V5/V6/V6_1/V7) -- a script that forgets about the rename gets a
-    logged deprecation warning, not a silent no-op or a hard error."""
-
-    def test_old_ids_resolve_to_new_ids(self):
-        self.assertEqual(rollout.normalise_condition("V2"), "V5")
-        self.assertEqual(rollout.normalise_condition("V3"), "V6")
+    def test_v3_1_and_v4_still_alias_to_v6_1_and_v7(self):
         self.assertEqual(rollout.normalise_condition("V3_1"), "V6_1")
         self.assertEqual(rollout.normalise_condition("V4"), "V7")
 
+    def test_v2_and_v3_are_no_longer_aliases_they_pass_through_as_themselves(self):
+        # These now name the PLAN's own V2/V3 conditions -- normalise_condition
+        # must NOT rewrite them to V5/V6 any more.
+        self.assertEqual(rollout.normalise_condition("V2"), "V2")
+        self.assertEqual(rollout.normalise_condition("V3"), "V3")
+
     def test_new_ids_and_untouched_ids_pass_through_unchanged(self):
-        for cond in ("V0", "V1", "V5", "V6", "V6_1", "V7"):
+        for cond in ("V0", "V1", "V2", "V3", "V5", "V6", "V6_1", "V7"):
             self.assertEqual(rollout.normalise_condition(cond), cond)
 
-    def test_alias_map_matches_the_documented_mapping(self):
-        self.assertEqual(rollout.CONDITION_ALIASES,
-                         {"V2": "V5", "V3": "V6", "V3_1": "V6_1", "V4": "V7"})
+    def test_alias_map_only_still_has_v3_1_and_v4(self):
+        self.assertEqual(rollout.CONDITION_ALIASES, {"V3_1": "V6_1", "V4": "V7"})
+        self.assertNotIn("V2", rollout.CONDITION_ALIASES)
+        self.assertNotIn("V3", rollout.CONDITION_ALIASES)
 
     def test_old_id_resolution_logs_a_deprecation_warning_not_a_silent_noop(self):
         with self.assertLogs("vln_grounding.rollout", level="WARNING") as cm:
             self.assertEqual(rollout.normalise_condition("V4"), "V7")
         self.assertTrue(any("deprecated" in m for m in cm.output))
+
+    def test_v2_v3_resolution_does_not_log_a_deprecation_warning(self):
+        # They're not deprecated -- they're the plan's real conditions now.
+        # assertNoLogs was added in 3.10; this repo targets 3.9-compatible
+        # code (see schemas.py), so check the record list directly instead.
+        logger = logging.getLogger("vln_grounding.rollout")
+        handler = logging.Handler()
+        records = []
+        handler.emit = records.append
+        logger.addHandler(handler)
+        try:
+            rollout.normalise_condition("V2")
+            rollout.normalise_condition("V3")
+        finally:
+            logger.removeHandler(handler)
+        self.assertEqual(records, [])
 
     def test_run_episode_normalises_an_old_condition_id_before_dispatch(self):
         # Defensive second layer: even a caller that bypasses scripts/run_vln.py's

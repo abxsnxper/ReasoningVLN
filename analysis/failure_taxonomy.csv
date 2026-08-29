@@ -1,0 +1,386 @@
+deliverable,condition,model,split,family,bucket,level,count,denominator,denominator_desc,pct,extra
+1_labels,V0,qwen3-vl-plus,val_seen,UNCLASSIFIED,instruction_mismatch,step,2160,2160,steps in failed episodes,1.0,instruction_mismatch
+1_labels,V0,qwen3-vl-plus,val_seen,STOPPING,missing_stop,step,0,2160,steps in failed episodes,0.0,(derived: dtg<=3.0m & action!=stop)
+1_labels,V0,qwen3-vl-plus,val_seen,PERCEPTION,perception_miss,step,,2160,steps in failed episodes,,(not computable)
+1_labels,V0,qwen3-vl-plus,val_unseen,UNCLASSIFIED,instruction_mismatch,step,2150,2151,steps in failed episodes,0.9995,instruction_mismatch
+1_labels,V0,qwen3-vl-plus,val_unseen,UNCLASSIFIED,schema_error,step,1,2151,steps in failed episodes,0.0005,schema_error
+1_labels,V0,qwen3-vl-plus,val_unseen,STOPPING,missing_stop,step,26,2151,steps in failed episodes,0.0121,(derived: dtg<=3.0m & action!=stop)
+1_labels,V0,qwen3-vl-plus,val_unseen,PERCEPTION,perception_miss,step,,2151,steps in failed episodes,,(not computable)
+1_labels,V0 (kimi),kimi-k2.6,val_seen,UNCLASSIFIED,instruction_mismatch,step,2072,2072,steps in failed episodes,1.0,instruction_mismatch
+1_labels,V0 (kimi),kimi-k2.6,val_seen,STOPPING,missing_stop,step,0,2072,steps in failed episodes,0.0,(derived: dtg<=3.0m & action!=stop)
+1_labels,V0 (kimi),kimi-k2.6,val_seen,PERCEPTION,perception_miss,step,,2072,steps in failed episodes,,(not computable)
+1_labels,V0 (kimi),kimi-k2.6,val_unseen,UNCLASSIFIED,instruction_mismatch,step,1957,1957,steps in failed episodes,1.0,instruction_mismatch
+1_labels,V0 (kimi),kimi-k2.6,val_unseen,STOPPING,missing_stop,step,74,1957,steps in failed episodes,0.0378,(derived: dtg<=3.0m & action!=stop)
+1_labels,V0 (kimi),kimi-k2.6,val_unseen,PERCEPTION,perception_miss,step,,1957,steps in failed episodes,,(not computable)
+1_labels,V1,qwen3-vl-plus,val_seen,PERCEPTION,hallucinated_landmark,step,1100,1907,steps in failed episodes,0.5768,unsupported_landmark
+1_labels,V1,qwen3-vl-plus,val_seen,UNCLASSIFIED,wrong_spatial_relation,step,251,1907,steps in failed episodes,0.1316,wrong_spatial_relation
+1_labels,V1,qwen3-vl-plus,val_seen,REASONING,wrong_reasoning_action,step,331,1907,steps in failed episodes,0.1736,action_trace_inconsistency
+1_labels,V1,qwen3-vl-plus,val_seen,UNCLASSIFIED,obstacle_ignored,step,153,1907,steps in failed episodes,0.0802,obstacle_ignored
+1_labels,V1,qwen3-vl-plus,val_seen,UNCLASSIFIED,instruction_mismatch,step,1,1907,steps in failed episodes,0.0005,instruction_mismatch
+1_labels,V1,qwen3-vl-plus,val_seen,STOPPING,missing_stop,step,0,1907,steps in failed episodes,0.0,(derived: dtg<=3.0m & action!=stop)
+1_labels,V1,qwen3-vl-plus,val_seen,PERCEPTION,perception_miss,step,,1907,steps in failed episodes,,(not computable)
+1_labels,V1,qwen3-vl-plus,val_unseen,PERCEPTION,hallucinated_landmark,step,1285,2067,steps in failed episodes,0.6217,unsupported_landmark
+1_labels,V1,qwen3-vl-plus,val_unseen,UNCLASSIFIED,obstacle_ignored,step,229,2067,steps in failed episodes,0.1108,obstacle_ignored
+1_labels,V1,qwen3-vl-plus,val_unseen,REASONING,wrong_reasoning_action,step,234,2067,steps in failed episodes,0.1132,action_trace_inconsistency
+1_labels,V1,qwen3-vl-plus,val_unseen,UNCLASSIFIED,wrong_spatial_relation,step,271,2067,steps in failed episodes,0.1311,wrong_spatial_relation
+1_labels,V1,qwen3-vl-plus,val_unseen,UNCLASSIFIED,schema_error,step,1,2067,steps in failed episodes,0.0005,schema_error
+1_labels,V1,qwen3-vl-plus,val_unseen,UNCLASSIFIED,instruction_mismatch,step,4,2067,steps in failed episodes,0.0019,instruction_mismatch
+1_labels,V1,qwen3-vl-plus,val_unseen,STOPPING,missing_stop,step,0,2067,steps in failed episodes,0.0,(derived: dtg<=3.0m & action!=stop)
+1_labels,V1,qwen3-vl-plus,val_unseen,PERCEPTION,perception_miss,step,,2067,steps in failed episodes,,(not computable)
+1_labels,V1 (kimi),kimi-k2.6,val_seen,PERCEPTION,hallucinated_landmark,step,1139,1903,steps in failed episodes,0.5985,unsupported_landmark
+1_labels,V1 (kimi),kimi-k2.6,val_seen,REASONING,wrong_reasoning_action,step,195,1903,steps in failed episodes,0.1025,action_trace_inconsistency
+1_labels,V1 (kimi),kimi-k2.6,val_seen,UNCLASSIFIED,wrong_spatial_relation,step,359,1903,steps in failed episodes,0.1886,wrong_spatial_relation
+1_labels,V1 (kimi),kimi-k2.6,val_seen,UNCLASSIFIED,obstacle_ignored,step,94,1903,steps in failed episodes,0.0494,obstacle_ignored
+1_labels,V1 (kimi),kimi-k2.6,val_seen,UNCLASSIFIED,instruction_mismatch,step,7,1903,steps in failed episodes,0.0037,instruction_mismatch
+1_labels,V1 (kimi),kimi-k2.6,val_seen,STOPPING,premature_stop,step,1,1903,steps in failed episodes,0.0005,premature_stop
+1_labels,V1 (kimi),kimi-k2.6,val_seen,STOPPING,missing_stop,step,0,1903,steps in failed episodes,0.0,(derived: dtg<=3.0m & action!=stop)
+1_labels,V1 (kimi),kimi-k2.6,val_seen,PERCEPTION,perception_miss,step,,1903,steps in failed episodes,,(not computable)
+1_labels,V1 (kimi),kimi-k2.6,val_unseen,PERCEPTION,hallucinated_landmark,step,681,2087,steps in failed episodes,0.3263,unsupported_landmark
+1_labels,V1 (kimi),kimi-k2.6,val_unseen,UNCLASSIFIED,obstacle_ignored,step,31,2087,steps in failed episodes,0.0149,obstacle_ignored
+1_labels,V1 (kimi),kimi-k2.6,val_unseen,REASONING,wrong_reasoning_action,step,67,2087,steps in failed episodes,0.0321,action_trace_inconsistency
+1_labels,V1 (kimi),kimi-k2.6,val_unseen,UNCLASSIFIED,wrong_spatial_relation,step,101,2087,steps in failed episodes,0.0484,wrong_spatial_relation
+1_labels,V1 (kimi),kimi-k2.6,val_unseen,STOPPING,premature_stop,step,2,2087,steps in failed episodes,0.001,premature_stop
+1_labels,V1 (kimi),kimi-k2.6,val_unseen,UNCLASSIFIED,schema_error,step,1172,2087,steps in failed episodes,0.5616,schema_error
+1_labels,V1 (kimi),kimi-k2.6,val_unseen,STOPPING,missing_stop,step,22,2087,steps in failed episodes,0.0105,(derived: dtg<=3.0m & action!=stop)
+1_labels,V1 (kimi),kimi-k2.6,val_unseen,PERCEPTION,perception_miss,step,,2087,steps in failed episodes,,(not computable)
+1_labels,V1 (qwen3.8-max),qwen3.8-max,val_unseen,PERCEPTION,hallucinated_landmark,step,832,1091,steps in failed episodes,0.7626,unsupported_landmark
+1_labels,V1 (qwen3.8-max),qwen3.8-max,val_unseen,UNCLASSIFIED,obstacle_ignored,step,44,1091,steps in failed episodes,0.0403,obstacle_ignored
+1_labels,V1 (qwen3.8-max),qwen3.8-max,val_unseen,UNCLASSIFIED,wrong_spatial_relation,step,121,1091,steps in failed episodes,0.1109,wrong_spatial_relation
+1_labels,V1 (qwen3.8-max),qwen3.8-max,val_unseen,REASONING,wrong_reasoning_action,step,61,1091,steps in failed episodes,0.0559,action_trace_inconsistency
+1_labels,V1 (qwen3.8-max),qwen3.8-max,val_unseen,STOPPING,premature_stop,step,1,1091,steps in failed episodes,0.0009,premature_stop
+1_labels,V1 (qwen3.8-max),qwen3.8-max,val_unseen,STOPPING,missing_stop,step,0,1091,steps in failed episodes,0.0,(derived: dtg<=3.0m & action!=stop)
+1_labels,V1 (qwen3.8-max),qwen3.8-max,val_unseen,PERCEPTION,perception_miss,step,,1091,steps in failed episodes,,(not computable)
+1_labels,V2,qwen3-vl-plus,val_seen,PERCEPTION,hallucinated_landmark,step,1147,1954,steps in failed episodes,0.587,unsupported_landmark
+1_labels,V2,qwen3-vl-plus,val_seen,UNCLASSIFIED,wrong_spatial_relation,step,313,1954,steps in failed episodes,0.1602,wrong_spatial_relation
+1_labels,V2,qwen3-vl-plus,val_seen,UNCLASSIFIED,obstacle_ignored,step,199,1954,steps in failed episodes,0.1018,obstacle_ignored
+1_labels,V2,qwen3-vl-plus,val_seen,REASONING,wrong_reasoning_action,step,231,1954,steps in failed episodes,0.1182,action_trace_inconsistency
+1_labels,V2,qwen3-vl-plus,val_seen,STOPPING,premature_stop,step,2,1954,steps in failed episodes,0.001,premature_stop
+1_labels,V2,qwen3-vl-plus,val_seen,UNCLASSIFIED,instruction_mismatch,step,1,1954,steps in failed episodes,0.0005,instruction_mismatch
+1_labels,V2,qwen3-vl-plus,val_seen,STOPPING,missing_stop,step,11,1954,steps in failed episodes,0.0056,(derived: dtg<=3.0m & action!=stop)
+1_labels,V2,qwen3-vl-plus,val_seen,PERCEPTION,perception_miss,step,,1954,steps in failed episodes,,(not computable)
+1_labels,V2,qwen3-vl-plus,val_unseen,PERCEPTION,hallucinated_landmark,step,1357,2024,steps in failed episodes,0.6705,unsupported_landmark
+1_labels,V2,qwen3-vl-plus,val_unseen,REASONING,wrong_reasoning_action,step,263,2024,steps in failed episodes,0.1299,action_trace_inconsistency
+1_labels,V2,qwen3-vl-plus,val_unseen,UNCLASSIFIED,obstacle_ignored,step,187,2024,steps in failed episodes,0.0924,obstacle_ignored
+1_labels,V2,qwen3-vl-plus,val_unseen,UNCLASSIFIED,wrong_spatial_relation,step,147,2024,steps in failed episodes,0.0726,wrong_spatial_relation
+1_labels,V2,qwen3-vl-plus,val_unseen,STOPPING,premature_stop,step,4,2024,steps in failed episodes,0.002,premature_stop
+1_labels,V2,qwen3-vl-plus,val_unseen,UNCLASSIFIED,schema_error,step,5,2024,steps in failed episodes,0.0025,schema_error
+1_labels,V2,qwen3-vl-plus,val_unseen,UNCLASSIFIED,instruction_mismatch,step,18,2024,steps in failed episodes,0.0089,instruction_mismatch
+1_labels,V2,qwen3-vl-plus,val_unseen,STOPPING,missing_stop,step,9,2024,steps in failed episodes,0.0044,(derived: dtg<=3.0m & action!=stop)
+1_labels,V2,qwen3-vl-plus,val_unseen,PERCEPTION,perception_miss,step,,2024,steps in failed episodes,,(not computable)
+1_labels,V5,qwen3-vl-plus,val_unseen,PERCEPTION,hallucinated_landmark,step,744,1307,steps in failed episodes,0.5692,unsupported_landmark
+1_labels,V5,qwen3-vl-plus,val_unseen,REASONING,wrong_reasoning_action,step,272,1307,steps in failed episodes,0.2081,action_trace_inconsistency
+1_labels,V5,qwen3-vl-plus,val_unseen,UNCLASSIFIED,obstacle_ignored,step,89,1307,steps in failed episodes,0.0681,obstacle_ignored
+1_labels,V5,qwen3-vl-plus,val_unseen,UNCLASSIFIED,wrong_spatial_relation,step,105,1307,steps in failed episodes,0.0803,wrong_spatial_relation
+1_labels,V5,qwen3-vl-plus,val_unseen,STOPPING,premature_stop,step,1,1307,steps in failed episodes,0.0008,premature_stop
+1_labels,V5,qwen3-vl-plus,val_unseen,UNCLASSIFIED,schema_error,step,1,1307,steps in failed episodes,0.0008,schema_error
+1_labels,V5,qwen3-vl-plus,val_unseen,UNCLASSIFIED,instruction_mismatch,step,19,1307,steps in failed episodes,0.0145,instruction_mismatch
+1_labels,V5,qwen3-vl-plus,val_unseen,STOPPING,missing_stop,step,0,1307,steps in failed episodes,0.0,(derived: dtg<=3.0m & action!=stop)
+1_labels,V5,qwen3-vl-plus,val_unseen,PERCEPTION,perception_miss,step,,1307,steps in failed episodes,,(not computable)
+1_labels,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,PERCEPTION,hallucinated_landmark,step,49,67,steps in failed episodes,0.7313,unsupported_landmark
+1_labels,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,UNCLASSIFIED,obstacle_ignored,step,2,67,steps in failed episodes,0.0299,obstacle_ignored
+1_labels,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,UNCLASSIFIED,wrong_spatial_relation,step,6,67,steps in failed episodes,0.0896,wrong_spatial_relation
+1_labels,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,REASONING,wrong_reasoning_action,step,1,67,steps in failed episodes,0.0149,action_trace_inconsistency
+1_labels,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,UNCLASSIFIED,instruction_mismatch,step,2,67,steps in failed episodes,0.0299,instruction_mismatch
+1_labels,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,STOPPING,missing_stop,step,0,67,steps in failed episodes,0.0,(derived: dtg<=3.0m & action!=stop)
+1_labels,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,PERCEPTION,perception_miss,step,54,91,visible ground-truth landmarks (replay),0.5934,"measured via replay, see scripts/measure_perception_miss.py"
+1_labels,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,PERCEPTION,hallucinated_landmark,step,840,1202,steps in failed episodes,0.6988,unsupported_landmark
+1_labels,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,UNCLASSIFIED,instruction_mismatch,step,16,1202,steps in failed episodes,0.0133,instruction_mismatch
+1_labels,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,UNCLASSIFIED,obstacle_ignored,step,65,1202,steps in failed episodes,0.0541,obstacle_ignored
+1_labels,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,REASONING,wrong_reasoning_action,step,58,1202,steps in failed episodes,0.0483,action_trace_inconsistency
+1_labels,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,UNCLASSIFIED,wrong_spatial_relation,step,157,1202,steps in failed episodes,0.1306,wrong_spatial_relation
+1_labels,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,STOPPING,missing_stop,step,29,1202,steps in failed episodes,0.0241,(derived: dtg<=3.0m & action!=stop)
+1_labels,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,PERCEPTION,perception_miss,step,2206,3438,visible ground-truth landmarks (replay),0.6417,"measured via replay, see scripts/measure_perception_miss.py"
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,PERCEPTION,hallucinated_landmark,step,880,1317,steps in failed episodes,0.6682,unsupported_landmark
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,UNCLASSIFIED,wrong_spatial_relation,step,181,1317,steps in failed episodes,0.1374,wrong_spatial_relation
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,UNCLASSIFIED,instruction_mismatch,step,38,1317,steps in failed episodes,0.0289,instruction_mismatch
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,REASONING,wrong_reasoning_action,step,119,1317,steps in failed episodes,0.0904,action_trace_inconsistency
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,UNCLASSIFIED,schema_error,step,1,1317,steps in failed episodes,0.0008,schema_error
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,UNCLASSIFIED,obstacle_ignored,step,38,1317,steps in failed episodes,0.0289,obstacle_ignored
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,STOPPING,premature_stop,step,1,1317,steps in failed episodes,0.0008,premature_stop
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,STOPPING,missing_stop,step,0,1317,steps in failed episodes,0.0,(derived: dtg<=3.0m & action!=stop)
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,PERCEPTION,perception_miss,step,3166,4534,visible ground-truth landmarks (replay),0.6983,"measured via replay, see scripts/measure_perception_miss.py"
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,PERCEPTION,hallucinated_landmark,step,862,1238,steps in failed episodes,0.6963,unsupported_landmark
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,UNCLASSIFIED,instruction_mismatch,step,15,1238,steps in failed episodes,0.0121,instruction_mismatch
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,REASONING,wrong_reasoning_action,step,85,1238,steps in failed episodes,0.0687,action_trace_inconsistency
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,UNCLASSIFIED,wrong_spatial_relation,step,121,1238,steps in failed episodes,0.0977,wrong_spatial_relation
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,UNCLASSIFIED,obstacle_ignored,step,73,1238,steps in failed episodes,0.059,obstacle_ignored
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,UNCLASSIFIED,schema_error,step,1,1238,steps in failed episodes,0.0008,schema_error
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,STOPPING,missing_stop,step,10,1238,steps in failed episodes,0.0081,(derived: dtg<=3.0m & action!=stop)
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,PERCEPTION,perception_miss,step,2445,3791,visible ground-truth landmarks (replay),0.6449,"measured via replay, see scripts/measure_perception_miss.py"
+1_labels,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,PERCEPTION,hallucinated_landmark,step,702,1239,steps in failed episodes,0.5666,unsupported_landmark
+1_labels,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,REASONING,wrong_reasoning_action,step,164,1239,steps in failed episodes,0.1324,action_trace_inconsistency
+1_labels,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,UNCLASSIFIED,instruction_mismatch,step,34,1239,steps in failed episodes,0.0274,instruction_mismatch
+1_labels,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,UNCLASSIFIED,obstacle_ignored,step,46,1239,steps in failed episodes,0.0371,obstacle_ignored
+1_labels,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,UNCLASSIFIED,wrong_spatial_relation,step,190,1239,steps in failed episodes,0.1533,wrong_spatial_relation
+1_labels,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,STOPPING,premature_stop,step,1,1239,steps in failed episodes,0.0008,premature_stop
+1_labels,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,STOPPING,missing_stop,step,0,1239,steps in failed episodes,0.0,(derived: dtg<=3.0m & action!=stop)
+1_labels,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,PERCEPTION,perception_miss,step,2850,4079,visible ground-truth landmarks (replay),0.6987,"measured via replay, see scripts/measure_perception_miss.py"
+1_labels,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,PERCEPTION,hallucinated_landmark,step,875,1249,steps in failed episodes,0.7006,unsupported_landmark
+1_labels,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,UNCLASSIFIED,instruction_mismatch,step,24,1249,steps in failed episodes,0.0192,instruction_mismatch
+1_labels,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,UNCLASSIFIED,wrong_spatial_relation,step,129,1249,steps in failed episodes,0.1033,wrong_spatial_relation
+1_labels,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,REASONING,wrong_reasoning_action,step,47,1249,steps in failed episodes,0.0376,action_trace_inconsistency
+1_labels,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,UNCLASSIFIED,obstacle_ignored,step,101,1249,steps in failed episodes,0.0809,obstacle_ignored
+1_labels,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,STOPPING,missing_stop,step,0,1249,steps in failed episodes,0.0,(derived: dtg<=3.0m & action!=stop)
+1_labels,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,PERCEPTION,perception_miss,step,2677,3886,visible ground-truth landmarks (replay),0.6889,"measured via replay, see scripts/measure_perception_miss.py"
+1_labels,V7,qwen3-vl-plus,val_seen,PERCEPTION,hallucinated_landmark,step,50,58,steps in failed episodes,0.8621,unsupported_landmark
+1_labels,V7,qwen3-vl-plus,val_seen,UNCLASSIFIED,wrong_spatial_relation,step,7,58,steps in failed episodes,0.1207,wrong_spatial_relation
+1_labels,V7,qwen3-vl-plus,val_seen,REASONING,wrong_reasoning_action,step,1,58,steps in failed episodes,0.0172,action_trace_inconsistency
+1_labels,V7,qwen3-vl-plus,val_seen,STOPPING,missing_stop,step,0,58,steps in failed episodes,0.0,(derived: dtg<=3.0m & action!=stop)
+1_labels,V7,qwen3-vl-plus,val_seen,PERCEPTION,perception_miss,step,,58,steps in failed episodes,,(not computable)
+1_labels,V7 (seed101),qwen3-vl-plus,val_seen,PERCEPTION,hallucinated_landmark,step,8,8,steps in failed episodes,1.0,unsupported_landmark
+1_labels,V7 (seed101),qwen3-vl-plus,val_seen,STOPPING,missing_stop,step,0,8,steps in failed episodes,0.0,(derived: dtg<=3.0m & action!=stop)
+1_labels,V7 (seed101),qwen3-vl-plus,val_seen,PERCEPTION,perception_miss,step,,8,steps in failed episodes,,(not computable)
+1_labels,V0,qwen3-vl-plus,val_seen,SEARCH,search_exhaustion,episode,36,36,failed episodes,1.0,(derived: steps>=max_steps & not stopped)
+1_labels,V0,qwen3-vl-plus,val_unseen,SEARCH,search_exhaustion,episode,35,36,failed episodes,0.9722,(derived: steps>=max_steps & not stopped)
+1_labels,V0 (kimi),kimi-k2.6,val_seen,SEARCH,search_exhaustion,episode,28,36,failed episodes,0.7778,(derived: steps>=max_steps & not stopped)
+1_labels,V0 (kimi),kimi-k2.6,val_unseen,SEARCH,search_exhaustion,episode,29,33,failed episodes,0.8788,(derived: steps>=max_steps & not stopped)
+1_labels,V1,qwen3-vl-plus,val_seen,SEARCH,search_exhaustion,episode,29,33,failed episodes,0.8788,(derived: steps>=max_steps & not stopped)
+1_labels,V1,qwen3-vl-plus,val_unseen,SEARCH,search_exhaustion,episode,30,35,failed episodes,0.8571,(derived: steps>=max_steps & not stopped)
+1_labels,V1 (kimi),kimi-k2.6,val_seen,SEARCH,search_exhaustion,episode,29,34,failed episodes,0.8529,(derived: steps>=max_steps & not stopped)
+1_labels,V1 (kimi),kimi-k2.6,val_unseen,SEARCH,search_exhaustion,episode,31,37,failed episodes,0.8378,(derived: steps>=max_steps & not stopped)
+1_labels,V1 (qwen3.8-max),qwen3.8-max,val_unseen,SEARCH,search_exhaustion,episode,12,24,failed episodes,0.5,(derived: steps>=max_steps & not stopped)
+1_labels,V2,qwen3-vl-plus,val_seen,SEARCH,search_exhaustion,episode,28,34,failed episodes,0.8235,(derived: steps>=max_steps & not stopped)
+1_labels,V2,qwen3-vl-plus,val_unseen,SEARCH,search_exhaustion,episode,32,35,failed episodes,0.9143,(derived: steps>=max_steps & not stopped)
+1_labels,V5,qwen3-vl-plus,val_unseen,SEARCH,search_exhaustion,episode,20,22,failed episodes,0.9091,(derived: steps>=max_steps & not stopped)
+1_labels,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,SEARCH,search_exhaustion,episode,1,2,failed episodes,0.5,(derived: steps>=max_steps & not stopped)
+1_labels,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,SEARCH,search_exhaustion,episode,14,32,failed episodes,0.4375,(derived: steps>=max_steps & not stopped)
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,SEARCH,search_exhaustion,episode,13,36,failed episodes,0.3611,(derived: steps>=max_steps & not stopped)
+1_labels,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,SEARCH,search_exhaustion,episode,15,31,failed episodes,0.4839,(derived: steps>=max_steps & not stopped)
+1_labels,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,SEARCH,search_exhaustion,episode,13,35,failed episodes,0.3714,(derived: steps>=max_steps & not stopped)
+1_labels,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,SEARCH,search_exhaustion,episode,12,35,failed episodes,0.3429,(derived: steps>=max_steps & not stopped)
+1_labels,V7,qwen3-vl-plus,val_seen,SEARCH,search_exhaustion,episode,0,1,failed episodes,0.0,(derived: steps>=max_steps & not stopped)
+1_labels,V7 (seed101),qwen3-vl-plus,val_seen,SEARCH,search_exhaustion,episode,0,1,failed episodes,0.0,(derived: steps>=max_steps & not stopped)
+1_family_rollup_step,V0,qwen3-vl-plus,val_seen,PERCEPTION,,step,,2160,steps in failed episodes,,
+1_family_rollup_episode,V0,qwen3-vl-plus,val_seen,PERCEPTION,,episode,,36,failed episodes,,
+1_family_rollup_step,V0,qwen3-vl-plus,val_seen,REASONING,,step,,2160,steps in failed episodes,,
+1_family_rollup_episode,V0,qwen3-vl-plus,val_seen,REASONING,,episode,,36,failed episodes,,
+1_family_rollup_step,V0,qwen3-vl-plus,val_seen,STOPPING,,step,0,2160,steps in failed episodes,0.0,
+1_family_rollup_episode,V0,qwen3-vl-plus,val_seen,STOPPING,,episode,,36,failed episodes,,
+1_family_rollup_step,V0,qwen3-vl-plus,val_seen,SEARCH,,step,,2160,steps in failed episodes,,
+1_family_rollup_episode,V0,qwen3-vl-plus,val_seen,SEARCH,,episode,36,36,failed episodes,1.0,
+1_family_rollup_step,V0,qwen3-vl-plus,val_seen,UNCLASSIFIED,,step,2160,2160,steps in failed episodes,1.0,
+1_family_rollup_episode,V0,qwen3-vl-plus,val_seen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V0,qwen3-vl-plus,val_unseen,PERCEPTION,,step,,2151,steps in failed episodes,,
+1_family_rollup_episode,V0,qwen3-vl-plus,val_unseen,PERCEPTION,,episode,,36,failed episodes,,
+1_family_rollup_step,V0,qwen3-vl-plus,val_unseen,REASONING,,step,,2151,steps in failed episodes,,
+1_family_rollup_episode,V0,qwen3-vl-plus,val_unseen,REASONING,,episode,,36,failed episodes,,
+1_family_rollup_step,V0,qwen3-vl-plus,val_unseen,STOPPING,,step,26,2151,steps in failed episodes,0.0121,
+1_family_rollup_episode,V0,qwen3-vl-plus,val_unseen,STOPPING,,episode,,36,failed episodes,,
+1_family_rollup_step,V0,qwen3-vl-plus,val_unseen,SEARCH,,step,,2151,steps in failed episodes,,
+1_family_rollup_episode,V0,qwen3-vl-plus,val_unseen,SEARCH,,episode,35,36,failed episodes,0.9722,
+1_family_rollup_step,V0,qwen3-vl-plus,val_unseen,UNCLASSIFIED,,step,2151,2151,steps in failed episodes,1.0,
+1_family_rollup_episode,V0,qwen3-vl-plus,val_unseen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V0 (kimi),kimi-k2.6,val_seen,PERCEPTION,,step,,2072,steps in failed episodes,,
+1_family_rollup_episode,V0 (kimi),kimi-k2.6,val_seen,PERCEPTION,,episode,,36,failed episodes,,
+1_family_rollup_step,V0 (kimi),kimi-k2.6,val_seen,REASONING,,step,,2072,steps in failed episodes,,
+1_family_rollup_episode,V0 (kimi),kimi-k2.6,val_seen,REASONING,,episode,,36,failed episodes,,
+1_family_rollup_step,V0 (kimi),kimi-k2.6,val_seen,STOPPING,,step,0,2072,steps in failed episodes,0.0,
+1_family_rollup_episode,V0 (kimi),kimi-k2.6,val_seen,STOPPING,,episode,,36,failed episodes,,
+1_family_rollup_step,V0 (kimi),kimi-k2.6,val_seen,SEARCH,,step,,2072,steps in failed episodes,,
+1_family_rollup_episode,V0 (kimi),kimi-k2.6,val_seen,SEARCH,,episode,28,36,failed episodes,0.7778,
+1_family_rollup_step,V0 (kimi),kimi-k2.6,val_seen,UNCLASSIFIED,,step,2072,2072,steps in failed episodes,1.0,
+1_family_rollup_episode,V0 (kimi),kimi-k2.6,val_seen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V0 (kimi),kimi-k2.6,val_unseen,PERCEPTION,,step,,1957,steps in failed episodes,,
+1_family_rollup_episode,V0 (kimi),kimi-k2.6,val_unseen,PERCEPTION,,episode,,33,failed episodes,,
+1_family_rollup_step,V0 (kimi),kimi-k2.6,val_unseen,REASONING,,step,,1957,steps in failed episodes,,
+1_family_rollup_episode,V0 (kimi),kimi-k2.6,val_unseen,REASONING,,episode,,33,failed episodes,,
+1_family_rollup_step,V0 (kimi),kimi-k2.6,val_unseen,STOPPING,,step,74,1957,steps in failed episodes,0.0378,
+1_family_rollup_episode,V0 (kimi),kimi-k2.6,val_unseen,STOPPING,,episode,,33,failed episodes,,
+1_family_rollup_step,V0 (kimi),kimi-k2.6,val_unseen,SEARCH,,step,,1957,steps in failed episodes,,
+1_family_rollup_episode,V0 (kimi),kimi-k2.6,val_unseen,SEARCH,,episode,29,33,failed episodes,0.8788,
+1_family_rollup_step,V0 (kimi),kimi-k2.6,val_unseen,UNCLASSIFIED,,step,1957,1957,steps in failed episodes,1.0,
+1_family_rollup_episode,V0 (kimi),kimi-k2.6,val_unseen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V1,qwen3-vl-plus,val_seen,PERCEPTION,,step,1100,1907,steps in failed episodes,0.5768,
+1_family_rollup_episode,V1,qwen3-vl-plus,val_seen,PERCEPTION,,episode,,33,failed episodes,,
+1_family_rollup_step,V1,qwen3-vl-plus,val_seen,REASONING,,step,331,1907,steps in failed episodes,0.1736,
+1_family_rollup_episode,V1,qwen3-vl-plus,val_seen,REASONING,,episode,,33,failed episodes,,
+1_family_rollup_step,V1,qwen3-vl-plus,val_seen,STOPPING,,step,0,1907,steps in failed episodes,0.0,
+1_family_rollup_episode,V1,qwen3-vl-plus,val_seen,STOPPING,,episode,,33,failed episodes,,
+1_family_rollup_step,V1,qwen3-vl-plus,val_seen,SEARCH,,step,,1907,steps in failed episodes,,
+1_family_rollup_episode,V1,qwen3-vl-plus,val_seen,SEARCH,,episode,29,33,failed episodes,0.8788,
+1_family_rollup_step,V1,qwen3-vl-plus,val_seen,UNCLASSIFIED,,step,405,1907,steps in failed episodes,0.2124,
+1_family_rollup_episode,V1,qwen3-vl-plus,val_seen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V1,qwen3-vl-plus,val_unseen,PERCEPTION,,step,1285,2067,steps in failed episodes,0.6217,
+1_family_rollup_episode,V1,qwen3-vl-plus,val_unseen,PERCEPTION,,episode,,35,failed episodes,,
+1_family_rollup_step,V1,qwen3-vl-plus,val_unseen,REASONING,,step,234,2067,steps in failed episodes,0.1132,
+1_family_rollup_episode,V1,qwen3-vl-plus,val_unseen,REASONING,,episode,,35,failed episodes,,
+1_family_rollup_step,V1,qwen3-vl-plus,val_unseen,STOPPING,,step,0,2067,steps in failed episodes,0.0,
+1_family_rollup_episode,V1,qwen3-vl-plus,val_unseen,STOPPING,,episode,,35,failed episodes,,
+1_family_rollup_step,V1,qwen3-vl-plus,val_unseen,SEARCH,,step,,2067,steps in failed episodes,,
+1_family_rollup_episode,V1,qwen3-vl-plus,val_unseen,SEARCH,,episode,30,35,failed episodes,0.8571,
+1_family_rollup_step,V1,qwen3-vl-plus,val_unseen,UNCLASSIFIED,,step,505,2067,steps in failed episodes,0.2443,
+1_family_rollup_episode,V1,qwen3-vl-plus,val_unseen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V1 (kimi),kimi-k2.6,val_seen,PERCEPTION,,step,1139,1903,steps in failed episodes,0.5985,
+1_family_rollup_episode,V1 (kimi),kimi-k2.6,val_seen,PERCEPTION,,episode,,34,failed episodes,,
+1_family_rollup_step,V1 (kimi),kimi-k2.6,val_seen,REASONING,,step,195,1903,steps in failed episodes,0.1025,
+1_family_rollup_episode,V1 (kimi),kimi-k2.6,val_seen,REASONING,,episode,,34,failed episodes,,
+1_family_rollup_step,V1 (kimi),kimi-k2.6,val_seen,STOPPING,,step,1,1903,steps in failed episodes,0.0005,
+1_family_rollup_episode,V1 (kimi),kimi-k2.6,val_seen,STOPPING,,episode,,34,failed episodes,,
+1_family_rollup_step,V1 (kimi),kimi-k2.6,val_seen,SEARCH,,step,,1903,steps in failed episodes,,
+1_family_rollup_episode,V1 (kimi),kimi-k2.6,val_seen,SEARCH,,episode,29,34,failed episodes,0.8529,
+1_family_rollup_step,V1 (kimi),kimi-k2.6,val_seen,UNCLASSIFIED,,step,460,1903,steps in failed episodes,0.2417,
+1_family_rollup_episode,V1 (kimi),kimi-k2.6,val_seen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V1 (kimi),kimi-k2.6,val_unseen,PERCEPTION,,step,681,2087,steps in failed episodes,0.3263,
+1_family_rollup_episode,V1 (kimi),kimi-k2.6,val_unseen,PERCEPTION,,episode,,37,failed episodes,,
+1_family_rollup_step,V1 (kimi),kimi-k2.6,val_unseen,REASONING,,step,67,2087,steps in failed episodes,0.0321,
+1_family_rollup_episode,V1 (kimi),kimi-k2.6,val_unseen,REASONING,,episode,,37,failed episodes,,
+1_family_rollup_step,V1 (kimi),kimi-k2.6,val_unseen,STOPPING,,step,24,2087,steps in failed episodes,0.0115,
+1_family_rollup_episode,V1 (kimi),kimi-k2.6,val_unseen,STOPPING,,episode,,37,failed episodes,,
+1_family_rollup_step,V1 (kimi),kimi-k2.6,val_unseen,SEARCH,,step,,2087,steps in failed episodes,,
+1_family_rollup_episode,V1 (kimi),kimi-k2.6,val_unseen,SEARCH,,episode,31,37,failed episodes,0.8378,
+1_family_rollup_step,V1 (kimi),kimi-k2.6,val_unseen,UNCLASSIFIED,,step,1304,2087,steps in failed episodes,0.6248,
+1_family_rollup_episode,V1 (kimi),kimi-k2.6,val_unseen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V1 (qwen3.8-max),qwen3.8-max,val_unseen,PERCEPTION,,step,832,1091,steps in failed episodes,0.7626,
+1_family_rollup_episode,V1 (qwen3.8-max),qwen3.8-max,val_unseen,PERCEPTION,,episode,,24,failed episodes,,
+1_family_rollup_step,V1 (qwen3.8-max),qwen3.8-max,val_unseen,REASONING,,step,61,1091,steps in failed episodes,0.0559,
+1_family_rollup_episode,V1 (qwen3.8-max),qwen3.8-max,val_unseen,REASONING,,episode,,24,failed episodes,,
+1_family_rollup_step,V1 (qwen3.8-max),qwen3.8-max,val_unseen,STOPPING,,step,1,1091,steps in failed episodes,0.0009,
+1_family_rollup_episode,V1 (qwen3.8-max),qwen3.8-max,val_unseen,STOPPING,,episode,,24,failed episodes,,
+1_family_rollup_step,V1 (qwen3.8-max),qwen3.8-max,val_unseen,SEARCH,,step,,1091,steps in failed episodes,,
+1_family_rollup_episode,V1 (qwen3.8-max),qwen3.8-max,val_unseen,SEARCH,,episode,12,24,failed episodes,0.5,
+1_family_rollup_step,V1 (qwen3.8-max),qwen3.8-max,val_unseen,UNCLASSIFIED,,step,165,1091,steps in failed episodes,0.1512,
+1_family_rollup_episode,V1 (qwen3.8-max),qwen3.8-max,val_unseen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V2,qwen3-vl-plus,val_seen,PERCEPTION,,step,1147,1954,steps in failed episodes,0.587,
+1_family_rollup_episode,V2,qwen3-vl-plus,val_seen,PERCEPTION,,episode,,34,failed episodes,,
+1_family_rollup_step,V2,qwen3-vl-plus,val_seen,REASONING,,step,231,1954,steps in failed episodes,0.1182,
+1_family_rollup_episode,V2,qwen3-vl-plus,val_seen,REASONING,,episode,,34,failed episodes,,
+1_family_rollup_step,V2,qwen3-vl-plus,val_seen,STOPPING,,step,13,1954,steps in failed episodes,0.0067,
+1_family_rollup_episode,V2,qwen3-vl-plus,val_seen,STOPPING,,episode,,34,failed episodes,,
+1_family_rollup_step,V2,qwen3-vl-plus,val_seen,SEARCH,,step,,1954,steps in failed episodes,,
+1_family_rollup_episode,V2,qwen3-vl-plus,val_seen,SEARCH,,episode,28,34,failed episodes,0.8235,
+1_family_rollup_step,V2,qwen3-vl-plus,val_seen,UNCLASSIFIED,,step,513,1954,steps in failed episodes,0.2625,
+1_family_rollup_episode,V2,qwen3-vl-plus,val_seen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V2,qwen3-vl-plus,val_unseen,PERCEPTION,,step,1357,2024,steps in failed episodes,0.6705,
+1_family_rollup_episode,V2,qwen3-vl-plus,val_unseen,PERCEPTION,,episode,,35,failed episodes,,
+1_family_rollup_step,V2,qwen3-vl-plus,val_unseen,REASONING,,step,263,2024,steps in failed episodes,0.1299,
+1_family_rollup_episode,V2,qwen3-vl-plus,val_unseen,REASONING,,episode,,35,failed episodes,,
+1_family_rollup_step,V2,qwen3-vl-plus,val_unseen,STOPPING,,step,13,2024,steps in failed episodes,0.0064,
+1_family_rollup_episode,V2,qwen3-vl-plus,val_unseen,STOPPING,,episode,,35,failed episodes,,
+1_family_rollup_step,V2,qwen3-vl-plus,val_unseen,SEARCH,,step,,2024,steps in failed episodes,,
+1_family_rollup_episode,V2,qwen3-vl-plus,val_unseen,SEARCH,,episode,32,35,failed episodes,0.9143,
+1_family_rollup_step,V2,qwen3-vl-plus,val_unseen,UNCLASSIFIED,,step,357,2024,steps in failed episodes,0.1764,
+1_family_rollup_episode,V2,qwen3-vl-plus,val_unseen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V5,qwen3-vl-plus,val_unseen,PERCEPTION,,step,744,1307,steps in failed episodes,0.5692,
+1_family_rollup_episode,V5,qwen3-vl-plus,val_unseen,PERCEPTION,,episode,,22,failed episodes,,
+1_family_rollup_step,V5,qwen3-vl-plus,val_unseen,REASONING,,step,272,1307,steps in failed episodes,0.2081,
+1_family_rollup_episode,V5,qwen3-vl-plus,val_unseen,REASONING,,episode,,22,failed episodes,,
+1_family_rollup_step,V5,qwen3-vl-plus,val_unseen,STOPPING,,step,1,1307,steps in failed episodes,0.0008,
+1_family_rollup_episode,V5,qwen3-vl-plus,val_unseen,STOPPING,,episode,,22,failed episodes,,
+1_family_rollup_step,V5,qwen3-vl-plus,val_unseen,SEARCH,,step,,1307,steps in failed episodes,,
+1_family_rollup_episode,V5,qwen3-vl-plus,val_unseen,SEARCH,,episode,20,22,failed episodes,0.9091,
+1_family_rollup_step,V5,qwen3-vl-plus,val_unseen,UNCLASSIFIED,,step,214,1307,steps in failed episodes,0.1637,
+1_family_rollup_episode,V5,qwen3-vl-plus,val_unseen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,PERCEPTION,,step,49,67,steps in failed episodes,0.7313,
+1_family_rollup_episode,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,PERCEPTION,,episode,,2,failed episodes,,
+1_family_rollup_step,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,REASONING,,step,1,67,steps in failed episodes,0.0149,
+1_family_rollup_episode,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,REASONING,,episode,,2,failed episodes,,
+1_family_rollup_step,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,STOPPING,,step,0,67,steps in failed episodes,0.0,
+1_family_rollup_episode,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,STOPPING,,episode,,2,failed episodes,,
+1_family_rollup_step,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,SEARCH,,step,,67,steps in failed episodes,,
+1_family_rollup_episode,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,SEARCH,,episode,1,2,failed episodes,0.5,
+1_family_rollup_step,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,UNCLASSIFIED,,step,10,67,steps in failed episodes,0.1493,
+1_family_rollup_episode,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,PERCEPTION,,step,840,1202,steps in failed episodes,0.6988,
+1_family_rollup_episode,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,PERCEPTION,,episode,,32,failed episodes,,
+1_family_rollup_step,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,REASONING,,step,58,1202,steps in failed episodes,0.0483,
+1_family_rollup_episode,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,REASONING,,episode,,32,failed episodes,,
+1_family_rollup_step,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,STOPPING,,step,29,1202,steps in failed episodes,0.0241,
+1_family_rollup_episode,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,STOPPING,,episode,,32,failed episodes,,
+1_family_rollup_step,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,SEARCH,,step,,1202,steps in failed episodes,,
+1_family_rollup_episode,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,SEARCH,,episode,14,32,failed episodes,0.4375,
+1_family_rollup_step,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,UNCLASSIFIED,,step,238,1202,steps in failed episodes,0.198,
+1_family_rollup_episode,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,PERCEPTION,,step,880,1317,steps in failed episodes,0.6682,
+1_family_rollup_episode,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,PERCEPTION,,episode,,36,failed episodes,,
+1_family_rollup_step,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,REASONING,,step,119,1317,steps in failed episodes,0.0904,
+1_family_rollup_episode,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,REASONING,,episode,,36,failed episodes,,
+1_family_rollup_step,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,STOPPING,,step,1,1317,steps in failed episodes,0.0008,
+1_family_rollup_episode,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,STOPPING,,episode,,36,failed episodes,,
+1_family_rollup_step,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,SEARCH,,step,,1317,steps in failed episodes,,
+1_family_rollup_episode,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,SEARCH,,episode,13,36,failed episodes,0.3611,
+1_family_rollup_step,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,UNCLASSIFIED,,step,258,1317,steps in failed episodes,0.1959,
+1_family_rollup_episode,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,PERCEPTION,,step,862,1238,steps in failed episodes,0.6963,
+1_family_rollup_episode,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,PERCEPTION,,episode,,31,failed episodes,,
+1_family_rollup_step,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,REASONING,,step,85,1238,steps in failed episodes,0.0687,
+1_family_rollup_episode,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,REASONING,,episode,,31,failed episodes,,
+1_family_rollup_step,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,STOPPING,,step,10,1238,steps in failed episodes,0.0081,
+1_family_rollup_episode,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,STOPPING,,episode,,31,failed episodes,,
+1_family_rollup_step,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,SEARCH,,step,,1238,steps in failed episodes,,
+1_family_rollup_episode,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,SEARCH,,episode,15,31,failed episodes,0.4839,
+1_family_rollup_step,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,UNCLASSIFIED,,step,210,1238,steps in failed episodes,0.1696,
+1_family_rollup_episode,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,PERCEPTION,,step,702,1239,steps in failed episodes,0.5666,
+1_family_rollup_episode,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,PERCEPTION,,episode,,35,failed episodes,,
+1_family_rollup_step,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,REASONING,,step,164,1239,steps in failed episodes,0.1324,
+1_family_rollup_episode,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,REASONING,,episode,,35,failed episodes,,
+1_family_rollup_step,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,STOPPING,,step,1,1239,steps in failed episodes,0.0008,
+1_family_rollup_episode,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,STOPPING,,episode,,35,failed episodes,,
+1_family_rollup_step,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,SEARCH,,step,,1239,steps in failed episodes,,
+1_family_rollup_episode,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,SEARCH,,episode,13,35,failed episodes,0.3714,
+1_family_rollup_step,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,UNCLASSIFIED,,step,270,1239,steps in failed episodes,0.2179,
+1_family_rollup_episode,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,PERCEPTION,,step,875,1249,steps in failed episodes,0.7006,
+1_family_rollup_episode,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,PERCEPTION,,episode,,35,failed episodes,,
+1_family_rollup_step,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,REASONING,,step,47,1249,steps in failed episodes,0.0376,
+1_family_rollup_episode,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,REASONING,,episode,,35,failed episodes,,
+1_family_rollup_step,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,STOPPING,,step,0,1249,steps in failed episodes,0.0,
+1_family_rollup_episode,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,STOPPING,,episode,,35,failed episodes,,
+1_family_rollup_step,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,SEARCH,,step,,1249,steps in failed episodes,,
+1_family_rollup_episode,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,SEARCH,,episode,12,35,failed episodes,0.3429,
+1_family_rollup_step,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,UNCLASSIFIED,,step,254,1249,steps in failed episodes,0.2034,
+1_family_rollup_episode,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V7,qwen3-vl-plus,val_seen,PERCEPTION,,step,50,58,steps in failed episodes,0.8621,
+1_family_rollup_episode,V7,qwen3-vl-plus,val_seen,PERCEPTION,,episode,,1,failed episodes,,
+1_family_rollup_step,V7,qwen3-vl-plus,val_seen,REASONING,,step,1,58,steps in failed episodes,0.0172,
+1_family_rollup_episode,V7,qwen3-vl-plus,val_seen,REASONING,,episode,,1,failed episodes,,
+1_family_rollup_step,V7,qwen3-vl-plus,val_seen,STOPPING,,step,0,58,steps in failed episodes,0.0,
+1_family_rollup_episode,V7,qwen3-vl-plus,val_seen,STOPPING,,episode,,1,failed episodes,,
+1_family_rollup_step,V7,qwen3-vl-plus,val_seen,SEARCH,,step,,58,steps in failed episodes,,
+1_family_rollup_episode,V7,qwen3-vl-plus,val_seen,SEARCH,,episode,0,1,failed episodes,0.0,
+1_family_rollup_step,V7,qwen3-vl-plus,val_seen,UNCLASSIFIED,,step,7,58,steps in failed episodes,0.1207,
+1_family_rollup_episode,V7,qwen3-vl-plus,val_seen,UNCLASSIFIED,,episode,,,failed episodes,,
+1_family_rollup_step,V7 (seed101),qwen3-vl-plus,val_seen,PERCEPTION,,step,8,8,steps in failed episodes,1.0,
+1_family_rollup_episode,V7 (seed101),qwen3-vl-plus,val_seen,PERCEPTION,,episode,,1,failed episodes,,
+1_family_rollup_step,V7 (seed101),qwen3-vl-plus,val_seen,REASONING,,step,,8,steps in failed episodes,,
+1_family_rollup_episode,V7 (seed101),qwen3-vl-plus,val_seen,REASONING,,episode,,1,failed episodes,,
+1_family_rollup_step,V7 (seed101),qwen3-vl-plus,val_seen,STOPPING,,step,0,8,steps in failed episodes,0.0,
+1_family_rollup_episode,V7 (seed101),qwen3-vl-plus,val_seen,STOPPING,,episode,,1,failed episodes,,
+1_family_rollup_step,V7 (seed101),qwen3-vl-plus,val_seen,SEARCH,,step,,8,steps in failed episodes,,
+1_family_rollup_episode,V7 (seed101),qwen3-vl-plus,val_seen,SEARCH,,episode,0,1,failed episodes,0.0,
+1_family_rollup_step,V7 (seed101),qwen3-vl-plus,val_seen,UNCLASSIFIED,,step,0,8,steps in failed episodes,0.0,
+1_family_rollup_episode,V7 (seed101),qwen3-vl-plus,val_seen,UNCLASSIFIED,,episode,,,failed episodes,,
+2_hallucination_decomp,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,PERCEPTION,perceiver_hallucination,step,49,49,hallucination steps,1.0,
+2_hallucination_decomp,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,PERCEPTION,reasoner_fabrication,step,0,49,hallucination steps,0.0,
+2_hallucination_decomp,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,PERCEPTION,citation_compliance_rate,step,103,103,all reasoner citations,0.9126,
+2_hallucination_decomp,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,PERCEPTION,perceiver_hallucination,step,1108,1126,hallucination steps,0.984,
+2_hallucination_decomp,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,PERCEPTION,reasoner_fabrication,step,18,1126,hallucination steps,0.016,
+2_hallucination_decomp,V6,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,PERCEPTION,citation_compliance_rate,step,2725,2725,all reasoner citations,0.9593,
+2_hallucination_decomp,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,PERCEPTION,perceiver_hallucination,step,986,986,hallucination steps,1.0,
+2_hallucination_decomp,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,PERCEPTION,reasoner_fabrication,step,0,986,hallucination steps,0.0,
+2_hallucination_decomp,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,PERCEPTION,citation_compliance_rate,step,2674,2674,all reasoner citations,0.957,
+2_hallucination_decomp,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,PERCEPTION,perceiver_hallucination,step,1207,1225,hallucination steps,0.9853,
+2_hallucination_decomp,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,PERCEPTION,reasoner_fabrication,step,18,1225,hallucination steps,0.0147,
+2_hallucination_decomp,V6 (perc=flash),qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,PERCEPTION,citation_compliance_rate,step,2800,2800,all reasoner citations,0.9639,
+2_hallucination_decomp,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,PERCEPTION,perceiver_hallucination,step,794,803,hallucination steps,0.9888,
+2_hallucination_decomp,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,PERCEPTION,reasoner_fabrication,step,9,803,hallucination steps,0.0112,
+2_hallucination_decomp,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,PERCEPTION,citation_compliance_rate,step,2378,2378,all reasoner citations,0.9331,
+2_hallucination_decomp,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,PERCEPTION,perceiver_hallucination,step,1063,1085,hallucination steps,0.9797,
+2_hallucination_decomp,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,PERCEPTION,reasoner_fabrication,step,22,1085,hallucination steps,0.0203,
+2_hallucination_decomp,V6 (perc=plus),qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,PERCEPTION,citation_compliance_rate,step,2392,2392,all reasoner citations,0.9565,
+3_perceiver_ablation,perc=flash,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,,SR,episode,40,40,episodes,0.1,
+3_perceiver_ablation,perc=flash,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,,SPL,episode,40,40,episodes,0.09552265051639441,
+3_perceiver_ablation,perc=flash,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,,PSR,step,,,perceiver-support-rate steps,0.24259922673901163,
+3_perceiver_ablation,perc=flash,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_seen,,LSR,step,,,landmark-support-rate steps,0.28705712219812,
+3_perceiver_ablation,perc=flash,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,,SR,episode,40,40,episodes,0.225,
+3_perceiver_ablation,perc=flash,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,,SPL,episode,40,40,episodes,0.1652983895582391,
+3_perceiver_ablation,perc=flash,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,,PSR,step,,,perceiver-support-rate steps,0.19908904134621874,
+3_perceiver_ablation,perc=flash,qwen3-vl-plus (reasoner) / qwen3-vl-flash (perceiver),val_unseen,,LSR,step,,,landmark-support-rate steps,0.23533083645443195,
+3_perceiver_ablation,perc=plus,qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,,SR,episode,40,40,episodes,0.125,
+3_perceiver_ablation,perc=plus,qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,,SPL,episode,40,40,episodes,0.1203662251362874,
+3_perceiver_ablation,perc=plus,qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,,PSR,step,,,perceiver-support-rate steps,0.29260053735482733,
+3_perceiver_ablation,perc=plus,qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_seen,,LSR,step,,,landmark-support-rate steps,0.36219221604447976,
+3_perceiver_ablation,perc=plus,qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,,SR,episode,40,40,episodes,0.125,
+3_perceiver_ablation,perc=plus,qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,,SPL,episode,40,40,episodes,0.08539600412323668,
+3_perceiver_ablation,perc=plus,qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,,PSR,step,,,perceiver-support-rate steps,0.22443431273218506,
+3_perceiver_ablation,perc=plus,qwen3-vl-plus (reasoner) / qwen3-vl-plus (perceiver),val_unseen,,LSR,step,,,landmark-support-rate steps,0.24284717376133985,
