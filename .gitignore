@@ -6,3 +6,8 @@ __pycache__/
 .env
 .env.*
 outputs/
+analysis/cropping_tradeoff.png
+analysis/kinetic_decomposition.png
+analysis/my_notes.md
+analysis/probe_comparison.png
+analysis/residual_convergence.png
