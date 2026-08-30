@@ -1,0 +1,11 @@
+run_id,n_claims,n_correct,n_hallucinated,mean_confidence_correct,mean_confidence_hallucinated
+v6_qwen3vlplus_seed100_percqwen3vlflash,5920,1771,4149,0.8219,0.8709
+
+cutoff,kept_n,kept_frac,kept_correct_pct,dropped_correct_pct
+0.0,5920,1.0,29.92,0.0
+0.3,5920,1.0,29.92,0.0
+0.5,5885,0.9941,29.65,1.47
+0.6,5834,0.9855,29.64,2.37
+0.7,5559,0.939,28.46,10.67
+0.8,4790,0.8091,26.51,28.29
+0.9,3076,0.5196,22.5,60.93

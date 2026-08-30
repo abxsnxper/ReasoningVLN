@@ -1,0 +1,11 @@
+run_id,n_claims,n_correct,n_hallucinated,mean_confidence_correct,mean_confidence_hallucinated
+v6_qwen3vlplus_seed100_percqwen3vlflash_exbathtub-bed-curtain-fireplace-mirror-plant-sink-toilet-tv_monitor,5767,2151,3616,0.8335,0.8579
+
+cutoff,kept_n,kept_frac,kept_correct_pct,dropped_correct_pct
+0.0,5767,1.0,37.3,0.0
+0.3,5767,1.0,37.3,0.0
+0.5,5733,0.9941,37.15,0.98
+0.6,5683,0.9854,36.85,2.65
+0.7,5359,0.9293,37.0,7.81
+0.8,4495,0.7794,35.48,25.85
+0.9,2797,0.485,32.5,57.74

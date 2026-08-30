@@ -1,0 +1,5 @@
+system,threshold,n_ground_truth,miss_rate,recall,n_claimed,hallucination_rate,precision
+VLM perceiver,-,226,0.4292,0.5708,316,0.5918,0.4082
+OWL-ViT (thr=0.1),0.1,226,0.9513,0.0487,332,0.9669,0.0331
+OWL-ViT (thr=0.2),0.2,226,0.9779,0.0221,189,0.9735,0.0265
+OWL-ViT (thr=0.3),0.3,226,1.0,0.0,71,1.0,0.0

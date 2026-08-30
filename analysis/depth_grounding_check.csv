@@ -1,0 +1,13 @@
+case_id,category,region,depth_stats,classification
+v6_qwen3vlplus_seed100_percqwen3vlflash_310_10_bathtub,bathtub,"hint=right box=(170, 51, 256, 204)",min=0.0 median=2.896 max=8.363 frac_near_mid=0.522,DEPTH-CONSISTENT
+v6_qwen3vlplus_seed100_percqwen3vlflash_1663_27_sink,sink,"hint=right box=(170, 51, 256, 204)",min=0.647 median=0.773 max=2.421 frac_near_mid=1.0,DEPTH-CONSISTENT
+v6_qwen3vlplus_seed100_percqwen3vlflash_1663_3_stairs,stairs,"hint=front box=(85, 51, 170, 204)",min=0.0 median=3.318 max=8.538 frac_near_mid=0.415,DEPTH-CONSISTENT
+v6_qwen3vlplus_seed100_percqwen3vlflash_231_44_picture,picture,"hint=front box=(85, 51, 170, 204)",min=1.145 median=2.896 max=3.282 frac_near_mid=0.633,DEPTH-CONSISTENT
+v6_qwen3vlplus_seed100_percqwen3vlflash_1055_6_counter,counter,"hint=left box=(0, 51, 85, 204)",min=0.0 median=3.043 max=7.061 frac_near_mid=0.473,DEPTH-CONSISTENT
+v6_qwen3vlplus_seed100_percqwen3vlflash_1348_59_table,table,"hint=front box=(85, 51, 170, 204)",min=0.0 median=3.233 max=7.99 frac_near_mid=0.459,DEPTH-CONSISTENT
+v6_qwen3vlplus_seed100_percqwen3vlflash_1348_24_plant,plant,"hint=right box=(170, 51, 256, 204)",min=0.344 median=2.217 max=7.509 frac_near_mid=1.0,DEPTH-CONSISTENT
+v6_qwen3vlplus_seed100_percqwen3vlflash_732_9_table,table,"hint=front box=(85, 51, 170, 204)",min=0.0 median=3.706 max=10.496 frac_near_mid=0.356,DEPTH-CONSISTENT
+v6_qwen3vlplus_seed100_percqwen3vlflash_446_6_counter,counter,"hint=front box=(85, 51, 170, 204)",min=0.758 median=1.693 max=10.77 frac_near_mid=0.941,DEPTH-CONSISTENT
+v6_qwen3vlplus_seed100_percqwen3vlflash_565_0_picture,picture,"hint=front box=(85, 51, 170, 204)",min=0.859 median=2.188 max=5.053 frac_near_mid=0.717,DEPTH-CONSISTENT
+v6_qwen3vlplus_seed100_percqwen3vlflash_104_29_counter,counter,"hint=right box=(170, 51, 256, 204)",min=0.144 median=1.285 max=2.291 frac_near_mid=1.0,DEPTH-CONSISTENT
+v6_qwen3vlplus_seed100_percqwen3vlflash_347_34_window,window,"hint=front box=(85, 51, 170, 204)",min=0.959 median=1.012 max=1.066 frac_near_mid=1.0,DEPTH-CONSISTENT

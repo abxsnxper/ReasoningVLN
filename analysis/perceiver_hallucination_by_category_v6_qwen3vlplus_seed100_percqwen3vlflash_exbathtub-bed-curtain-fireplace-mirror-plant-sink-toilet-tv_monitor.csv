@@ -1,0 +1,14 @@
+claimed_category,claimed_n,hallucinated_n,correct_n,hallucination_rate
+picture,254,254,0,1.0
+sofa,223,223,0,1.0
+plant,27,27,0,1.0
+shelving,236,187,49,0.7924
+table,412,304,108,0.7379
+counter,647,455,192,0.7032
+cabinet,476,329,147,0.6912
+window,444,291,153,0.6554
+door,1529,990,539,0.6475
+stairs,312,150,162,0.4808
+seating,362,148,214,0.4088
+stool,158,58,100,0.3671
+chair,687,200,487,0.2911
