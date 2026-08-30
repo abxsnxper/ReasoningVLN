@@ -107,15 +107,22 @@ def _strip_fences(text: str) -> str:
 
 
 def _extract_json(text: str) -> Optional[Dict[str, Any]]:
+    """Always returns a dict or None -- every caller does obj.get(...) /
+    obj["action"] assuming a dict, so a model response that happens to be
+    valid JSON but NOT an object (e.g. a bare `[...]` array instead of the
+    requested `{"landmarks": [...]}`) must be treated the same as
+    unparseable, not returned as-is and crash the caller."""
     cleaned = _strip_fences(text)
     try:
-        return json.loads(cleaned)
+        obj = json.loads(cleaned)
+        return obj if isinstance(obj, dict) else None
     except json.JSONDecodeError:
         pass
     s, e = cleaned.find("{"), cleaned.rfind("}")
     if s != -1 and e > s:
         try:
-            return json.loads(cleaned[s:e + 1])
+            obj = json.loads(cleaned[s:e + 1])
+            return obj if isinstance(obj, dict) else None
         except json.JSONDecodeError:
             return None
     return None
@@ -268,7 +275,8 @@ class VLMClient:
 # contract (a landmark list, not an action).
 # ---------------------------------------------------------------------------
 def _call_perceiver(client: Any, model: str, b64: str, max_tokens: int,
-                    timeout: float, enable_thinking: bool) -> Tuple[str, float]:
+                    timeout: float, enable_thinking: bool,
+                    exclude_categories: Optional[List[str]] = None) -> Tuple[str, float]:
     t0 = time.time()
     kwargs = dict(
         model=model,
@@ -280,7 +288,7 @@ def _call_perceiver(client: Any, model: str, b64: str, max_tokens: int,
             {"role": "user", "content": [
                 {"type": "image_url",
                  "image_url": {"url": "data:image/jpeg;base64," + b64}},
-                {"type": "text", "text": pb.build_perceiver_prompt()},
+                {"type": "text", "text": pb.build_perceiver_prompt(exclude_categories)},
             ]},
         ],
         extra_body={"enable_thinking": enable_thinking},
@@ -322,13 +330,15 @@ class Perceiver:
 
     def __init__(self, model: str = DEFAULT_MODEL, max_tokens: int = 500,
                  enable_thinking: bool = True, timeout: float = 180.0,
-                 parse_retries: int = 2, client: Any = None):
+                 parse_retries: int = 2, client: Any = None,
+                 exclude_categories: Optional[List[str]] = None):
         self.model = model
         self.max_tokens = max_tokens
         self.enable_thinking = enable_thinking
         self.timeout = timeout
         self.parse_retries = parse_retries
         self.client = client if client is not None else _client()
+        self.exclude_categories = exclude_categories
         self._last_good_landmarks: List[Dict[str, Any]] = []
 
     def perceive(self, rgb: np.ndarray) -> PerceiverResult:
@@ -344,7 +354,8 @@ class Perceiver:
             try:
                 raw, dt = _call_perceiver(self.client, self.model, b64,
                                           self.max_tokens, self.timeout,
-                                          self.enable_thinking)
+                                          self.enable_thinking,
+                                          exclude_categories=self.exclude_categories)
                 latency += dt
             except Exception as exc:  # network / API error -- treat like a bad parse
                 raw = "api_error: " + str(exc)[:80]

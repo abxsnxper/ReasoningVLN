@@ -104,17 +104,25 @@ PERCEIVER_SYSTEM = (
     "no prose, no markdown fences."
 )
 
-def _load_allow_list_hint() -> str:
-    """Derives the perceiver's vocabulary hint DIRECTLY from
+def _load_allow_list_categories() -> List[str]:
+    """Derives the perceiver's vocabulary DIRECTLY from
     configs/verifier_v1.yaml's landmark_categories, so it can never drift out
     of sync with what the verifier actually scores against -- exactly the bug
     class that motivated this consolidation (an earlier hardcoded copy of
     this string was missing categories the verifier already supported).
     Falls back to a hardcoded copy (identical to that file's list at the time
-    of writing) if the YAML is missing."""
-    fallback = ("bathtub, bed, cabinet, chair, counter, curtain, door, fireplace, mirror, "
-               "picture, plant, seating, shelving, sink, sofa, stairs, stool, table, "
-               "toilet, tv_monitor, window")
+    of writing) if the YAML is missing.
+
+    NOTE: this is the VERIFIER's ground-truth allow_list, used here only to
+    seed the perceiver's prompt vocabulary. Never trim THIS list to change
+    what the perceiver is told it can claim -- that would also change what
+    the verifier scores against, corrupting ground-truth measurement. Use
+    build_perceiver_prompt(exclude_categories=...) instead, which filters
+    only the prompt-facing copy below."""
+    fallback = ["bathtub", "bed", "cabinet", "chair", "counter", "curtain", "door",
+               "fireplace", "mirror", "picture", "plant", "seating", "shelving",
+               "sink", "sofa", "stairs", "stool", "table", "toilet", "tv_monitor",
+               "window"]
     try:
         import yaml
         _root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -122,12 +130,13 @@ def _load_allow_list_hint() -> str:
         with open(path, "r", encoding="utf-8") as f:
             raw = yaml.safe_load(f) or {}
         cats = raw.get("landmark_categories")
-        return ", ".join(sorted(cats)) if cats else fallback
+        return sorted(cats) if cats else fallback
     except Exception:
         return fallback
 
 
-ALLOW_LIST_HINT = _load_allow_list_hint()
+_ALLOW_LIST_CATEGORIES = _load_allow_list_categories()
+ALLOW_LIST_HINT = ", ".join(_ALLOW_LIST_CATEGORIES)
 
 PERCEIVER_TEMPLATE = """Look at this single frame from an indoor navigation agent.
 
@@ -145,8 +154,17 @@ If nothing is clearly identifiable, return {{"landmarks": []}}.
 """
 
 
-def build_perceiver_prompt() -> str:
-    return PERCEIVER_TEMPLATE.format(allow_list=ALLOW_LIST_HINT)
+def build_perceiver_prompt(exclude_categories: Optional[List[str]] = None) -> str:
+    """`exclude_categories`, when given, drops those names from the PROMPT
+    vocabulary only (what the perceiver is told it may claim) -- it never
+    touches ALLOW_LIST_HINT or the verifier's ground-truth allow_list. Opt-in
+    and additive: omitted (the default, used by every existing V6/V6.1 run),
+    this renders byte-identical to the original unconditional template."""
+    if not exclude_categories:
+        return PERCEIVER_TEMPLATE.format(allow_list=ALLOW_LIST_HINT)
+    excl = {c.strip().lower() for c in exclude_categories}
+    kept = [c for c in _ALLOW_LIST_CATEGORIES if c.lower() not in excl]
+    return PERCEIVER_TEMPLATE.format(allow_list=", ".join(kept))
 
 
 # --------------------------------------------------------------------------- #

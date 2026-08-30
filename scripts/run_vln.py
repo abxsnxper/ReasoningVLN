@@ -109,6 +109,13 @@ def main():
                     help="V6/V6_1: override perceiver_model from the config")
     ap.add_argument("--reasoner-model", default=None,
                     help="V6/V6_1: override reasoner_model from the config")
+    ap.add_argument("--perceiver-exclude", default=None,
+                    help="V6/V6_1: comma-separated category names to drop from the "
+                         "PERCEIVER's prompt vocabulary only (e.g. "
+                         "'mirror,bathtub,fireplace,toilet,curtain,tv_monitor,plant,"
+                         "bed,sink'). Never touches the verifier's ground-truth "
+                         "allow_list (configs/verifier_v1.yaml) -- default is no "
+                         "exclusions, identical behavior to every prior V6/V6_1 run.")
     ap.add_argument("--experiment", default=None,
                     help="path to an experiment_frozen.yaml-style file: sets "
                          "condition/model/seed/split/episodes/max_steps and "
@@ -169,24 +176,35 @@ def main():
                 setattr(cfg, k, v)
         return cfg
 
+    perceiver_exclude = ([c.strip() for c in args.perceiver_exclude.split(",") if c.strip()]
+                         if args.perceiver_exclude else None)
+    # Encoded into run_id below (same reasoning as the "_perc<model>" suffix
+    # a few lines down) -- otherwise a trimmed-vocab run would collide on the
+    # exact same run_id/output dir as the untrimmed V6 baseline and silently
+    # clobber it, making before/after comparison impossible.
+    excl_tag = ("_ex" + "-".join(sorted(c.lower().replace(" ", "") for c in perceiver_exclude))
+               if perceiver_exclude else "")
+
     v6_cfg = None
     v6_1_cfg = None
     if args.condition == "V6":
         v6_cfg = rollout.load_v6_config(
             args.v6_config, perceiver_model=args.perceiver_model,
             reasoner_model=args.reasoner_model, seed=args.seed,
-            enable_thinking=not args.no_thinking)
+            enable_thinking=not args.no_thinking,
+            perceiver_exclude_categories=perceiver_exclude)
         v6_cfg = _apply_experiment_overrides(v6_cfg)
         run_id = (rollout.make_run_id(args.condition, v6_cfg.reasoner_model, args.seed)
-                  + "_perc" + rollout._sanitise_model_name(v6_cfg.perceiver_model))
+                  + "_perc" + rollout._sanitise_model_name(v6_cfg.perceiver_model) + excl_tag)
     elif args.condition == "V6_1":
         v6_1_cfg = rollout.load_v6_config(
             args.v6_1_config, perceiver_model=args.perceiver_model,
             reasoner_model=args.reasoner_model, seed=args.seed,
-            enable_thinking=not args.no_thinking)
+            enable_thinking=not args.no_thinking,
+            perceiver_exclude_categories=perceiver_exclude)
         v6_1_cfg = _apply_experiment_overrides(v6_1_cfg)
         run_id = (rollout.make_run_id(args.condition, v6_1_cfg.reasoner_model, args.seed)
-                  + "_perc" + rollout._sanitise_model_name(v6_1_cfg.perceiver_model))
+                  + "_perc" + rollout._sanitise_model_name(v6_1_cfg.perceiver_model) + excl_tag)
     else:
         run_id = rollout.make_run_id(args.condition, args.model, args.seed)
 
@@ -250,7 +268,8 @@ def main():
         perceiver = Perceiver(model=v6_cfg.perceiver_model, max_tokens=v6_cfg.max_tokens,
                               enable_thinking=v6_cfg.enable_thinking,
                               timeout=v6_cfg.timeout,
-                              parse_retries=v6_cfg.perceiver_parse_retries)
+                              parse_retries=v6_cfg.perceiver_parse_retries,
+                              exclude_categories=v6_cfg.perceiver_exclude_categories)
         reasoner_client = _dashscope_client()
         run_dir = os.path.join(_PROJECT_ROOT, "outputs", run_id)
         cfg_path = rollout.dump_v6_config(run_dir, run_id, v6_cfg, condition="V6", extra={
@@ -265,7 +284,8 @@ def main():
         perceiver = Perceiver(model=v6_1_cfg.perceiver_model, max_tokens=v6_1_cfg.max_tokens,
                               enable_thinking=v6_1_cfg.enable_thinking,
                               timeout=v6_1_cfg.timeout,
-                              parse_retries=v6_1_cfg.perceiver_parse_retries)
+                              parse_retries=v6_1_cfg.perceiver_parse_retries,
+                              exclude_categories=v6_1_cfg.perceiver_exclude_categories)
         reasoner_client = _dashscope_client()
         run_dir = os.path.join(_PROJECT_ROOT, "outputs", run_id)
         cfg_path = rollout.dump_v6_config(run_dir, run_id, v6_1_cfg, condition="V6.1", extra={

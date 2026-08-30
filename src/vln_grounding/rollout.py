@@ -15,7 +15,7 @@ import json
 import logging
 import math
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 import numpy as np
@@ -195,6 +195,12 @@ class V6Config:
     # only possibility, so adding one later doesn't require a rewrite.
     handoff_mode: str = "text_list"
     perceiver_parse_retries: int = 2
+    # Opt-in, additive: names dropped from the PERCEIVER's prompt vocabulary
+    # only -- never the verifier's ground-truth allow_list (configs/
+    # verifier_v1.yaml), which stays untouched so ground-truth measurement
+    # can't be corrupted. Empty by default -- byte-identical prompt output to
+    # every existing V6/V6.1 run, preserving comparability.
+    perceiver_exclude_categories: List[str] = field(default_factory=list)
     rotation_break_threshold: int = 6
     seed: int = 100
     max_tokens: int = 500
