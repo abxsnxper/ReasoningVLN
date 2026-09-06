@@ -11,3 +11,5 @@ analysis/kinetic_decomposition.png
 analysis/my_notes.md
 analysis/probe_comparison.png
 analysis/residual_convergence.png
+analysis/hallucination_action_impact.csv
+analysis/oracle_intervention.csv
