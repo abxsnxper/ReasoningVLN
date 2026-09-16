@@ -14,6 +14,13 @@ default action, in one place. Four gates, consolidated:
      (retry_once), a too-early stop (block_and_continue), or forward motion
      into a near obstacle (safe_rotate) -- never on verifier-uncertain, never
      to judge optimality. See `v3_execution_gate` below for the full rationale.
+  5. V6's oscillation loop-breaker (`oscillation_loop_breaker`): a SECOND,
+     additional check alongside (2) -- (2) only fires on a run of the SAME
+     turn direction, so an alternating turn_left/turn_right dither with zero
+     net position change slips past it and burns the whole step budget. This
+     is (3)'s any-direction counting logic, reused as its own gate with its
+     own threshold, so V6 (which still wants (2)'s tighter same-direction
+     guard as its primary check) also gets (3)'s broader dither coverage.
 
 (2) and (3) are now ONE function (`rotation_loop_breaker`) with a
 `same_direction_only` flag, since (3) is a strict superset of (2) -- a run of
@@ -107,7 +114,7 @@ def _consecutive_turns(history: List[str], same_direction_only: bool) -> int:
     return n
 
 
-def forced_stop_result(model: str, threshold: int, n_turns: int
+def forced_stop_result(model: str, threshold: int, n_turns: int, reason: str = "rotation"
                        ) -> Tuple[VLMResult, Dict[str, Any], Dict[str, Any]]:
     trace = {
         "active_instruction_span": "",
@@ -123,7 +130,7 @@ def forced_stop_result(model: str, threshold: int, n_turns: int
     perceiver_block = {"landmarks": [], "raw_text": "", "carried_forward": False,
                        "psr": None, "psr_detail": []}
     loop_break = {"loop_break_fired": True, "consecutive_turns": n_turns,
-                 "threshold": threshold}
+                 "threshold": threshold, "reason": reason}
     return result, perceiver_block, loop_break
 
 
@@ -141,7 +148,33 @@ def rotation_loop_breaker(history: List[str], threshold: int, model: str,
     default) also catches alternating dithering (episode 973)."""
     n_turns = _consecutive_turns(history, same_direction_only)
     if n_turns >= threshold:
-        return forced_stop_result(model, threshold, n_turns)
+        return forced_stop_result(model, threshold, n_turns, reason="rotation")
+    return None
+
+
+def oscillation_loop_breaker(history: List[str], threshold: int, model: str
+                             ) -> Optional[Tuple[VLMResult, Dict[str, Any], Dict[str, Any]]]:
+    """V6's blind-spot fix: rotation_loop_breaker(same_direction_only=True)
+    (V6's DEFAULT guard) only fires on a run of the SAME turn direction, so an
+    alternating turn_left/turn_right dither with zero net position change
+    (no intervening move_forward) -- the exact "agent spins in place" failure
+    seen in the think-twice and decision-doubt smokes -- burns the whole step
+    budget without ever tripping it.
+
+    This is a SEPARATE, additional check (own config knob, own threshold) run
+    ALONGSIDE the existing same-direction guard, not a replacement for it --
+    same_direction_only=False here counts ANY consecutive turn regardless of
+    direction (a strict superset of the same-direction count, see
+    _consecutive_turns), so a mixed left/right run with no forward progress
+    trips it even when the same-direction guard would not.
+
+    Same STOP-only, no-substitution contract as rotation_loop_breaker (see
+    that function's and this module's docstring for why a forced action
+    substitution is NOT used here -- V5's old bug). Returns None if the guard
+    doesn't fire."""
+    n_turns = _consecutive_turns(history, same_direction_only=False)
+    if n_turns >= threshold:
+        return forced_stop_result(model, threshold, n_turns, reason="oscillation")
     return None
 
 

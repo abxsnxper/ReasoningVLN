@@ -334,3 +334,84 @@ def build_reasoner_prompt_v6_1(instruction: str, current_subgoal: str, sg_num: i
         landmark_list=format_handoff(landmarks, handoff_mode),
         carried_forward_note=carried_forward_note,
     )
+
+
+# --------------------------------------------------------------------------- #
+# "Decision doubt": AFTER the frozen reasoner has already picked an action,
+# re-prompt it to reconsider BEFORE the action is executed
+# (rollout.decision_doubt_resolve). Both doubt_mode variants ("A"
+# self-reflection, "B" externally-triggered) share this ONE template -- only
+# `doubt_reason` differs -- so the wording difference between them is
+# confined to a single sentence, not two divergent templates.
+# --------------------------------------------------------------------------- #
+DECISION_DOUBT_SYSTEM_V6 = REASONER_SYSTEM_V6  # identical framing; only the template differs
+
+DECISION_DOUBT_TEMPLATE_V6 = """Instruction: "{instruction}"
+
+Current step: {step}/{max_steps}
+Recent actions: {history}
+{collision_note}Perceived landmarks this step (from a separate vision module, NOT your own sight):
+{landmark_list}
+{carried_forward_note}You already chose action "{original_action}" (confidence {original_confidence}), citing this evidence:
+{evidence_summary}
+
+{doubt_reason}
+
+Reconsider carefully using ONLY the perceived landmarks above (still not your
+own sight). You may CONFIRM the same action if it is still correct, or choose
+a DIFFERENT action if reconsideration genuinely changes your judgement -- do
+not change your answer just to appear responsive.
+
+Available actions: move_forward (0.25m), turn_left (15 deg), turn_right (15 deg), stop
+
+Return ONLY this JSON object:
+{{
+  "active_instruction_span": "the part of the instruction you are executing now",
+  "evidence": [
+    {{"frame_id": {step}, "landmark": "the canonical_name of a perceived landmark you are using, verbatim", "visual_relation": "left|right|front|near", "description": "brief: why this landmark matters for the current instruction"}}
+  ],
+  "navigation_state": {{"progress": "in_progress|near_goal|arrived", "obstacle_ahead": true|false, "uncertain": true|false}},
+  "action": "one of: move_forward, turn_left, turn_right, stop",
+  "confidence": <a single number from 0.0 to 1.0 = how sure you are in this (possibly revised) action>
+}}
+"""
+
+
+def _format_evidence_summary(evidence: List[Dict[str, Any]]) -> str:
+    if not evidence:
+        return "(no evidence cited)"
+    lines = []
+    for e in evidence:
+        if not isinstance(e, dict):
+            continue
+        lines.append("- {} ({}): {}".format(
+            e.get("landmark", "?"), e.get("visual_relation", "?"), e.get("description", "")))
+    return "\n".join(lines) if lines else "(no evidence cited)"
+
+
+def build_decision_doubt_prompt_v6(instruction: str, step: int, max_steps: int,
+                                   history: List[str], collided: bool,
+                                   landmarks: List[Dict[str, Any]], carried_forward: bool,
+                                   handoff_mode: str, original_action: str,
+                                   original_confidence: Optional[float],
+                                   evidence: List[Dict[str, Any]],
+                                   doubt_reason: str) -> str:
+    recent = history[-5:] if history else []
+    collision_note = ("NOTE: last move caused a collision; do not repeat it.\n"
+                      if collided else "")
+    carried_forward_note = (
+        "NOTE: the perception module failed to parse this step; the landmark "
+        "list above is CARRIED FORWARD from the last successful perception "
+        "and may be stale.\n" if carried_forward else "")
+    conf_s = ("{:.2f}".format(original_confidence)
+             if isinstance(original_confidence, (int, float)) else "?")
+    return DECISION_DOUBT_TEMPLATE_V6.format(
+        instruction=instruction, step=step, max_steps=max_steps,
+        history=str(recent) if recent else "none yet",
+        collision_note=collision_note,
+        landmark_list=format_handoff(landmarks, handoff_mode),
+        carried_forward_note=carried_forward_note,
+        original_action=original_action, original_confidence=conf_s,
+        evidence_summary=_format_evidence_summary(evidence),
+        doubt_reason=doubt_reason,
+    )

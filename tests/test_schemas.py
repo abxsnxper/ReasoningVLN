@@ -12,14 +12,18 @@ Run with:  python -m unittest tests/test_schemas.py
 
 import os
 import sys
+import time
 import unittest
+from types import SimpleNamespace
 
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(_PROJECT_ROOT, "src"))
 sys.path.insert(0, _PROJECT_ROOT)
 
 from vln_grounding.schemas import ACTION_VOCAB, SCHEMA_VERSION, VLMResult, PerceiverResult  # noqa: E402
-from vln_grounding.vlm_client import normalise_action, _extract_json, _parse_confidence  # noqa: E402
+from vln_grounding.vlm_client import (normalise_action, _extract_json, _parse_confidence,  # noqa: E402
+                                      _create_chat_completion, _call_with_hard_timeout,
+                                      DashScopeCallError)
 
 
 class ActionVocabTest(unittest.TestCase):
@@ -116,6 +120,84 @@ class ParseConfidenceTest(unittest.TestCase):
     def test_none_and_garbage_return_none(self):
         self.assertIsNone(_parse_confidence(None))
         self.assertIsNone(_parse_confidence("not a number"))
+
+
+# --------------------------------------------------------------------------- #
+# DashScope call timeout + retry-with-backoff (bug fix: a hung/failed call
+# must degrade after bounded retries, never hang or crash the whole rollout).
+# --------------------------------------------------------------------------- #
+class _FakeClient:
+    """Minimal stand-in for the OpenAI client's `.chat.completions.create`
+    shape -- `behavior` is a list of callables (or exceptions to raise),
+    consumed one per call."""
+    def __init__(self, behavior):
+        self.behavior = list(behavior)
+        self.calls = 0
+        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
+
+    def _create(self, **kwargs):
+        i = min(self.calls, len(self.behavior) - 1)
+        self.calls += 1
+        step = self.behavior[i]
+        if isinstance(step, BaseException):
+            raise step
+        return step(**kwargs) if callable(step) else step
+
+
+class CallWithHardTimeoutTest(unittest.TestCase):
+    def test_returns_the_function_result_when_fast_enough(self):
+        self.assertEqual(_call_with_hard_timeout(lambda: 42, timeout=1.0), 42)
+
+    def test_reraises_the_functions_own_exception(self):
+        def _boom():
+            raise ValueError("nope")
+        with self.assertRaises(ValueError):
+            _call_with_hard_timeout(_boom, timeout=1.0)
+
+    def test_raises_timeout_error_when_the_function_never_returns_in_time(self):
+        def _slow():
+            time.sleep(1.0)
+            return "too late"
+        with self.assertRaises(TimeoutError):
+            _call_with_hard_timeout(_slow, timeout=0.05)
+
+
+class CreateChatCompletionRetryTest(unittest.TestCase):
+    def test_succeeds_on_first_attempt_no_retry(self):
+        client = _FakeClient([SimpleNamespace(choices=[SimpleNamespace(
+            message=SimpleNamespace(content="ok"))])])
+        resp = _create_chat_completion(client, timeout=1.0, max_retries=2,
+                                       backoff_base_s=0.001, model="m", messages=[])
+        self.assertEqual(resp.choices[0].message.content, "ok")
+        self.assertEqual(client.calls, 1)
+
+    def test_retries_on_failure_then_succeeds(self):
+        ok = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="ok"))])
+        client = _FakeClient([ConnectionError("transient"), ConnectionError("transient"), ok])
+        resp = _create_chat_completion(client, timeout=1.0, max_retries=2,
+                                       backoff_base_s=0.001, model="m", messages=[])
+        self.assertEqual(resp.choices[0].message.content, "ok")
+        self.assertEqual(client.calls, 3)  # 2 failures + 1 success = max_retries+1 attempts
+
+    def test_raises_dashscope_call_error_after_exhausting_retries(self):
+        client = _FakeClient([TimeoutError("stuck")])  # every attempt fails the same way
+        with self.assertRaises(DashScopeCallError):
+            _create_chat_completion(client, timeout=1.0, max_retries=2,
+                                    backoff_base_s=0.001, model="m", messages=[])
+        self.assertEqual(client.calls, 3)  # max_retries+1 total attempts, then gives up
+
+    def test_a_call_that_never_returns_is_bounded_by_hard_timeout_and_retried(self):
+        def _hang(**kwargs):
+            time.sleep(1.0)
+            return "unreachable"
+        client = _FakeClient([_hang, _hang])
+        t0 = time.time()
+        with self.assertRaises(DashScopeCallError):
+            _create_chat_completion(client, timeout=0.05, max_retries=1,
+                                    backoff_base_s=0.001, model="m", messages=[])
+        elapsed = time.time() - t0
+        # bounded: ~2 attempts * 0.05s hard timeout each, not the function's 1.0s sleep
+        self.assertLess(elapsed, 0.5)
 
 
 if __name__ == "__main__":

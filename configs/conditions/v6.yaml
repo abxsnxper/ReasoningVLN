@@ -16,7 +16,13 @@ rotation_break_threshold: 6
 seed: 100
 max_tokens: 500
 enable_thinking: true
-timeout: 180.0
+
+# Per-attempt DashScope request timeout, plus network-layer retries on a
+# timed-out/failed call (exponential backoff) -- see vlm_client.py's
+# _create_chat_completion. A dead call degrades gracefully instead of
+# hanging the whole run; distinct from the schema-level retry loops.
+timeout: 60.0
+call_max_retries: 2
 
 # Same frozen values verifier.py / spatial_rules.py / metrics.py already use.
 # Dumped into outputs/<run_id>/config.json for self-description.

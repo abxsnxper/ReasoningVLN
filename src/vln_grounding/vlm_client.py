@@ -27,6 +27,7 @@ import json
 import logging
 import os
 import re
+import threading
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -39,8 +40,12 @@ from vln_grounding.schemas import VLMResult, PerceiverResult
 from vln_grounding import prompt_builder as pb
 
 # __file__ is src/vln_grounding/vlm_client.py -- three levels up is the
-# project root, where habitat-lab/.env lives (chdir target used elsewhere).
+# project root. The key lives in the repo-root .env; also load habitat-lab/.env
+# (a chdir target used elsewhere) for anyone who keeps it there instead -- both
+# are checked so either location works, and load_dotenv's default
+# override=False means whichever loads FIRST (repo-root) wins if both are set.
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+load_dotenv(os.path.join(_PROJECT_ROOT, ".env"))
 load_dotenv(os.path.join(_PROJECT_ROOT, "habitat-lab", ".env"))
 
 log = logging.getLogger(__name__)
@@ -83,6 +88,87 @@ def _client() -> OpenAI:
             "  export DASHSCOPE_API_KEY=sk-...\n"
             "(or add it to habitat-lab/.env)")
     return OpenAI(api_key=key, base_url=DASHSCOPE_BASE_URL, max_retries=0)
+
+
+# ---------------------------------------------------------------------------
+# Request timeout + retry-with-backoff, shared by every perceiver/reasoner
+# call site (VLMClient._call, _call_perceiver, rollout.py's call_reasoner_v6
+# / call_decision_doubt_v6). Before this, a `timeout=` kwarg was passed
+# straight into `.create()` and trusted to bound the call on its own; in
+# practice a call could still stall well past that (observed: a decision-
+# doubt smoke stalled at step 8 with the process idle, not crashed, for far
+# longer than its configured timeout) with nothing to bound or retry it. This
+# enforces the timeout itself (a daemon worker thread + join(timeout), so a
+# genuinely wedged call can never block the caller past `timeout`, regardless
+# of whether the SDK/transport's own timeout handling fires) and retries on
+# top of that, so one dead call degrades instead of freezing the run.
+# ---------------------------------------------------------------------------
+DEFAULT_DASHSCOPE_TIMEOUT_S = 60.0
+DEFAULT_DASHSCOPE_MAX_RETRIES = 2
+
+
+class DashScopeCallError(RuntimeError):
+    """Raised once a DashScope chat-completion call has exhausted every
+    timeout/error retry. Callers must catch this and degrade gracefully
+    (VLMClient.act's schema-retry loop and Perceiver.perceive's carry-forward
+    fallback already catch bare Exception, so this needs no special-casing
+    there; rollout.py's call_reasoner_v6/call_decision_doubt_v6 call sites
+    catch it explicitly and fall through to the same empty-response fallback
+    a bad parse already produces -- see run_v6_step/decision_doubt_resolve)."""
+
+
+def _call_with_hard_timeout(fn, timeout: float):
+    """Runs `fn()` in a daemon thread and waits at most `timeout` seconds.
+    Raises TimeoutError if it doesn't finish in time -- enforced by OUR OWN
+    wall clock, not by trusting whatever timeout handling `fn` itself may or
+    may not actually honour. `daemon=True` means a call that never returns
+    leaks its thread but never blocks process exit; Python has no safe way to
+    forcibly kill a blocking network call from the outside, so a wedged
+    thread is an accepted (rare) cost of guaranteeing the CALLER is never
+    stuck past `timeout`."""
+    box: Dict[str, Any] = {}
+
+    def _target():
+        try:
+            box["value"] = fn()
+        except BaseException as exc:  # re-raised in the calling thread below
+            box["error"] = exc
+
+    t = threading.Thread(target=_target, daemon=True)
+    t.start()
+    t.join(timeout)
+    if t.is_alive():
+        raise TimeoutError("DashScope call exceeded hard timeout of {}s".format(timeout))
+    if "error" in box:
+        raise box["error"]
+    return box["value"]
+
+
+def _create_chat_completion(client: Any, *, timeout: float = DEFAULT_DASHSCOPE_TIMEOUT_S,
+                            max_retries: int = DEFAULT_DASHSCOPE_MAX_RETRIES,
+                            backoff_base_s: float = 1.0, **kwargs: Any) -> Any:
+    """Every perceiver/reasoner chat-completion call in this pipeline routes
+    through this one function. Up to `max_retries` retries (so max_retries+1
+    total attempts) with exponential backoff (1s, 2s, 4s, ... * backoff_base_s)
+    on ANY exception from the attempt -- a timeout, a connection error, or
+    anything else the SDK raises; the existing schema-level retry loops
+    (VLMClient.act, Perceiver.perceive, run_v6_step) already treat "the call
+    raised" the same as "the call returned garbage", so this doesn't need to
+    discriminate error types to stay consistent with that convention. Raises
+    DashScopeCallError once every attempt is exhausted -- never silently
+    hangs and never lets an exception from the LAST attempt escape untyped."""
+    last_exc: Optional[BaseException] = None
+    for attempt in range(max_retries + 1):
+        try:
+            return _call_with_hard_timeout(
+                lambda: client.chat.completions.create(timeout=timeout, **kwargs), timeout)
+        except Exception as exc:
+            last_exc = exc
+            if attempt < max_retries:
+                time.sleep(backoff_base_s * (2 ** attempt))
+    raise DashScopeCallError(
+        "DashScope call failed after {} attempt(s) (timeout={}s each): {}".format(
+            max_retries + 1, timeout, last_exc)) from last_exc
 
 
 def frame_to_b64(rgb: np.ndarray, size: int = 512, quality: int = 85) -> str:
@@ -166,13 +252,18 @@ def normalise_action(raw: Any) -> Tuple[str, bool]:
 class VLMClient:
     def __init__(self, model: str = DEFAULT_MODEL, condition: str = "V1",
                  max_tokens: int = 500,
-                 enable_thinking: bool = True, timeout: float = 180.0):
+                 enable_thinking: bool = True, timeout: float = DEFAULT_DASHSCOPE_TIMEOUT_S,
+                 call_max_retries: int = DEFAULT_DASHSCOPE_MAX_RETRIES):
         _check_model(model)
         self.model = model
         self.condition = condition  # "V0" or "V1"
         self.max_tokens = max_tokens
         self.enable_thinking = enable_thinking  # DashScope reasoning models (e.g. qwen3.8-max)
         self.timeout = timeout
+        # Network-layer retry count for a timed-out/failed call (see
+        # _create_chat_completion) -- distinct from the SCHEMA-level retry
+        # loop in act() below, which retries on a bad/unparseable RESPONSE.
+        self.call_max_retries = call_max_retries
         self.client = _client()
 
     def _prompt(self, instruction: str, step: int, max_steps: int,
@@ -191,7 +282,6 @@ class VLMClient:
             model=self.model,
             temperature=temperature,
             max_tokens=max_toks,
-            timeout=self.timeout,   # fail slow calls instead of hanging forever
             messages=[
                 {"role": "system", "content": pb.SYSTEM},
                 {"role": "user", "content": [
@@ -206,7 +296,8 @@ class VLMClient:
         )
         if seed is not None:
             kwargs["seed"] = seed  # best-effort determinism; see act()'s docstring
-        resp = self.client.chat.completions.create(**kwargs)
+        resp = _create_chat_completion(self.client, timeout=self.timeout,
+                                       max_retries=self.call_max_retries, **kwargs)
         return resp.choices[0].message.content, time.time() - t0
 
     def act(self, rgb: np.ndarray, instruction: str, step: int,
@@ -276,13 +367,13 @@ class VLMClient:
 # ---------------------------------------------------------------------------
 def _call_perceiver(client: Any, model: str, b64: str, max_tokens: int,
                     timeout: float, enable_thinking: bool,
-                    exclude_categories: Optional[List[str]] = None) -> Tuple[str, float]:
+                    exclude_categories: Optional[List[str]] = None,
+                    call_max_retries: int = DEFAULT_DASHSCOPE_MAX_RETRIES) -> Tuple[str, float]:
     t0 = time.time()
     kwargs = dict(
         model=model,
         temperature=0,
         max_tokens=max_tokens,
-        timeout=timeout,
         messages=[
             {"role": "system", "content": pb.PERCEIVER_SYSTEM},
             {"role": "user", "content": [
@@ -293,7 +384,7 @@ def _call_perceiver(client: Any, model: str, b64: str, max_tokens: int,
         ],
         extra_body={"enable_thinking": enable_thinking},
     )
-    resp = client.chat.completions.create(**kwargs)
+    resp = _create_chat_completion(client, timeout=timeout, max_retries=call_max_retries, **kwargs)
     return resp.choices[0].message.content, time.time() - t0
 
 
@@ -329,14 +420,18 @@ class Perceiver:
     """
 
     def __init__(self, model: str = DEFAULT_MODEL, max_tokens: int = 500,
-                 enable_thinking: bool = True, timeout: float = 180.0,
+                 enable_thinking: bool = True, timeout: float = DEFAULT_DASHSCOPE_TIMEOUT_S,
                  parse_retries: int = 2, client: Any = None,
-                 exclude_categories: Optional[List[str]] = None):
+                 exclude_categories: Optional[List[str]] = None,
+                 call_max_retries: int = DEFAULT_DASHSCOPE_MAX_RETRIES):
         self.model = model
         self.max_tokens = max_tokens
         self.enable_thinking = enable_thinking
         self.timeout = timeout
-        self.parse_retries = parse_retries
+        self.parse_retries = parse_retries  # SCHEMA-level: retries on a bad/unparseable RESPONSE
+        # Network-layer retry count for a timed-out/failed call itself (see
+        # vlm_client._create_chat_completion) -- distinct from parse_retries above.
+        self.call_max_retries = call_max_retries
         self.client = client if client is not None else _client()
         self.exclude_categories = exclude_categories
         self._last_good_landmarks: List[Dict[str, Any]] = []
@@ -355,7 +450,8 @@ class Perceiver:
                 raw, dt = _call_perceiver(self.client, self.model, b64,
                                           self.max_tokens, self.timeout,
                                           self.enable_thinking,
-                                          exclude_categories=self.exclude_categories)
+                                          exclude_categories=self.exclude_categories,
+                                          call_max_retries=self.call_max_retries)
                 latency += dt
             except Exception as exc:  # network / API error -- treat like a bad parse
                 raw = "api_error: " + str(exc)[:80]

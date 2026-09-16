@@ -121,6 +121,25 @@ def main():
                          "condition/model/seed/split/episodes/max_steps and "
                          "per-condition overrides at once. Explicit CLI flags "
                          "(this list, --perceiver-model, --k, ...) still win.")
+    ap.add_argument("--decision-doubt", action="store_true",
+                    help="V6 only: additive 'decision doubt' verification. After "
+                         "the frozen reasoner picks an action, re-prompt it to "
+                         "reconsider BEFORE the action is executed (text-only "
+                         "re-prompt, never an extra env.step). See --doubt-mode. "
+                         "Off by default -- V0-V6 behavior is unchanged unless "
+                         "this flag is passed.")
+    ap.add_argument("--doubt-mode", default=None, choices=["A", "B"],
+                    help="V6 --decision-doubt: 'A' self-reflection (re-prompts "
+                         "EVERY step using only the model's own prior decision; "
+                         "expected to mostly re-confirm since this model's "
+                         "confidence is anti-calibrated), 'B' externally-"
+                         "triggered (re-prompts only on a stuck-turn or "
+                         "instruction-inconsistency signal, never the model's "
+                         "own confidence). Default from V6Config: 'A'.")
+    ap.add_argument("--stuck-turn-threshold", type=int, default=None,
+                    help="V6 --decision-doubt --doubt-mode=B: consecutive turns "
+                         "(any direction) before the stuck-turn signal fires. "
+                         "Default from V6Config: 4.")
     args = ap.parse_args()
 
     # --manifest/--experiment are typically passed as paths relative to the
@@ -185,6 +204,11 @@ def main():
     excl_tag = ("_ex" + "-".join(sorted(c.lower().replace(" ", "") for c in perceiver_exclude))
                if perceiver_exclude else "")
 
+    # --decision-doubt (V6 only, additive) -- encoded into run_id ("_ddA"/"_ddB"
+    # tag, same reasoning as excl_tag) so a --decision-doubt run never collides
+    # with the plain V6 baseline's output dir.
+    dd_tag = "_dd{}".format(args.doubt_mode or "A") if args.decision_doubt else ""
+
     v6_cfg = None
     v6_1_cfg = None
     if args.condition == "V6":
@@ -192,10 +216,14 @@ def main():
             args.v6_config, perceiver_model=args.perceiver_model,
             reasoner_model=args.reasoner_model, seed=args.seed,
             enable_thinking=not args.no_thinking,
-            perceiver_exclude_categories=perceiver_exclude)
+            perceiver_exclude_categories=perceiver_exclude,
+            decision_doubt=args.decision_doubt,
+            doubt_mode=args.doubt_mode,
+            stuck_turn_threshold=args.stuck_turn_threshold)
         v6_cfg = _apply_experiment_overrides(v6_cfg)
         run_id = (rollout.make_run_id(args.condition, v6_cfg.reasoner_model, args.seed)
-                  + "_perc" + rollout._sanitise_model_name(v6_cfg.perceiver_model) + excl_tag)
+                  + "_perc" + rollout._sanitise_model_name(v6_cfg.perceiver_model)
+                  + excl_tag + dd_tag)
     elif args.condition == "V6_1":
         v6_1_cfg = rollout.load_v6_config(
             args.v6_1_config, perceiver_model=args.perceiver_model,
@@ -269,7 +297,8 @@ def main():
                               enable_thinking=v6_cfg.enable_thinking,
                               timeout=v6_cfg.timeout,
                               parse_retries=v6_cfg.perceiver_parse_retries,
-                              exclude_categories=v6_cfg.perceiver_exclude_categories)
+                              exclude_categories=v6_cfg.perceiver_exclude_categories,
+                              call_max_retries=v6_cfg.call_max_retries)
         reasoner_client = _dashscope_client()
         run_dir = os.path.join(_PROJECT_ROOT, "outputs", run_id)
         cfg_path = rollout.dump_v6_config(run_dir, run_id, v6_cfg, condition="V6", extra={
@@ -280,12 +309,19 @@ def main():
         print("V6: perceiver={} reasoner={} handoff_mode={} rotation_break_threshold={}".format(
             v6_cfg.perceiver_model, v6_cfg.reasoner_model, v6_cfg.handoff_mode,
             v6_cfg.rotation_break_threshold))
+        if v6_cfg.decision_doubt:
+            print("V6 decision-doubt: ENABLED  mode={}  stuck_turn_threshold={}  "
+                 "(text-only re-prompt at the decision seam -- NO env.step)".format(
+                v6_cfg.doubt_mode, v6_cfg.stuck_turn_threshold))
+        else:
+            print("V6 decision-doubt: disabled (pass --decision-doubt to enable)")
     elif args.condition == "V6_1":
         perceiver = Perceiver(model=v6_1_cfg.perceiver_model, max_tokens=v6_1_cfg.max_tokens,
                               enable_thinking=v6_1_cfg.enable_thinking,
                               timeout=v6_1_cfg.timeout,
                               parse_retries=v6_1_cfg.perceiver_parse_retries,
-                              exclude_categories=v6_1_cfg.perceiver_exclude_categories)
+                              exclude_categories=v6_1_cfg.perceiver_exclude_categories,
+                              call_max_retries=v6_1_cfg.call_max_retries)
         reasoner_client = _dashscope_client()
         run_dir = os.path.join(_PROJECT_ROOT, "outputs", run_id)
         cfg_path = rollout.dump_v6_config(run_dir, run_id, v6_1_cfg, condition="V6.1", extra={
@@ -351,6 +387,8 @@ def main():
             id2name = sem_cache[sid]
         return id2name
 
+    episode_metrics = []  # accumulated for the run-level summary below
+
     def _run_one(i, obs):
         id2name = _get_id2name(obs)
         t0 = time.time()
@@ -365,6 +403,7 @@ def main():
                                 v3_cfg=v3_cfg, v3_verbose=args.smoke,
                                 v2_verbose=args.smoke)
         step_writer.flush()  # crash-safe: valid JSON after each episode
+        episode_metrics.append(m)
         dt = round(time.time() - t0, 1)
         print("[{}/{}] success={} spl={} steps={} conf={} lat={}s ({}s wall)".format(
             i + 1, total, m["success"],
@@ -399,6 +438,69 @@ def main():
 
     print("\nWrote traces  -> " + out)
     print("Wrote episodes-> " + episodes_out)
+
+    if args.condition == "V6" and episode_metrics:
+        _print_v6_run_summary(episode_metrics, v6_cfg)
+
+
+def _print_v6_run_summary(episode_metrics, v6_cfg) -> None:
+    """Run-level summary for a V6 run: standard VLN metrics (SR/SPL/NE) first,
+    then FAITHFULNESS, then COST -- only the latter two sections print when
+    --decision-doubt was on for this run."""
+    import numpy as np
+
+    def _mean(key):
+        vals = [float(m[key]) for m in episode_metrics if m.get(key) is not None]
+        return round(float(np.mean(vals)), 4) if vals else None
+
+    sr = _mean("success")
+    spl = _mean("spl")
+    ne = _mean("navigation_error")
+    print("\n=== V6 run summary ({} episode(s)) ===".format(len(episode_metrics)))
+    print("NAVIGATION: SR={}  SPL={}  NE={}".format(sr, spl, ne))
+
+    if not v6_cfg.decision_doubt:
+        print("decision-doubt: disabled")
+        return
+
+    n_triggered = sum(m.get("decision_doubt_steps_triggered", 0) for m in episode_metrics)
+    n_confirmed = sum(m.get("decision_doubt_confirmed", 0) for m in episode_metrics)
+    n_revised = sum(m.get("decision_doubt_revised", 0) for m in episode_metrics)
+    n_extra_calls = sum(m.get("decision_doubt_extra_reasoner_calls", 0) for m in episode_metrics)
+    n_env_step_calls = sum(m.get("decision_doubt_env_step_calls", 0) for m in episode_metrics)
+    signal_counts: Dict[str, int] = {}
+    for m in episode_metrics:
+        for sig, n in (m.get("decision_doubt_signal_counts") or {}).items():
+            signal_counts[sig] = signal_counts.get(sig, 0) + n
+    confirm_rate = round(n_confirmed / n_triggered, 4) if n_triggered else None
+    revise_rate = round(n_revised / n_triggered, 4) if n_triggered else None
+    faith_before = _mean("decision_doubt_faithfulness_before_rate")
+    faith_after = _mean("decision_doubt_faithfulness_after_rate")
+
+    print("\nFAITHFULNESS (grounded-landmark rate before vs. after doubt, "
+         "triggered+auto-verifiable steps only):")
+    print("  mean grounded rate BEFORE doubt = {}".format(faith_before))
+    print("  mean grounded rate AFTER  doubt = {}".format(faith_after))
+    if faith_before is not None and faith_after is not None:
+        print("  delta (after - before) = {}  ({})".format(
+            round(faith_after - faith_before, 4),
+            "more grounded" if faith_after > faith_before else
+            "no change" if faith_after == faith_before else "LESS grounded -- investigate"))
+
+    print("\ndoubt_mode={}: triggered={} confirmed={} revised={} "
+         "confirm_rate={} revise_rate={}".format(
+        v6_cfg.doubt_mode, n_triggered, n_confirmed, n_revised, confirm_rate, revise_rate))
+    if v6_cfg.doubt_mode == "A":
+        print("  (mode A doubts EVERY step -- confirm_rate is the key number: "
+             "if it's near 1.0, self-reflection is empirically NOT correcting "
+             "this model's decisions, consistent with anti-calibrated confidence.)")
+    else:
+        print("  signal breakdown: {}".format(signal_counts))
+
+    print("\nCOST:")
+    print("  extra reasoner calls (verification) = {}".format(n_extra_calls))
+    print("  env.step calls spent on verification = {}  (BY DESIGN: always 0 -- "
+         "a text-only re-prompt, never env.step)".format(n_env_step_calls))
 
 
 if __name__ == "__main__":

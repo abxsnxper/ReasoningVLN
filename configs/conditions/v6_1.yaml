@@ -14,7 +14,12 @@ rotation_break_threshold: 6
 seed: 100
 max_tokens: 500
 enable_thinking: true
-timeout: 180.0
+
+# Per-attempt DashScope request timeout, plus network-layer retries on a
+# timed-out/failed call (exponential backoff) -- see vlm_client.py's
+# _create_chat_completion.
+timeout: 60.0
+call_max_retries: 2
 
 success_radius: 3.0
 tau_grnd: 0.5

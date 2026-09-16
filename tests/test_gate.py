@@ -163,6 +163,47 @@ class ConsecutiveTurnsTest(unittest.TestCase):
         self.assertEqual(gate._consecutive_turns(history, False), 0)
 
 
+class OscillationLoopBreakerTest(unittest.TestCase):
+    """V6's blind-spot fix: rotation_loop_breaker(same_direction_only=True)
+    (V6's own primary guard) misses an alternating turn_left/turn_right
+    dither with zero net position change; oscillation_loop_breaker is the
+    SEPARATE, additional check that catches it."""
+
+    def test_fires_on_alternating_turns_with_no_forward_progress(self):
+        history = ["turn_right", "turn_left"] * 3  # episode 973's exact shape
+        fired = gate.oscillation_loop_breaker(history, threshold=6, model="m")
+        self.assertIsNotNone(fired)
+        result, perceiver_block, loop_break = fired
+        self.assertEqual(result.action, "stop")
+        self.assertTrue(result.action_valid)
+        self.assertTrue(loop_break["loop_break_fired"])
+        self.assertEqual(loop_break["consecutive_turns"], 6)
+        self.assertEqual(loop_break["threshold"], 6)
+        self.assertEqual(loop_break["reason"], "oscillation")
+        self.assertEqual(perceiver_block["landmarks"], [])  # no perception call happened
+
+    def test_same_direction_spin_also_fires_any_direction_is_a_superset(self):
+        history = ["turn_left"] * 6
+        fired = gate.oscillation_loop_breaker(history, threshold=6, model="m")
+        self.assertIsNotNone(fired)
+
+    def test_does_not_fire_below_threshold(self):
+        history = ["turn_right", "turn_left"] * 2  # only 4 turns
+        self.assertIsNone(gate.oscillation_loop_breaker(history, threshold=6, model="m"))
+
+    def test_broken_by_an_intervening_move_forward(self):
+        history = ["turn_right", "turn_left", "turn_right", "move_forward",
+                  "turn_left", "turn_right"]
+        self.assertIsNone(gate.oscillation_loop_breaker(history, threshold=6, model="m"))
+
+    def test_never_substitutes_a_different_action(self):
+        history = ["turn_right", "turn_left"] * 4
+        fired = gate.oscillation_loop_breaker(history, threshold=6, model="m")
+        result, _pb, lb = fired
+        self.assertEqual(result.action, "stop")
+        self.assertTrue(lb["loop_break_fired"])
+
+
 class RotationLoopBreakerTest(unittest.TestCase):
     def test_fires_and_returns_a_stop_only_forced_result(self):
         history = ["turn_left"] * 6

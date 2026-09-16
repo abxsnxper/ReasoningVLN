@@ -31,7 +31,7 @@ import numpy as np  # noqa: E402
 from vln_grounding import rollout  # noqa: E402
 from vln_grounding.rollout import (V6Config, V7Config, candidate_lsr, run_v7_step,
                                    run_v6_step, run_v6_1_step, SubgoalTracker,
-                                   _segment_subgoals)  # noqa: E402
+                                   _segment_subgoals, decision_doubt_resolve)  # noqa: E402
 from vln_grounding.schemas import VLMResult, PerceiverResult  # noqa: E402
 from vln_grounding.vlm_client import Perceiver  # noqa: E402
 from vln_grounding.trace_logger import build_step_record  # noqa: E402
@@ -242,6 +242,228 @@ class V6StepDispatchTest(unittest.TestCase):
         for m in reasoner_client.last_kwargs["messages"]:
             self.assertIsInstance(m["content"], str)
             self.assertNotIn("image_url", m["content"])
+
+    def test_oscillation_loop_breaker_fires_on_alternating_turns(self):
+        """V6's own same-direction guard (rotation_break_threshold) would NOT
+        catch this alternating turn_left/turn_right history -- only the
+        SEPARATE oscillation_threshold check does. Uses exploding stubs to
+        prove the perceiver/reasoner are never even called (same
+        no-substitution guarantee as the existing rotation loop-breaker)."""
+        cfg = V6Config(rotation_break_threshold=6, oscillation_threshold=6)
+        history = ["turn_right", "turn_left"] * 3  # 6 turns, alternating, zero net progress
+        result, perceiver_block, loop_break = run_v6_step(
+            perceiver=_ExplodingPerceiver(), reasoner_client=_ExplodingClient(), cfg=cfg,
+            instruction="go to the kitchen", step=6, max_steps=60, history=history,
+            collided=False, rgb=_DUMMY_RGB, semantic_obs=None, depth_obs=None,
+            id2name=None, allow_list=None)
+        self.assertEqual(result.action, "stop")
+        self.assertTrue(loop_break["loop_break_fired"])
+        self.assertEqual(loop_break["reason"], "oscillation")
+
+    def test_oscillation_loop_breaker_does_not_fire_below_threshold(self):
+        cfg = V6Config(rotation_break_threshold=6, oscillation_threshold=6)
+        history = ["turn_right", "turn_left"] * 2  # only 4 turns
+        perceiver = _StubPerceiver([{"canonical_name": "door", "raw_name": "door",
+                                    "spatial_hint": "front", "confidence": 0.8}])
+        reasoner_client = _StubOpenAIClient(_VALID_REASONER_JSON)
+        result, perceiver_block, loop_break = run_v6_step(
+            perceiver=perceiver, reasoner_client=reasoner_client, cfg=cfg,
+            instruction="go to the kitchen", step=4, max_steps=60, history=history,
+            collided=False, rgb=_DUMMY_RGB, semantic_obs=None, depth_obs=None,
+            id2name=None, allow_list=None)
+        self.assertIsNone(loop_break)
+        self.assertEqual(perceiver.calls, 1)
+
+
+# --------------------------------------------------------------------------- #
+# "decision doubt": AFTER the reasoner picks an action, BEFORE it's executed.
+# No env/habitat_sim involved at all (text-only re-prompt) -- unlike
+# think-twice's perception-level doubt, this needs no fake sim/agent.
+# --------------------------------------------------------------------------- #
+def _reasoner_json(action, confidence=0.5, evidence=None):
+    import json as _json
+    return _json.dumps({
+        "active_instruction_span": "", "evidence": evidence or [],
+        "navigation_state": {}, "action": action, "confidence": confidence,
+    })
+
+
+def _make_vlm_result(action, confidence=0.5, evidence=None):
+    trace = {"active_instruction_span": "", "evidence": evidence or [],
+             "navigation_state": {}, "action": action, "confidence": confidence}
+    return VLMResult(action=action, action_valid=True, trace=trace, raw_text="{}",
+                     parse_ok=True, parse_error=None, latency_s=0.01,
+                     model="stub-reasoner", confidence=confidence)
+
+
+class DecisionDoubtResolveTest(unittest.TestCase):
+    def test_mode_a_always_triggers_and_confirms_when_action_unchanged(self):
+        cfg = V6Config(decision_doubt=True, doubt_mode="A")
+        result = _make_vlm_result("turn_left", evidence=[{"landmark": "door"}])
+        client = _StubOpenAIClient(_reasoner_json("turn_left"))  # same action -> confirm
+        final, block = decision_doubt_resolve(
+            client, cfg, "go to the door", step=3, max_steps=60, history=["turn_left"],
+            collided=False, landmarks=[{"canonical_name": "door"}], carried_forward=False,
+            result=result)
+        self.assertTrue(block["triggered"])
+        self.assertEqual(block["mode"], "A")
+        self.assertEqual(block["signal"], "self_reflection")
+        self.assertEqual(block["original_action"], "turn_left")
+        self.assertEqual(block["revised_action"], "turn_left")
+        self.assertFalse(block["changed"])
+        self.assertEqual(block["extra_reasoner_calls"], 1)
+        self.assertEqual(block["env_step_calls"], 0)
+        self.assertEqual(client.calls, 1)
+        self.assertEqual(final.action, "turn_left")
+
+    def test_mode_a_revises_when_the_reprompt_changes_the_action(self):
+        cfg = V6Config(decision_doubt=True, doubt_mode="A")
+        result = _make_vlm_result("turn_left")
+        client = _StubOpenAIClient(_reasoner_json("move_forward"))
+        final, block = decision_doubt_resolve(
+            client, cfg, "go forward", step=0, max_steps=60, history=[], collided=False,
+            landmarks=[], carried_forward=False, result=result)
+        self.assertTrue(block["changed"])
+        self.assertEqual(block["revised_action"], "move_forward")
+        self.assertEqual(final.action, "move_forward")  # "use the revised action"
+
+    def test_mode_b_stuck_turn_fires_on_consecutive_alternating_turns(self):
+        cfg = V6Config(decision_doubt=True, doubt_mode="B", stuck_turn_threshold=4)
+        result = _make_vlm_result("turn_left")  # about to turn AGAIN
+        history = ["turn_right", "turn_left", "turn_right", "turn_left"]  # 4 turns, alternating
+        client = _StubOpenAIClient(_reasoner_json("move_forward"))
+        final, block = decision_doubt_resolve(
+            client, cfg, "go to the kitchen", step=4, max_steps=60, history=history,
+            collided=False, landmarks=[], carried_forward=False, result=result)
+        self.assertTrue(block["triggered"])
+        self.assertEqual(block["signal"], "stuck_turn")
+        self.assertEqual(client.calls, 1)
+        self.assertEqual(final.action, "move_forward")
+
+    def test_mode_b_stuck_turn_does_not_fire_below_threshold(self):
+        cfg = V6Config(decision_doubt=True, doubt_mode="B", stuck_turn_threshold=4)
+        result = _make_vlm_result("turn_left")
+        history = ["turn_right", "turn_left"]  # only 2 turns
+        client = _StubOpenAIClient(_reasoner_json("move_forward"))
+        final, block = decision_doubt_resolve(
+            client, cfg, "go to the kitchen", step=2, max_steps=60, history=history,
+            collided=False, landmarks=[], carried_forward=False, result=result)
+        self.assertFalse(block["triggered"])
+        self.assertIsNone(block["signal"])
+        self.assertEqual(client.calls, 0)  # no re-prompt at all -- zero extra cost
+        self.assertIs(final, result)  # untouched, not even a copy
+
+    def test_mode_b_stuck_turn_does_not_fire_when_action_is_move_forward(self):
+        """Progress is being made THIS step -- even after prior turns, a
+        move_forward action should not be second-guessed by the stuck-turn
+        signal (only an about-to-turn-again action should)."""
+        cfg = V6Config(decision_doubt=True, doubt_mode="B", stuck_turn_threshold=2)
+        result = _make_vlm_result("move_forward")
+        history = ["turn_left", "turn_right", "turn_left"]
+        client = _StubOpenAIClient(_reasoner_json("move_forward"))
+        final, block = decision_doubt_resolve(
+            client, cfg, "go forward", step=3, max_steps=60, history=history,
+            collided=False, landmarks=[], carried_forward=False, result=result)
+        self.assertFalse(block["triggered"])
+        self.assertEqual(client.calls, 0)
+
+    def test_mode_b_instruction_inconsistent_fires_when_landmark_not_mentioned(self):
+        cfg = V6Config(decision_doubt=True, doubt_mode="B", stuck_turn_threshold=99)
+        result = _make_vlm_result("turn_left", evidence=[{"landmark": "fireplace"}])
+        client = _StubOpenAIClient(_reasoner_json("move_forward"))
+        final, block = decision_doubt_resolve(
+            client, cfg, "walk to the kitchen and stop at the table", step=0, max_steps=60,
+            history=[], collided=False, landmarks=[{"canonical_name": "fireplace"}],
+            carried_forward=False, result=result)
+        self.assertTrue(block["triggered"])
+        self.assertEqual(block["signal"], "instruction_inconsistent")
+        self.assertEqual(client.calls, 1)
+
+    def test_mode_b_instruction_inconsistent_does_not_fire_when_mentioned(self):
+        cfg = V6Config(decision_doubt=True, doubt_mode="B", stuck_turn_threshold=99)
+        result = _make_vlm_result("turn_left", evidence=[{"landmark": "table"}])
+        client = _StubOpenAIClient(_reasoner_json("move_forward"))
+        final, block = decision_doubt_resolve(
+            client, cfg, "walk to the kitchen and stop at the table", step=0, max_steps=60,
+            history=[], collided=False, landmarks=[{"canonical_name": "table"}],
+            carried_forward=False, result=result)
+        self.assertFalse(block["triggered"])
+        self.assertEqual(client.calls, 0)
+
+    def test_mode_b_no_evidence_is_not_treated_as_inconsistent(self):
+        """No cited landmark at all is not the same claim as 'cited something
+        irrelevant' -- must not spuriously trigger instruction_inconsistent."""
+        cfg = V6Config(decision_doubt=True, doubt_mode="B", stuck_turn_threshold=99)
+        result = _make_vlm_result("turn_left", evidence=[])
+        client = _StubOpenAIClient(_reasoner_json("move_forward"))
+        final, block = decision_doubt_resolve(
+            client, cfg, "walk to the kitchen", step=0, max_steps=60, history=[],
+            collided=False, landmarks=[], carried_forward=False, result=result)
+        self.assertFalse(block["triggered"])
+        self.assertEqual(client.calls, 0)
+
+    def test_invalid_doubt_mode_raises(self):
+        cfg = V6Config(decision_doubt=True, doubt_mode="C")
+        result = _make_vlm_result("turn_left")
+        with self.assertRaises(ValueError):
+            decision_doubt_resolve(
+                _StubOpenAIClient(_reasoner_json("turn_left")), cfg, "x", 0, 60, [],
+                False, [], False, result)
+
+    def test_reprompt_carries_no_image_content(self):
+        cfg = V6Config(decision_doubt=True, doubt_mode="A")
+        result = _make_vlm_result("turn_left")
+        client = _StubOpenAIClient(_reasoner_json("turn_left"))
+        decision_doubt_resolve(client, cfg, "x", 0, 60, [], False, [], False, result)
+        for m in client.last_kwargs["messages"]:
+            self.assertIsInstance(m["content"], str)
+            self.assertNotIn("image_url", m["content"])
+
+    def test_original_trace_is_json_safe_and_matches_the_pre_doubt_result(self):
+        cfg = V6Config(decision_doubt=True, doubt_mode="A")
+        result = _make_vlm_result("turn_left", evidence=[{"landmark": "door"}])
+        client = _StubOpenAIClient(_reasoner_json("move_forward"))
+        _final, block = decision_doubt_resolve(
+            client, cfg, "x", 0, 60, [], False, [], False, result)
+        import json as _json
+        _json.dumps(block)  # must not raise -- fully JSON-serialisable
+        self.assertEqual(block["original_trace"]["action"], "turn_left")
+        self.assertEqual(block["original_trace"]["evidence"], [{"landmark": "door"}])
+
+
+class V6StepDispatchDecisionDoubtTest(unittest.TestCase):
+    def test_off_by_default_no_extra_calls_no_decision_doubt_key(self):
+        cfg = V6Config(rotation_break_threshold=6)  # decision_doubt defaults False
+        self.assertFalse(cfg.decision_doubt)
+        perceiver = _StubPerceiver([{"canonical_name": "door", "raw_name": "door",
+                                    "spatial_hint": "front", "confidence": 0.8}])
+        reasoner_client = _StubOpenAIClient(_VALID_REASONER_JSON)
+        result, perceiver_block, _lb = run_v6_step(
+            perceiver=perceiver, reasoner_client=reasoner_client, cfg=cfg,
+            instruction="go to the door", step=0, max_steps=60, history=[],
+            collided=False, rgb=_DUMMY_RGB, semantic_obs=None, depth_obs=None,
+            id2name=None, allow_list=None)
+        self.assertNotIn("decision_doubt", perceiver_block)
+        self.assertEqual(reasoner_client.calls, 1)
+
+    def test_enabled_mode_a_uses_the_revised_action_from_the_reprompt(self):
+        cfg = V6Config(rotation_break_threshold=6, decision_doubt=True, doubt_mode="A")
+        perceiver = _StubPerceiver([{"canonical_name": "door", "raw_name": "door",
+                                    "spatial_hint": "front", "confidence": 0.8}])
+        # 1st call: primary decision (turn_left). 2nd call: doubt re-prompt (move_forward).
+        reasoner_client = _StubOpenAIClient([_VALID_REASONER_JSON, _reasoner_json("move_forward")])
+        result, perceiver_block, _lb = run_v6_step(
+            perceiver=perceiver, reasoner_client=reasoner_client, cfg=cfg,
+            instruction="go to the door", step=0, max_steps=60, history=[],
+            collided=False, rgb=_DUMMY_RGB, semantic_obs=None, depth_obs=None,
+            id2name=None, allow_list=None)
+        self.assertEqual(reasoner_client.calls, 2)
+        self.assertEqual(result.action, "move_forward")
+        dd = perceiver_block["decision_doubt"]
+        self.assertTrue(dd["triggered"])
+        self.assertEqual(dd["original_action"], "turn_left")
+        self.assertEqual(dd["revised_action"], "move_forward")
+        self.assertTrue(dd["changed"])
 
 
 # --------------------------------------------------------------------------- #

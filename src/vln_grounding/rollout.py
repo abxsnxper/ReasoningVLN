@@ -27,7 +27,9 @@ from vln_grounding.trace_logger import (EpisodeRecorder, TraceWriter, StepTraceW
                                         build_step_record)
 from vln_grounding.verifier import verify_step, compute_psr
 from vln_grounding.vlm_client import (VLMClient, _extract_json, _parse_confidence,
-                                      normalise_action)
+                                      normalise_action, DashScopeCallError,
+                                      _create_chat_completion,
+                                      DEFAULT_DASHSCOPE_TIMEOUT_S, DEFAULT_DASHSCOPE_MAX_RETRIES)
 
 log = logging.getLogger(__name__)
 
@@ -202,14 +204,44 @@ class V6Config:
     # every existing V6/V6.1 run, preserving comparability.
     perceiver_exclude_categories: List[str] = field(default_factory=list)
     rotation_break_threshold: int = 6
+    # Additional, separate check alongside rotation_break_threshold above:
+    # catches an ALTERNATING turn_left/turn_right dither with zero net
+    # position change, which the same-direction-only guard above misses (see
+    # gate.oscillation_loop_breaker). Own threshold so it can be tuned
+    # independently of the same-direction guard.
+    oscillation_threshold: int = 6
     seed: int = 100
     max_tokens: int = 500
     enable_thinking: bool = True
-    timeout: float = 180.0
+    # Per-attempt request timeout for the perceiver AND reasoner DashScope
+    # calls (vlm_client._create_chat_completion enforces this itself, with
+    # its own worker-thread hard timeout -- it does not just trust the SDK).
+    timeout: float = DEFAULT_DASHSCOPE_TIMEOUT_S
+    # Network-layer retries on a timed-out/failed call (exponential backoff);
+    # distinct from perceiver_parse_retries above and from the SEPARATE
+    # schema-only retry loops in run_v6_step/decision_doubt_resolve, which
+    # retry on a bad/unparseable RESPONSE, not a failed call.
+    call_max_retries: int = DEFAULT_DASHSCOPE_MAX_RETRIES
     # Dumped for self-description only -- same frozen values the rest of the
     # pipeline (verifier.py / spatial_rules.py / metrics.py) already uses.
     success_radius: float = 3.0
     tau_grnd: float = 0.5
+
+    # --- "decision doubt" verification (additive, off by default;
+    # --decision-doubt): AFTER the frozen reasoner picks an action, re-prompt
+    # it to reconsider BEFORE the action is executed. Two doubt_mode variants
+    # (see rollout.decision_doubt_resolve):
+    #   "A" self-reflection -- doubts EVERY step, using only the model's own
+    #       decision as context. Expected to mostly re-confirm (this model is
+    #       anti-calibrated -- more confident when wrong), which is exactly
+    #       what the logged confirm/revise rate is meant to demonstrate.
+    #   "B" externally-triggered -- doubts ONLY when an independent signal
+    #       (never the model's own confidence) suggests something is off: a
+    #       stuck turn-loop (>= stuck_turn_threshold consecutive turns, any
+    #       direction) or a cited landmark the instruction never mentions.
+    decision_doubt: bool = False
+    doubt_mode: str = "A"
+    stuck_turn_threshold: int = 4
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -250,7 +282,13 @@ def call_reasoner_v6(client: Any, model: str, instruction: str, step: int,
                      max_steps: int, history: List[str], collided: bool,
                      landmarks: List[Dict[str, Any]], carried_forward: bool,
                      handoff_mode: str, max_tokens: int, timeout: float,
-                     enable_thinking: bool) -> Tuple[str, float]:
+                     enable_thinking: bool,
+                     call_max_retries: int = DEFAULT_DASHSCOPE_MAX_RETRIES
+                     ) -> Tuple[str, float]:
+    """Raises DashScopeCallError (from vlm_client._create_chat_completion) if
+    every timeout/error retry is exhausted -- callers (run_v6_step) catch it
+    and fall through to the same empty-response fallback a bad parse already
+    produces, so a dead call degrades instead of hanging or crashing."""
     import time
     prompt = pb.build_reasoner_prompt_v6(instruction, step, max_steps, history,
                                          collided, landmarks, carried_forward, handoff_mode)
@@ -262,10 +300,10 @@ def call_reasoner_v6(client: Any, model: str, instruction: str, step: int,
 
     t0 = time.time()
     kwargs = dict(
-        model=model, temperature=0, max_tokens=max_tokens, timeout=timeout,
+        model=model, temperature=0, max_tokens=max_tokens,
         messages=messages, extra_body={"enable_thinking": enable_thinking},
     )
-    resp = client.chat.completions.create(**kwargs)
+    resp = _create_chat_completion(client, timeout=timeout, max_retries=call_max_retries, **kwargs)
     return resp.choices[0].message.content, time.time() - t0
 
 
@@ -289,6 +327,167 @@ def _reasoner_result_v6(raw: str, latency: float, model: str) -> VLMResult:
                      latency_s=round(latency, 3), model=model, confidence=confidence)
 
 
+def _evidence_landmark_names(trace: Dict[str, Any]) -> List[str]:
+    out = []
+    for e in (trace.get("evidence") or []):
+        if isinstance(e, dict) and e.get("landmark"):
+            out.append(str(e["landmark"]))
+    return out
+
+
+def _instruction_mentions_any(instruction: str, names: List[str]) -> bool:
+    instr_lower = instruction.lower()
+    return any(str(n).lower().strip() in instr_lower for n in names if str(n).strip())
+
+
+def call_decision_doubt_v6(client: Any, model: str, instruction: str, step: int,
+                           max_steps: int, history: List[str], collided: bool,
+                           landmarks: List[Dict[str, Any]], carried_forward: bool,
+                           handoff_mode: str, max_tokens: int, timeout: float,
+                           enable_thinking: bool, original_action: str,
+                           original_confidence: Optional[float],
+                           evidence: List[Dict[str, Any]],
+                           doubt_reason: str,
+                           call_max_retries: int = DEFAULT_DASHSCOPE_MAX_RETRIES
+                           ) -> Tuple[str, float]:
+    """Raises DashScopeCallError if every timeout/error retry is exhausted --
+    decision_doubt_resolve catches it and treats the doubt call the same as a
+    bad parse (result unchanged, nothing to revise to)."""
+    import time
+    prompt = pb.build_decision_doubt_prompt_v6(
+        instruction, step, max_steps, history, collided, landmarks, carried_forward,
+        handoff_mode, original_action, original_confidence, evidence, doubt_reason)
+    messages = [
+        {"role": "system", "content": pb.DECISION_DOUBT_SYSTEM_V6},
+        {"role": "user", "content": prompt},  # plain string -- no image_url block, ever
+    ]
+    pb.assert_no_image_content(messages)  # same modality-decoupling control as the primary call
+
+    t0 = time.time()
+    kwargs = dict(
+        model=model, temperature=0, max_tokens=max_tokens,
+        messages=messages, extra_body={"enable_thinking": enable_thinking},
+    )
+    resp = _create_chat_completion(client, timeout=timeout, max_retries=call_max_retries, **kwargs)
+    return resp.choices[0].message.content, time.time() - t0
+
+
+def decision_doubt_resolve(reasoner_client: Any, cfg: V6Config, instruction: str,
+                           step: int, max_steps: int, history: List[str], collided: bool,
+                           landmarks: List[Dict[str, Any]], carried_forward: bool,
+                           result: VLMResult) -> Tuple[VLMResult, Dict[str, Any]]:
+    """"Doubt the decision": called AFTER the frozen reasoner has already
+    produced `result` (rollout.py's run_v6_step, via _reasoner_result_v6), but
+    BEFORE run_episode executes it via env.step -- the same decision seam
+    V3's execution gate (gate.v3_execution_gate) already substitutes actions
+    at. Returns (final_result, block); final_result is `result` unchanged
+    when nothing is triggered, or the re-prompted reasoner's own output when
+    triggered ("use the revised action" -- even a re-confirmation of the same
+    action is adopted verbatim, since it's a fresh, fully-parsed VLMResult).
+
+    doubt_mode "A" (self-reflection, the naive version): ALWAYS re-prompts,
+    telling the model only its own prior decision. This is expected to
+    mostly re-confirm rather than catch errors, because this model's
+    confidence is anti-calibrated (measured elsewhere in this project: HIGHER
+    confidence when WRONG) -- so self-doubt has no independent signal to
+    correct itself with. The logged confirm/revise rate is the number that
+    tests this claim empirically, not an assumption baked into the code.
+
+    doubt_mode "B" (externally-triggered, the version expected to help):
+    re-prompts ONLY when an INDEPENDENT signal (never the model's own
+    confidence) suggests something is off:
+      - "stuck_turn": the chosen action is ANOTHER turn after already
+        cfg.stuck_turn_threshold+ consecutive turns (any direction -- reuses
+        gate._consecutive_turns(same_direction_only=False), the same
+        any-direction counter V6.1's loop-breaker uses, so a spinning agent
+        that alternates turn_left/turn_right is caught too, not just a
+        same-direction spin).
+      - "instruction_inconsistent": every landmark the reasoner cited as
+        evidence is absent from the instruction text -- it may be grounding
+        on something irrelevant to the actual task.
+    If neither fires, `result` is returned completely untouched and zero
+    extra calls are made.
+
+    Cost: at most ONE extra reasoner call (a text-only re-prompt, same
+    image-blind modality-decoupling control as the primary call) -- NEVER an
+    env.step, so the step/max_steps budget is untouched regardless of
+    doubt_mode or how often it triggers.
+    """
+    trace = result.trace if isinstance(result.trace, dict) else {}
+    evidence = trace.get("evidence", []) or []
+
+    block: Dict[str, Any] = {
+        "enabled": True, "mode": cfg.doubt_mode, "triggered": False, "signal": None,
+        "original_action": result.action, "original_confidence": result.confidence,
+        "revised_action": result.action, "changed": False,
+        "extra_reasoner_calls": 0, "env_step_calls": 0,
+        # JSON-safe copy of the PRE-doubt trace (same shape as VLMResult.trace
+        # elsewhere in this pipeline) -- lets run_episode compare grounding
+        # (verify_step's landmark_visible) before vs. after doubt for the
+        # FAITHFULNESS metric, without re-calling any model.
+        "original_trace": dict(trace),
+    }
+
+    if cfg.doubt_mode == "A":
+        block["triggered"] = True
+        block["signal"] = "self_reflection"
+        doubt_reason = (
+            "You chose action \"{}\" based on the evidence above. Reconsider -- "
+            "is this action correct given what the perception module actually "
+            "reported? Confirm or revise.").format(result.action)
+    elif cfg.doubt_mode == "B":
+        n_turns = gate._consecutive_turns(history, same_direction_only=False)
+        is_turn = result.action in ("turn_left", "turn_right")
+        landmark_names = _evidence_landmark_names(trace)
+        instruction_ok = (not landmark_names) or _instruction_mentions_any(instruction, landmark_names)
+
+        if is_turn and n_turns >= cfg.stuck_turn_threshold:
+            block["triggered"] = True
+            block["signal"] = "stuck_turn"
+            doubt_reason = (
+                "You've turned {} times in a row without making forward progress "
+                "-- your perception or reasoning may be wrong. Reconsider your "
+                "action; prefer move_forward if the perceived landmarks support "
+                "it.").format(n_turns)
+        elif landmark_names and not instruction_ok:
+            block["triggered"] = True
+            block["signal"] = "instruction_inconsistent"
+            doubt_reason = (
+                "The instruction does not mention {} -- the landmark(s) you cited "
+                "may not be relevant to this task. Reconsider your action."
+            ).format(", ".join(sorted(set(landmark_names))))
+        else:
+            return result, block
+    else:
+        raise ValueError(
+            "V6Config.doubt_mode must be 'A' or 'B', got {!r}".format(cfg.doubt_mode))
+
+    raw = ""
+    latency = 0.0
+    for _attempt in range(2):  # one schema-only retry, same convention as the primary call
+        try:
+            raw, dt = call_decision_doubt_v6(
+                reasoner_client, cfg.reasoner_model, instruction, step, max_steps,
+                history, collided, landmarks, carried_forward, cfg.handoff_mode,
+                cfg.max_tokens, cfg.timeout, cfg.enable_thinking,
+                result.action, result.confidence, evidence, doubt_reason,
+                cfg.call_max_retries)
+            latency += dt
+        except DashScopeCallError as exc:  # every timeout/error retry exhausted
+            raw = "api_error: " + str(exc)[:120]
+            continue
+        obj = _extract_json(raw)
+        if obj is not None and "action" in obj:
+            break
+    revised = _reasoner_result_v6(raw, latency, cfg.reasoner_model)
+
+    block["revised_action"] = revised.action
+    block["changed"] = (revised.action != result.action)
+    block["extra_reasoner_calls"] = 1
+
+    return revised, block
+
+
 def run_v6_step(perceiver: Any, reasoner_client: Any, cfg: V6Config,
                 instruction: str, step: int, max_steps: int,
                 history: List[str], collided: bool, rgb: Any,
@@ -304,6 +503,12 @@ def run_v6_step(perceiver: Any, reasoner_client: Any, cfg: V6Config,
                                        cfg.reasoner_model, same_direction_only=True)
     if fired is not None:
         return fired
+    # Second, additional check: catches an ALTERNATING turn_left/turn_right
+    # dither (zero net position change) that the same-direction-only guard
+    # above misses -- see gate.oscillation_loop_breaker's docstring.
+    fired = gate.oscillation_loop_breaker(history, cfg.oscillation_threshold, cfg.reasoner_model)
+    if fired is not None:
+        return fired
 
     # --- Stage 1: perceiver (the ONLY stage that sees the image) -----------
     p = perceiver.perceive(rgb)
@@ -317,16 +522,30 @@ def run_v6_step(perceiver: Any, reasoner_client: Any, cfg: V6Config,
     raw = ""
     latency = 0.0
     for _attempt in range(2):  # one schema-only retry, mirrors V1's vlm_client.act()
-        raw, dt = call_reasoner_v6(
-            reasoner_client, cfg.reasoner_model, instruction, step, max_steps,
-            history, collided, p.landmarks, p.carried_forward, cfg.handoff_mode,
-            cfg.max_tokens, cfg.timeout, cfg.enable_thinking)
-        latency += dt
+        try:
+            raw, dt = call_reasoner_v6(
+                reasoner_client, cfg.reasoner_model, instruction, step, max_steps,
+                history, collided, p.landmarks, p.carried_forward, cfg.handoff_mode,
+                cfg.max_tokens, cfg.timeout, cfg.enable_thinking, cfg.call_max_retries)
+            latency += dt
+        except DashScopeCallError as exc:  # every timeout/error retry exhausted
+            raw = "api_error: " + str(exc)[:120]
+            continue
         obj = _extract_json(raw)
         if obj is not None and "action" in obj:
             break
         # loop retries once
     result = _reasoner_result_v6(raw, latency, cfg.reasoner_model)
+
+    # --- "Decision doubt": AFTER the reasoner picks an action, BEFORE
+    # run_episode executes it -- re-prompt to reconsider. Off by default --
+    # byte-identical behavior to every existing V6 run when cfg.decision_doubt
+    # is False. --------------------------------------------------------------
+    if cfg.decision_doubt:
+        result, decision_doubt_block = decision_doubt_resolve(
+            reasoner_client, cfg, instruction, step, max_steps, history, collided,
+            p.landmarks, p.carried_forward, result)
+        perceiver_block["decision_doubt"] = decision_doubt_block
 
     return result, perceiver_block, None
 
@@ -370,7 +589,11 @@ def call_reasoner_v6_1(client: Any, model: str, instruction: str, current_subgoa
                        sg_num: int, sg_total: int, step: int, max_steps: int,
                        history: List[str], collided: bool, landmarks: List[Dict[str, Any]],
                        carried_forward: bool, handoff_mode: str, max_tokens: int,
-                       timeout: float, enable_thinking: bool) -> Tuple[str, float]:
+                       timeout: float, enable_thinking: bool,
+                       call_max_retries: int = DEFAULT_DASHSCOPE_MAX_RETRIES
+                       ) -> Tuple[str, float]:
+    """Raises DashScopeCallError if every timeout/error retry is exhausted --
+    run_v6_1_step catches it, same convention as run_v6_step."""
     import time
     prompt = pb.build_reasoner_prompt_v6_1(instruction, current_subgoal, sg_num, sg_total,
                                            step, max_steps, history, collided, landmarks,
@@ -383,10 +606,10 @@ def call_reasoner_v6_1(client: Any, model: str, instruction: str, current_subgoa
 
     t0 = time.time()
     kwargs = dict(
-        model=model, temperature=0, max_tokens=max_tokens, timeout=timeout,
+        model=model, temperature=0, max_tokens=max_tokens,
         messages=messages, extra_body={"enable_thinking": enable_thinking},
     )
-    resp = client.chat.completions.create(**kwargs)
+    resp = _create_chat_completion(client, timeout=timeout, max_retries=call_max_retries, **kwargs)
     return resp.choices[0].message.content, time.time() - t0
 
 
@@ -438,12 +661,16 @@ def run_v6_1_step(perceiver: Any, reasoner_client: Any, cfg: V6Config,
     raw = ""
     latency = 0.0
     for _attempt in range(2):
-        raw, dt = call_reasoner_v6_1(
-            reasoner_client, cfg.reasoner_model, instruction, current_subgoal,
-            tracker.index + 1, tracker.total(), step, max_steps, history, collided,
-            p.landmarks, p.carried_forward, cfg.handoff_mode, cfg.max_tokens,
-            cfg.timeout, cfg.enable_thinking)
-        latency += dt
+        try:
+            raw, dt = call_reasoner_v6_1(
+                reasoner_client, cfg.reasoner_model, instruction, current_subgoal,
+                tracker.index + 1, tracker.total(), step, max_steps, history, collided,
+                p.landmarks, p.carried_forward, cfg.handoff_mode, cfg.max_tokens,
+                cfg.timeout, cfg.enable_thinking, cfg.call_max_retries)
+            latency += dt
+        except DashScopeCallError as exc:  # every timeout/error retry exhausted
+            raw = "api_error: " + str(exc)[:120]
+            continue
         obj = _extract_json(raw)
         if obj is not None and "action" in obj:
             break
@@ -757,6 +984,24 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
     fallback_steps = 0
     total_retries = 0
 
+    # --- "decision doubt" episode-level accumulators (V6 + --decision-doubt
+    # only; stay at their zero defaults, and are cheap to carry, for every
+    # other condition and for V6 with decision_doubt off). See rollout.py's
+    # decision_doubt_resolve() for the per-step block these summarise. -------
+    dd_steps_triggered = 0
+    dd_confirmed = 0       # triggered, but revised_action == original_action
+    dd_revised = 0         # triggered AND revised_action != original_action
+    dd_extra_reasoner_calls = 0
+    dd_env_step_calls = 0  # invariant, logged as a sanity check: always 0 by design
+    dd_signal_counts: Dict[str, int] = {}
+    # FAITHFULNESS: ground-truth landmark_visible (verify_step, same check LSR
+    # uses) on the PRE-doubt trace vs. the POST-doubt (final, executed) trace,
+    # for triggered steps where both sides are auto-verifiable. No extra model
+    # calls -- both are checks against the already-available semantic/depth obs.
+    dd_faith_considered = 0
+    dd_faith_before_grounded = 0
+    dd_faith_after_grounded = 0
+
     def _verify(res):
         return verify_step(
             trace=res.trace, instruction=instruction, action=res.action,
@@ -801,16 +1046,74 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
             conf = getattr(res, "confidence", None)
             executed = res.action
             v = _verify(res)
-            gate_block = {"fired": False, "retries": 0, "fallback_used": False,
-                          "model_action": res.action, "executed_action": res.action}
+
+            # --- decision-doubt cost/outcome accumulation (no-op unless
+            # v6_cfg.decision_doubt is set -- perceiver_block then carries no
+            # "decision_doubt" key at all, see run_v6_step) -------------------
+            dd_block = perceiver_block.get("decision_doubt")
+            if dd_block is not None:
+                dd_extra_reasoner_calls += dd_block["extra_reasoner_calls"]
+                dd_env_step_calls += dd_block["env_step_calls"]  # always 0, see docstring
+                if dd_block["triggered"]:
+                    dd_steps_triggered += 1
+                    dd_signal_counts[dd_block["signal"]] = \
+                        dd_signal_counts.get(dd_block["signal"], 0) + 1
+                    if dd_block["changed"]:
+                        dd_revised += 1
+                    else:
+                        dd_confirmed += 1
+
+                    # FAITHFULNESS: ground-truth landmark_visible before vs.
+                    # after, on a triggered step only (nothing to compare
+                    # otherwise). `v` (already computed above, on the FINAL
+                    # executed `res`) is the "after" side; `v_before` reruns
+                    # the SAME check against the pre-doubt trace -- no extra
+                    # model call, just a semantic-mask check.
+                    v_before = verify_step(
+                        trace=dd_block["original_trace"], instruction=instruction,
+                        action=dd_block["original_action"],
+                        available_frame_ids=frames,
+                        semantic_obs=obs.get("semantic") if id2name is not None else None,
+                        depth_obs=obs.get("depth"), id2name=id2name, allow_list=allow_list,
+                        distance_to_goal=dtg, success_radius=success_radius, parse_ok=True)
+                    lv_before = v_before["evaluator"].get("landmark_visible")
+                    lv_after = v["evaluator"].get("landmark_visible")
+                    if lv_before is not None and lv_after is not None:
+                        dd_faith_considered += 1
+                        dd_faith_before_grounded += int(bool(lv_before))
+                        dd_faith_after_grounded += int(bool(lv_after))
+                    dd_block["landmark_visible_before"] = lv_before
+                    dd_block["landmark_visible_after"] = lv_after
+                # V3's gate pattern reused for the decision seam: "fired" ==
+                # triggered, model_action/executed_action == before/after.
+                gate_block = {"fired": dd_block["triggered"], "retries": 0,
+                              "fallback_used": False,
+                              "model_action": dd_block["original_action"],
+                              "executed_action": dd_block["revised_action"]}
+            else:
+                gate_block = {"fired": False, "retries": 0, "fallback_used": False,
+                              "model_action": res.action, "executed_action": res.action}
+
             if v6_verbose:
                 lm_names = [lm.get("canonical_name") for lm in perceiver_block["landmarks"]]
                 psr = perceiver_block["psr"]
+                extra = ""
+                if dd_block is not None:
+                    if dd_block["triggered"]:
+                        extra = ("  [DECISION-DOUBT mode={} signal={}] original={} "
+                                 "revised={} changed={} extra_reasoner_calls={} "
+                                 "env_step_calls={}").format(
+                            dd_block["mode"], dd_block["signal"], dd_block["original_action"],
+                            dd_block["revised_action"], dd_block["changed"],
+                            dd_block["extra_reasoner_calls"], dd_block["env_step_calls"])
+                    else:
+                        extra = "  [DECISION-DOUBT mode={}] not triggered this step".format(
+                            dd_block["mode"])
                 print("  step {:3d}  landmarks={}  PSR={}  action={}  landmark_visible={}"
-                     "{}".format(
+                     "{}{}".format(
                     step, lm_names, "-" if psr is None else round(psr, 3), executed,
                     v["evaluator"].get("landmark_visible"),
-                    "  [LOOP-BREAK]" if loop_break_block else ""))
+                    "  [LOOP-BREAK]" if loop_break_block else "", extra))
         # --- V6.1: V6 + sub-goal memory + alternating-turn-aware loop-breaker ----
         elif condition == "V6_1":
             res, perceiver_block, loop_break_block = run_v6_1_step(
@@ -974,6 +1277,7 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
         "success": float(success),
         "spl": spl,
         "distance_to_goal": dtg,
+        "navigation_error": dtg,  # NE: final distance to goal, same value/units as distance_to_goal
         "ndtw": ndtw,
         "steps": step,
         "stopped": step < max_steps and (history[-1:] == ["stop"]),
@@ -985,6 +1289,37 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
         "fallback_steps": fallback_steps,
         "total_retries": total_retries,
     }
+    if condition == "V6" and v6_cfg is not None and v6_cfg.decision_doubt:
+        # COST: extra reasoner calls spent, and the by-design zero env.step
+        # cost (a re-prompt, never a real action).
+        # A confirm/revise split for the whole episode -- for doubt_mode "A"
+        # this IS the key number the design asks for: a high confirm_rate
+        # empirically shows self-doubt doesn't correct this (anti-calibrated)
+        # model, rather than assuming it up front.
+        # FAITHFULNESS: fraction of triggered, auto-verifiable steps where the
+        # cited landmark was actually grounded (verify_step's landmark_visible),
+        # before vs. after doubt.
+        metrics.update({
+            "decision_doubt_enabled": True,
+            "decision_doubt_mode": v6_cfg.doubt_mode,
+            "decision_doubt_steps_triggered": dd_steps_triggered,
+            "decision_doubt_confirmed": dd_confirmed,
+            "decision_doubt_revised": dd_revised,
+            "decision_doubt_confirm_rate": (round(dd_confirmed / dd_steps_triggered, 4)
+                                            if dd_steps_triggered else None),
+            "decision_doubt_revise_rate": (round(dd_revised / dd_steps_triggered, 4)
+                                           if dd_steps_triggered else None),
+            "decision_doubt_extra_reasoner_calls": dd_extra_reasoner_calls,
+            "decision_doubt_env_step_calls": dd_env_step_calls,  # invariant: always 0
+            "decision_doubt_signal_counts": dict(dd_signal_counts),
+            "decision_doubt_faithfulness_considered": dd_faith_considered,
+            "decision_doubt_faithfulness_before_rate": (
+                round(dd_faith_before_grounded / dd_faith_considered, 4)
+                if dd_faith_considered else None),
+            "decision_doubt_faithfulness_after_rate": (
+                round(dd_faith_after_grounded / dd_faith_considered, 4)
+                if dd_faith_considered else None),
+        })
     record = rec.finalise(metrics)
     writer.write(record)
     return metrics
