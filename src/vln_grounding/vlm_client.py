@@ -14,9 +14,12 @@ since it's the same kind of concern, just a different prompt contract.
 V1 follows HTML §5.1 in full: evidence carries frame_id, navigation_state
 carries `uncertain`, and the model self-reports `confidence` in [0,1].
 
-The wenxiao gateway this used to talk to is decommissioned; DashScope is now
-the only backend. Auth is DASHSCOPE_API_KEY -- this module hard-fails at
-client construction if it is unset.
+DashScope is the default backend (auth via DASHSCOPE_API_KEY). A second,
+new gateway at qwenvl.wenxiao.link -- unrelated to the old decommissioned
+wenxiao gateway despite the similar hostname -- is available as an explicit
+opt-in via `gateway="wenxiao"` on VLMClient/Perceiver; auth is QWENVL_API_KEY.
+Either gateway hard-fails at client construction if its key is unset; nothing
+silently falls back to the other.
 
 Python 3.9 compatible.
 """
@@ -60,16 +63,28 @@ DEFAULT_MODEL = os.getenv("VLM_MODEL", "qwen3-vl-plus")
 DASHSCOPE_BASE_URL = os.getenv("DASHSCOPE_BASE_URL",
                                "https://dashscope-intl.aliyuncs.com/compatible-mode/v1")
 
+# wenxiao gateway (qwenvl.wenxiao.link) -- an OpenAI-compatible endpoint fronted
+# by a WAF that requires a recognisable User-Agent or it rejects the request;
+# the header below is REQUIRED, not cosmetic. Opt-in only via gateway="wenxiao".
+WENXIAO_BASE_URL = os.getenv("WENXIAO_BASE_URL", "https://qwenvl.wenxiao.link/v1")
+WENXIAO_USER_AGENT = os.getenv("WENXIAO_USER_AGENT", "qwenvl-client/1.0")
+
 ACTIONS = ["move_forward", "turn_left", "turn_right", "stop"]
 
-# Models known NOT to resolve on DashScope. If a caller requests one of these,
-# fail loudly and by name -- never silently reroute to a Qwen model, or two
-# conditions run "the same model" become incomparable without anyone noticing.
+_GATEWAYS = {"dashscope", "wenxiao"}
+
+# Models known NOT to resolve on DashScope. If a caller requests one of these
+# ON THE DASHSCOPE GATEWAY, fail loudly and by name -- never silently reroute
+# to a Qwen model, or two conditions run "the same model" become incomparable
+# without anyone noticing. Doesn't apply to the wenxiao gateway, which has its
+# own model set.
 _NON_DASHSCOPE_MODELS = {"kimi-k2.6", "kimi-k2", "kimi"}
 
 
-def _check_model(model: str) -> None:
+def _check_model(model: str, gateway: str = "dashscope") -> None:
     m = (model or "").strip().lower()
+    if gateway != "dashscope":
+        return
     if m in _NON_DASHSCOPE_MODELS or m.startswith("kimi"):
         raise RuntimeError(
             "Model '{}' is not available on DashScope (this gateway migration "
@@ -80,7 +95,7 @@ def _check_model(model: str) -> None:
                     "not resolve on the DashScope endpoint.", model)
 
 
-def _client() -> OpenAI:
+def _dashscope_client() -> OpenAI:
     key = os.environ.get("DASHSCOPE_API_KEY", "").strip()
     if not key:
         raise RuntimeError(
@@ -88,6 +103,24 @@ def _client() -> OpenAI:
             "  export DASHSCOPE_API_KEY=sk-...\n"
             "(or add it to habitat-lab/.env)")
     return OpenAI(api_key=key, base_url=DASHSCOPE_BASE_URL, max_retries=0)
+
+
+def _wenxiao_client() -> OpenAI:
+    key = os.environ.get("QWENVL_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError(
+            "QWENVL_API_KEY not set. Export it before running, e.g.:\n"
+            "  export QWENVL_API_KEY=sk-...\n"
+            "(or add it to .env)")
+    return OpenAI(api_key=key, base_url=WENXIAO_BASE_URL, max_retries=0,
+                  default_headers={"User-Agent": WENXIAO_USER_AGENT})
+
+
+def _client(gateway: str = "dashscope") -> OpenAI:
+    if gateway not in _GATEWAYS:
+        raise ValueError("Unknown gateway '{}' -- expected one of {}".format(
+            gateway, sorted(_GATEWAYS)))
+    return _dashscope_client() if gateway == "dashscope" else _wenxiao_client()
 
 
 # ---------------------------------------------------------------------------
@@ -253,8 +286,9 @@ class VLMClient:
     def __init__(self, model: str = DEFAULT_MODEL, condition: str = "V1",
                  max_tokens: int = 500,
                  enable_thinking: bool = True, timeout: float = DEFAULT_DASHSCOPE_TIMEOUT_S,
-                 call_max_retries: int = DEFAULT_DASHSCOPE_MAX_RETRIES):
-        _check_model(model)
+                 call_max_retries: int = DEFAULT_DASHSCOPE_MAX_RETRIES,
+                 gateway: str = "dashscope"):
+        _check_model(model, gateway)
         self.model = model
         self.condition = condition  # "V0" or "V1"
         self.max_tokens = max_tokens
@@ -264,7 +298,8 @@ class VLMClient:
         # _create_chat_completion) -- distinct from the SCHEMA-level retry
         # loop in act() below, which retries on a bad/unparseable RESPONSE.
         self.call_max_retries = call_max_retries
-        self.client = _client()
+        self.gateway = gateway
+        self.client = _client(gateway)
 
     def _prompt(self, instruction: str, step: int, max_steps: int,
                 history: List[str], collided: bool,
@@ -423,7 +458,8 @@ class Perceiver:
                  enable_thinking: bool = True, timeout: float = DEFAULT_DASHSCOPE_TIMEOUT_S,
                  parse_retries: int = 2, client: Any = None,
                  exclude_categories: Optional[List[str]] = None,
-                 call_max_retries: int = DEFAULT_DASHSCOPE_MAX_RETRIES):
+                 call_max_retries: int = DEFAULT_DASHSCOPE_MAX_RETRIES,
+                 gateway: str = "dashscope"):
         self.model = model
         self.max_tokens = max_tokens
         self.enable_thinking = enable_thinking
@@ -432,7 +468,8 @@ class Perceiver:
         # Network-layer retry count for a timed-out/failed call itself (see
         # vlm_client._create_chat_completion) -- distinct from parse_retries above.
         self.call_max_retries = call_max_retries
-        self.client = client if client is not None else _client()
+        self.gateway = gateway
+        self.client = client if client is not None else _client(gateway)
         self.exclude_categories = exclude_categories
         self._last_good_landmarks: List[Dict[str, Any]] = []
 
