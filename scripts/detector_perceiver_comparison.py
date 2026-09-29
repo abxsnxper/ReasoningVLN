@@ -248,11 +248,13 @@ def main():
     n_frames_total = {s: 0 for s in args.split}
 
     for split in args.split:
-        traces_path = os.path.join(_PROJECT_ROOT, "outputs", args.run_id, split, "traces.json")
+        traces_path = os.path.join(_PROJECT_ROOT, "outputs", args.run_id, split, "traces.jsonl")
         if not os.path.exists(traces_path):
-            print("skip {} (no traces.json)".format(split))
+            traces_path = os.path.join(_PROJECT_ROOT, "outputs", args.run_id, split, "traces.json")
+        if not os.path.exists(traces_path):
+            print("skip {} (no traces.jsonl/traces.json)".format(split))
             continue
-        steps = pm.M.load_json_array(traces_path)
+        steps = pm.M.load_steps(traces_path)
         by_episode = defaultdict(list)
         for s in steps:
             by_episode[str(s["episode_id"])].append(s)

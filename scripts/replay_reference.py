@@ -2,8 +2,9 @@
 replay_episode.py -- watch one episode navigate the house in a webpage.
 
 Deterministic playback: reads the episode's recorded action sequence from
-traces.json and re-steps the habitat sim through those exact actions (no model
-calls, no gateway), capturing the first-person frame at every step. Writes a
+traces.jsonl (or legacy traces.json for old runs) and re-steps the habitat
+sim through those exact actions (no model calls, no gateway), capturing the
+first-person frame at every step. Writes a
 single self-contained HTML file -- open it in a browser and scrub through the
 run: first-person view, optional semantic map, the per-step trace (landmark,
 relation, action, confidence, verifier verdict), and a top-down trajectory.
@@ -23,15 +24,25 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "habitat-lab")
 
 
 def find_traces(run, split):
-    for c in (os.path.join("outputs", run, split, "traces.json"),
+    for c in (os.path.join("outputs", run, split, "traces.jsonl"),
+              os.path.join("outputs", run, split, "traces.json"),
+              os.path.join(run, split, "traces.jsonl"),
               os.path.join(run, split, "traces.json"), run):
         if os.path.exists(c):
             return c
-    raise FileNotFoundError(f"traces.json not found for run={run} split={split}")
+    raise FileNotFoundError(f"traces.jsonl/traces.json not found for run={run} split={split}")
+
+
+def _load_all_steps(traces_path):
+    """traces.jsonl (current, line-delimited) or legacy traces.json (JSON array)."""
+    if traces_path.endswith(".jsonl"):
+        with open(traces_path) as f:
+            return [json.loads(l) for l in f if l.strip()]
+    return json.load(open(traces_path))
 
 
 def load_episode_steps(traces_path, episode_id):
-    steps = [s for s in json.load(open(traces_path))
+    steps = [s for s in _load_all_steps(traces_path)
              if str(s.get("episode_id")) == str(episode_id)]
     steps.sort(key=lambda s: s["step_id"])
     return steps

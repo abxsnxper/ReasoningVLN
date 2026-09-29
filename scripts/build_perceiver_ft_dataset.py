@@ -31,6 +31,14 @@ say "nothing" when there's nothing there (the model's dominant real failure
 mode is hallucinated furniture), so dropping empty frames would remove the
 signal this dataset is FOR.
 
+CRITICAL train/eval hygiene: the fine-tuned perceiver gets evaluated on
+val_unseen NAVIGATION runs, so val_unseen frames must NEVER appear in
+train.jsonl (or in this script's own internal val.jsonl) -- that would be
+training on the exact poses/episodes the downstream eval later "tests" on.
+ONLY val_seen steps are pooled for train/val here (see TRAIN_SPLIT below);
+val_unseen is entirely untouched by this script and stays reserved for
+navigation eval. main() asserts this on the written files before exiting.
+
   python scripts/build_perceiver_ft_dataset.py --smoke   # 20 examples -> data/perceiver_ft/smoke/
   python scripts/build_perceiver_ft_dataset.py            # full build -> data/perceiver_ft/{train,val}.jsonl
 """
@@ -58,6 +66,9 @@ from vln_grounding.spatial_rules import THR, relation_from_centroid, is_near  # 
 from measure_perception_miss import V6_RUNS  # noqa: E402
 
 TAU_PIX = THR.visible_pix_frac  # 0.005, same frozen LSR/PSR visibility threshold
+
+TRAIN_SPLIT = "val_seen"  # the ONLY split this script ever pools frames from --
+                          # val_unseen is reserved entirely for navigation eval
 
 OUT_DIR = os.path.join(_PROJECT_ROOT, "data", "perceiver_ft")
 IMG_SIZE = 512    # same as vlm_client.frame_to_b64's default -- train/inference parity
@@ -220,10 +231,12 @@ def all_steps_flat(run_splits):
     split) pair, in file order."""
     out = []
     for run_id, split in run_splits:
-        traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.json")
+        traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.jsonl")
+        if not os.path.exists(traces_path):
+            traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.json")
         if not os.path.exists(traces_path):
             continue
-        steps = M.load_json_array(traces_path)
+        steps = M.load_steps(traces_path)
         if not steps:
             continue
         by_episode = defaultdict(list)
@@ -320,6 +333,91 @@ def replay_and_build(selected_steps, allow_list, out_img_dir, verbose=False):
 
 
 # --------------------------------------------------------------------------- #
+# --source train: poses sampled from R2R *train* reference paths (61 scenes,
+# disjoint from val_unseen's 11) instead of logged V6 rollouts (3 scenes).
+# Zero API calls -- no rollout needed, the reference path IS the pose source.
+# --------------------------------------------------------------------------- #
+def _scene(ep):
+    return str(ep.scene_id).split("/")[-2]
+
+
+def _heading_to(src, dst):
+    """Same convention scripts/check_train_poses.py verifies (cos>0.99)."""
+    return math.degrees(math.atan2(-(dst[0] - src[0]), -(dst[2] - src[2])))
+
+
+def eval_scenes():
+    """Every val_unseen scene -- the navigation eval (unseen_multiscene_44)
+    covers all 11, so none may appear in training data."""
+    import gzip
+    p = os.path.join(_PROJECT_ROOT, "habitat-lab", "data", "datasets", "vln", "mp3d",
+                     "r2r", "v1", "val_unseen", "val_unseen.json.gz")
+    return {e["scene_id"].split("/")[-2] for e in json.load(gzip.open(p))["episodes"]}
+
+
+def replay_train_paths(allow_list, out_img_dir, per_scene, seed, max_scenes=None, verbose=False):
+    """per_scene episodes per train scene; at every reference-path waypoint,
+    two frames: facing the next waypoint (on-route view) and a random heading
+    (the walls/side views a real rollout spends much of its time looking at).
+    Headings are seeded per (seed, episode, waypoint), so the build is
+    reproducible regardless of habitat's episode iteration order."""
+    import random
+    os.makedirs(out_img_dir, exist_ok=True)
+    rng = random.Random(seed)
+    env = rollout.build_env("train", max_steps=60, verify=True)
+    examples = []
+    try:
+        by_scene = defaultdict(list)
+        for ep in env.episodes:
+            by_scene[_scene(ep)].append(ep)
+        scenes = sorted(by_scene)[:max_scenes]
+        picked = [ep for s in scenes for ep in rng.sample(
+            sorted(by_scene[s], key=lambda e: int(e.episode_id)), min(per_scene, len(by_scene[s])))]
+        print("train: {} scenes, {} episodes picked".format(len(scenes), len(picked)))
+        env.episodes = picked
+
+        id2name_cache = {}
+        for n in range(len(picked)):
+            env.reset()
+            ep = env.current_episode
+            scene, eid = _scene(ep), str(ep.episode_id)
+            if scene not in id2name_cache:
+                id2name_cache[scene] = build_id2name(env.sim.semantic_scene, key="index")
+            path = [list(p) for p in ep.reference_path]
+            for k, wp in enumerate(path):
+                fwd = (_heading_to(wp, path[k + 1]) if k + 1 < len(path)
+                       else _heading_to(path[k - 1], wp) if k else 0.0)
+                rand = random.Random("{}-{}-{}".format(seed, eid, k)).uniform(-180.0, 180.0)
+                for tag, h in (("fwd", fwd), ("rand", rand)):
+                    rgb, sem, depth = _teleport_and_observe_rgb(env, wp, h)
+                    visible = visible_landmarks_with_geom(sem, depth, id2name_cache[scene], allow_list)
+                    img_path = os.path.join(out_img_dir, "r2rtrain__{}__ep{}__wp{:02d}_{}.jpg".format(
+                        scene, eid, k, tag))
+                    _save_rgb_jpeg(rgb, img_path)
+                    meta = {"run_id": "r2r_train_refpath", "split": "train", "episode_id": eid,
+                            "step_id": k, "heading": tag, "scene_id": str(ep.scene_id)}
+                    examples.append(make_example(visible, img_path, meta))
+            if verbose or (n + 1) % 50 == 0:
+                print("  [{}/{}] scene={} ep={} -> {} examples".format(
+                    n + 1, len(picked), scene, eid, len(examples)))
+    finally:
+        env.close()
+    return examples
+
+
+def _scene_of(ex):
+    return ex["meta"]["scene_id"].split("/")[-2]
+
+
+def assert_no_eval_scenes(examples, label):
+    bad = eval_scenes() & {_scene_of(ex) for ex in examples}
+    if bad or any(ex["meta"]["split"] != "train" for ex in examples):
+        raise SystemExit("LEAKAGE in {}: eval scenes {} / non-train split present. Aborting.".format(label, bad))
+    print("confirmed: 0 val_unseen scenes in {} ({} examples, {} scenes)".format(
+        label, len(examples), len({_scene_of(ex) for ex in examples})))
+
+
+# --------------------------------------------------------------------------- #
 # split + summary + write
 # --------------------------------------------------------------------------- #
 def episode_key(ex):
@@ -372,6 +470,17 @@ def write_jsonl(examples, path):
     print("-> " + path + "  ({} examples)".format(len(examples)))
 
 
+def assert_no_val_unseen(examples, label):
+    """Hard-fails the build rather than silently writing a leaky file --
+    see the module docstring's train/eval hygiene note."""
+    leaked = [ex["meta"] for ex in examples if ex["meta"]["split"] != TRAIN_SPLIT]
+    if leaked:
+        raise SystemExit(
+            "LEAKAGE in {}: {} examples from a non-{} split made it in "
+            "(e.g. {}). Aborting write.".format(label, len(leaked), TRAIN_SPLIT, leaked[:3]))
+    print("confirmed: 0 non-{} examples in {} ({} checked)".format(TRAIN_SPLIT, label, len(examples)))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--smoke", action="store_true",
@@ -380,8 +489,17 @@ def main():
     ap.add_argument("--smoke-n", type=int, default=20)
     ap.add_argument("--val-stride", type=int, default=10,
                     help="every Nth episode (by sorted key) goes to val")
-    ap.add_argument("--out-dir", default=OUT_DIR)
+    ap.add_argument("--out-dir", default=None,
+                    help="default data/perceiver_ft (runs) / data/perceiver_ft_r2rtrain (train)")
+    ap.add_argument("--source", default="runs", choices=["runs", "train"],
+                    help="runs: logged V6 val_seen poses (3 scenes, the original build). "
+                         "train: R2R train reference paths (61 scenes, no val_unseen scene)")
+    ap.add_argument("--per-scene", type=int, default=6, help="--source train: episodes per scene")
+    ap.add_argument("--max-scenes", type=int, default=None, help="--source train: cap scenes (smoke)")
+    ap.add_argument("--seed", type=int, default=100)
     args = ap.parse_args()
+    if args.out_dir is None:
+        args.out_dir = OUT_DIR if args.source == "runs" else OUT_DIR + "_r2rtrain"
 
     allow_list = rollout.load_allow_list()
     print("allow_list ({} categories): {}".format(
@@ -389,8 +507,29 @@ def main():
     print("tau_pix (visible_pix_frac):", TAU_PIX)
     print()
 
-    run_splits = [(run_id, split) for run_id, _label in V6_RUNS
-                 for split in ("val_seen", "val_unseen")]
+    if args.source == "train":
+        if args.smoke:
+            args.out_dir = os.path.join(args.out_dir, "smoke")
+            args.max_scenes, args.per_scene = args.max_scenes or 2, 1
+        examples = replay_train_paths(allow_list, os.path.join(args.out_dir, "images"),
+                                      args.per_scene, args.seed, args.max_scenes, verbose=args.smoke)
+        assert_no_eval_scenes(examples, "the full pooled example set")
+        # episode-level val: every scene stays in train ("seen" = all 61 train
+        # houses); generalisation to new houses is the multiscene nav eval's job
+        train, val = train_val_split(examples, val_stride=args.val_stride)
+        write_jsonl(train, os.path.join(args.out_dir, "train.jsonl"))
+        write_jsonl(val, os.path.join(args.out_dir, "val.jsonl"))
+        assert_no_eval_scenes(train, "train.jsonl")
+        assert_no_eval_scenes(val, "val.jsonl")
+        print()
+        summarize(train, "TRAIN")
+        summarize(val, "VAL")
+        return
+
+    # val_unseen is NEVER pooled here -- see TRAIN_SPLIT / the module
+    # docstring's "train/eval hygiene" note. Only val_seen frames are eligible
+    # for train.jsonl or this script's own internal val.jsonl.
+    run_splits = [(run_id, TRAIN_SPLIT) for run_id, _label in V6_RUNS]
 
     if args.smoke:
         smoke_dir = os.path.join(args.out_dir, "smoke")
@@ -423,10 +562,13 @@ def main():
     print("{} total available steps across {} run/split(s)\n".format(
         len(flat), len(run_splits)))
     examples = replay_and_build(flat, allow_list, img_dir, verbose=False)
+    assert_no_val_unseen(examples, "the full pooled example set")
     train, val = train_val_split(examples, val_stride=args.val_stride)
 
     write_jsonl(train, os.path.join(args.out_dir, "train.jsonl"))
     write_jsonl(val, os.path.join(args.out_dir, "val.jsonl"))
+    assert_no_val_unseen(train, "train.jsonl")
+    assert_no_val_unseen(val, "val.jsonl")
     print()
     summarize(examples, "ALL")
     summarize(train, "TRAIN")

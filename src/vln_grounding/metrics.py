@@ -66,6 +66,18 @@ def load_json_array(path: str) -> List[Dict[str, Any]]:
         return []
 
 
+def load_steps(path: str) -> List[Dict[str, Any]]:
+    """Loads per-step trace records from either traces.jsonl (line-delimited,
+    current format) or a legacy traces.json (JSON array, old runs) --
+    dispatches on extension so both formats keep working with no data
+    migration required."""
+    if not os.path.exists(path):
+        return []
+    if path.endswith(".jsonl"):
+        return load_jsonl(path)
+    return load_json_array(path)
+
+
 def discover(paths: List[str]) -> List[str]:
     """Return a list of *_episodes.jsonl files under the given dirs/files."""
     found = []
@@ -81,14 +93,18 @@ def discover(paths: List[str]) -> List[str]:
 
 
 def traces_for(episodes_path: str) -> str:
-    """The per-step traces.json paired with an *_episodes.jsonl file."""
+    """The per-step traces file paired with an *_episodes.jsonl file --
+    traces.jsonl (current format) preferred, traces.json (legacy JSON array,
+    old runs) as fallback. Checks <stem>.jsonl/<stem>.json first, then a
+    sibling traces.jsonl/traces.json in the same dir."""
     stem = episodes_path[:-len("_episodes.jsonl")] if \
         episodes_path.endswith("_episodes.jsonl") else os.path.splitext(episodes_path)[0]
-    cand = stem + ".json"
-    if os.path.exists(cand):
-        return cand
-    sib = os.path.join(os.path.dirname(episodes_path), "traces.json")
-    return sib if os.path.exists(sib) else ""
+    d = os.path.dirname(episodes_path)
+    for cand in (stem + ".jsonl", stem + ".json",
+                os.path.join(d, "traces.jsonl"), os.path.join(d, "traces.json")):
+        if os.path.exists(cand):
+            return cand
+    return ""
 
 
 # --------------------------------------------------------------------------- #
@@ -264,7 +280,7 @@ def process(episodes_path: str, tau_grnd: float) -> Dict[str, Any]:
 
     ground = {}
     if cond != "V0":
-        steps = load_json_array(traces_for(episodes_path))
+        steps = load_steps(traces_for(episodes_path))
         by_ep = defaultdict(list)
         for s in steps:
             by_ep[str(s.get("episode_id"))].append(s)

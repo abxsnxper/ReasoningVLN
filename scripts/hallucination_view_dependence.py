@@ -100,10 +100,12 @@ def build_halluc_pool(run_id, splits, allow_list):
     phase only touches the small sampled subset."""
     pool = []
     for split in splits:
-        traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.json")
+        traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.jsonl")
+        if not os.path.exists(traces_path):
+            traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.json")
         if not os.path.exists(traces_path):
             continue
-        steps = pm.M.load_json_array(traces_path)
+        steps = pm.M.load_steps(traces_path)
         by_episode = defaultdict(list)
         for s in steps:
             by_episode[str(s["episode_id"])].append(s)

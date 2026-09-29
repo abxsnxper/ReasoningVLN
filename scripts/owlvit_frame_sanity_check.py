@@ -66,8 +66,10 @@ def main():
     model.eval()
     queries = [["a photo of a {}".format(c) for c in sorted(allow_list)]]
 
-    traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.json")
-    steps = pm.M.load_json_array(traces_path)
+    traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.jsonl")
+    if not os.path.exists(traces_path):
+        traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.json")
+    steps = pm.M.load_steps(traces_path)
     by_episode = defaultdict(list)
     for s in steps:
         by_episode[str(s["episode_id"])].append(s)

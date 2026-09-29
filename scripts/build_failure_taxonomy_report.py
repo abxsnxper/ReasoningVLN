@@ -68,7 +68,7 @@ def render_report(run_data, step_rows, episode_rows, family_rows, halluc_rows,
         a("**Splits present on disk but excluded as empty:**")
         a("")
         for cond, split, run_id in empty_splits:
-            a("- **{} / {}** (`{}`): `traces.json` exists but contains zero step "
+            a("- **{} / {}** (`{}`): `traces.jsonl`/`traces.json` exists but contains zero step "
              "records -- this split was never really run (not a data-processing "
              "bug in this report). Treated as absent, not as \"zero of everything\".".format(
                 cond, split, run_id))

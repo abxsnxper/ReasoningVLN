@@ -97,7 +97,7 @@ def analyse_episode(ep, steps):
 def build_casebook(episodes_path: str):
     eps = M.load_jsonl(episodes_path)
     traces_path = M.traces_for(episodes_path)
-    all_steps = M.load_json_array(traces_path)
+    all_steps = M.load_steps(traces_path)
     by_ep = defaultdict(list)
     for s in all_steps:
         by_ep[str(s.get("episode_id"))].append(s)

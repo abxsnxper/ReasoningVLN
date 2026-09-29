@@ -52,7 +52,7 @@ def main():
     for split in splits:
         result = pcb.replay_with_category_breakdown(run_id, split, allow_list)
         if result is None:
-            print("skip {} / {} (traces.json not found)".format(run_id, split))
+            print("skip {} / {} (traces.jsonl/traces.json not found)".format(run_id, split))
             continue
         gt_stats, perc_stats = result
         merge(pooled_gt, gt_stats)

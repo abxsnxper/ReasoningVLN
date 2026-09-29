@@ -6,14 +6,14 @@ there; this file only parses args, builds the env/client/configs, and drives
 the per-episode loop.
 
 Writes TWO fresh outputs every run (NO RESUME -- always starts at episode 0):
-  1. <out>            per-step §5.2 grounded traces with `confidence`, as a
-                      pretty JSON array (HTML §5.1/§5.2).
+  1. <out>            per-step §5.2 grounded traces with `confidence`, as
+                      JSONL (one record per line, HTML §5.1/§5.2).
   2. <out>_episodes.jsonl   one line per episode (task metrics + steps), kept
                       for scripts/aggregate.py.
 
   python scripts/run_vln.py --condition V1 --split val_unseen --episodes 40
 
---out defaults to <project_root>/outputs/<run_id>/<split>/traces.json where
+--out defaults to <project_root>/outputs/<run_id>/<split>/traces.jsonl where
 run_id = <cond>_<model>_seed<seed> (e.g. v1_qwen3vlplus_seed100).
 """
 
@@ -30,9 +30,10 @@ sys.path.insert(0, _PROJECT_ROOT)  # semantic_env.py stays at project root
 # habitat-lab/ holds the R2R dataset, allow_list.json and .env -- the relative
 # paths below (and in semantic_env.py) are resolved against it. outputs/ lives
 # at the project root (one level up from habitat-lab/), so it survives the chdir.
+_LAUNCH_DIR = os.getcwd()  # relative --out resolves here, not habitat-lab/
 os.chdir(os.path.join(_PROJECT_ROOT, "habitat-lab"))
 
-from vln_grounding.vlm_client import VLMClient, Perceiver, _client as _dashscope_client
+from vln_grounding.vlm_client import VLMClient, Perceiver, _client as _build_client
 from vln_grounding.trace_logger import TraceWriter, StepTraceWriter
 from vln_grounding.semantic_support import build_id2name
 from vln_grounding import rollout
@@ -59,9 +60,20 @@ def main():
     ap.add_argument("--episodes", type=int, default=40)
     ap.add_argument("--max-steps", type=int, default=60)
     ap.add_argument("--model", default="qwen3-vl-plus")
+    ap.add_argument("--gateway", default="dashscope", choices=["dashscope", "wenxiao"],
+                    help="which backend VLMClient talks to (V0/V1/V2/V3/V5/V7), and the "
+                         "default for both perceiver/reasoner on V6/V6_1 unless "
+                         "--perceiver-gateway/--reasoner-gateway override it. wenxiao "
+                         "needs QWEN_API_KEY set and a wenxiao-resolvable model "
+                         "(qwen3-vl-4b/8b/30b) -- see vln_grounding/vlm_client.py")
+    ap.add_argument("--perceiver-gateway", default=None, choices=["dashscope", "wenxiao"],
+                    help="V6/V6_1: override --gateway for the perceiver only "
+                         "(e.g. perceiver on wenxiao, reasoner on dashscope)")
+    ap.add_argument("--reasoner-gateway", default=None, choices=["dashscope", "wenxiao"],
+                    help="V6/V6_1: override --gateway for the reasoner only")
     ap.add_argument("--seed", type=int, default=100)
     ap.add_argument("--out", default=None,
-                    help="per-step JSON path; default outputs/<run_id>/<split>/traces.json")
+                    help="per-step JSONL path; default outputs/<run_id>/<split>/traces.jsonl")
     ap.add_argument("--no-verify", action="store_true",
                     help="disable the semantic verifier (trace-internal checks only)")
     ap.add_argument("--sem-key", default="index", choices=["index", "id_suffix"],
@@ -140,6 +152,11 @@ def main():
                     help="V6 --decision-doubt --doubt-mode=B: consecutive turns "
                          "(any direction) before the stuck-turn signal fires. "
                          "Default from V6Config: 4.")
+    ap.add_argument("--collision-feedback", action="store_true",
+                    help="set the reasoner's 'last move caused a collision' note from "
+                         "actual displacement (move_forward that moved < 5 cm). Off by "
+                         "default: habitat's VLN task has no collisions measurement, so "
+                         "every prior run had this note permanently off. Adds '_cf' to run_id.")
     args = ap.parse_args()
 
     # --manifest/--experiment are typically passed as paths relative to the
@@ -153,6 +170,8 @@ def main():
         args.manifest = os.path.join(_PROJECT_ROOT, args.manifest)
     if args.experiment and not os.path.isabs(args.experiment):
         args.experiment = os.path.join(_PROJECT_ROOT, args.experiment)
+    if args.out and not os.path.isabs(args.out):
+        args.out = os.path.join(_LAUNCH_DIR, args.out)
 
     experiment_overrides: Dict[str, object] = {}
     if args.experiment:
@@ -176,6 +195,12 @@ def main():
             args.condition = "V7"
         args.split = "val_seen"
         args.episodes = 2
+
+    # V6/V6_1 only -- lets perceiver and reasoner sit on different gateways
+    # (e.g. perceiver=wenxiao/qwen3-vl-4b, reasoner=dashscope/qwen3-vl-plus).
+    # Falls back to --gateway when the role-specific flag isn't given.
+    perceiver_gateway = args.perceiver_gateway or args.gateway
+    reasoner_gateway = args.reasoner_gateway or args.gateway
 
     verify = not args.no_verify
 
@@ -235,15 +260,17 @@ def main():
                   + "_perc" + rollout._sanitise_model_name(v6_1_cfg.perceiver_model) + excl_tag)
     else:
         run_id = rollout.make_run_id(args.condition, args.model, args.seed)
+    if args.collision_feedback:
+        run_id += "_cf"  # never collides with a no-feedback baseline's output dir
 
-    out = args.out or os.path.join(_PROJECT_ROOT, "outputs", run_id, args.split, "traces.json")
+    out = args.out or os.path.join(_PROJECT_ROOT, "outputs", run_id, args.split, "traces.jsonl")
     episodes_out = os.path.splitext(out)[0] + "_episodes.jsonl"
 
     # NO RESUME: both outputs start fresh.
     step_writer = StepTraceWriter(out)                 # overwrites on init
     writer = TraceWriter(episodes_out, fresh=True)     # truncates on init
     client = VLMClient(model=args.model, condition=args.condition,
-                       enable_thinking=not args.no_thinking)
+                       enable_thinking=not args.no_thinking, gateway=args.gateway)
 
     v7_cfg = None
     if args.condition == "V7":
@@ -259,6 +286,7 @@ def main():
         cfg_path = rollout.dump_v7_config(run_dir, run_id, v7_cfg, extra={
             "split": args.split, "episodes": args.episodes,
             "max_steps": args.max_steps, "no_verify": args.no_verify,
+            "collision_feedback": args.collision_feedback,
         })
         print("V7 config -> {}".format(cfg_path))
         print("V7: K={} temperature={} seed={}".format(
@@ -270,6 +298,7 @@ def main():
         cfg_path = rollout.dump_v2_config(run_dir, run_id, v2_cfg, extra={
             "split": args.split, "episodes": args.episodes,
             "max_steps": args.max_steps, "no_verify": args.no_verify,
+            "collision_feedback": args.collision_feedback,
         })
         print("V2 config -> {}".format(cfg_path))
         print("V2: passive verifier -- log-only, no gate")
@@ -284,6 +313,7 @@ def main():
         cfg_path = rollout.dump_v3_config(run_dir, run_id, v3_cfg, extra={
             "split": args.split, "episodes": args.episodes,
             "max_steps": args.max_steps, "no_verify": args.no_verify,
+            "collision_feedback": args.collision_feedback,
         })
         print("V3 config -> {}".format(cfg_path))
         print("V3: stop_threshold={} clearance_threshold={} rotation_break_threshold={}"
@@ -298,17 +328,20 @@ def main():
                               timeout=v6_cfg.timeout,
                               parse_retries=v6_cfg.perceiver_parse_retries,
                               exclude_categories=v6_cfg.perceiver_exclude_categories,
-                              call_max_retries=v6_cfg.call_max_retries)
-        reasoner_client = _dashscope_client()
+                              call_max_retries=v6_cfg.call_max_retries,
+                              gateway=perceiver_gateway)
+        reasoner_client = _build_client(reasoner_gateway)
         run_dir = os.path.join(_PROJECT_ROOT, "outputs", run_id)
         cfg_path = rollout.dump_v6_config(run_dir, run_id, v6_cfg, condition="V6", extra={
             "split": args.split, "episodes": args.episodes,
             "max_steps": args.max_steps, "no_verify": args.no_verify,
+            "collision_feedback": args.collision_feedback,
         })
         print("V6 config -> {}".format(cfg_path))
-        print("V6: perceiver={} reasoner={} handoff_mode={} rotation_break_threshold={}".format(
-            v6_cfg.perceiver_model, v6_cfg.reasoner_model, v6_cfg.handoff_mode,
-            v6_cfg.rotation_break_threshold))
+        print("V6: perceiver={} ({}) reasoner={} ({}) handoff_mode={} "
+             "rotation_break_threshold={}".format(
+            v6_cfg.perceiver_model, perceiver_gateway, v6_cfg.reasoner_model, reasoner_gateway,
+            v6_cfg.handoff_mode, v6_cfg.rotation_break_threshold))
         if v6_cfg.decision_doubt:
             print("V6 decision-doubt: ENABLED  mode={}  stuck_turn_threshold={}  "
                  "(text-only re-prompt at the decision seam -- NO env.step)".format(
@@ -321,18 +354,20 @@ def main():
                               timeout=v6_1_cfg.timeout,
                               parse_retries=v6_1_cfg.perceiver_parse_retries,
                               exclude_categories=v6_1_cfg.perceiver_exclude_categories,
-                              call_max_retries=v6_1_cfg.call_max_retries)
-        reasoner_client = _dashscope_client()
+                              call_max_retries=v6_1_cfg.call_max_retries,
+                              gateway=perceiver_gateway)
+        reasoner_client = _build_client(reasoner_gateway)
         run_dir = os.path.join(_PROJECT_ROOT, "outputs", run_id)
         cfg_path = rollout.dump_v6_config(run_dir, run_id, v6_1_cfg, condition="V6.1", extra={
             "split": args.split, "episodes": args.episodes,
             "max_steps": args.max_steps, "no_verify": args.no_verify,
+            "collision_feedback": args.collision_feedback,
         })
         print("V6.1 config -> {}".format(cfg_path))
-        print("V6.1: perceiver={} reasoner={} handoff_mode={} rotation_break_threshold={} "
-             "(alternating-turn-aware)".format(
-            v6_1_cfg.perceiver_model, v6_1_cfg.reasoner_model, v6_1_cfg.handoff_mode,
-            v6_1_cfg.rotation_break_threshold))
+        print("V6.1: perceiver={} ({}) reasoner={} ({}) handoff_mode={} "
+             "rotation_break_threshold={} (alternating-turn-aware)".format(
+            v6_1_cfg.perceiver_model, perceiver_gateway, v6_1_cfg.reasoner_model, reasoner_gateway,
+            v6_1_cfg.handoff_mode, v6_1_cfg.rotation_break_threshold))
 
     allow_list = rollout.load_allow_list() if verify else None
     if verify and allow_list is None:
@@ -401,7 +436,8 @@ def main():
                                 reasoner_client=reasoner_client, v6_verbose=args.smoke,
                                 v6_1_cfg=v6_1_cfg, v6_1_verbose=args.smoke,
                                 v3_cfg=v3_cfg, v3_verbose=args.smoke,
-                                v2_verbose=args.smoke)
+                                v2_verbose=args.smoke,
+                                collision_feedback=args.collision_feedback)
         step_writer.flush()  # crash-safe: valid JSON after each episode
         episode_metrics.append(m)
         dt = round(time.time() - t0, 1)

@@ -15,9 +15,9 @@ V1 follows HTML §5.1 in full: evidence carries frame_id, navigation_state
 carries `uncertain`, and the model self-reports `confidence` in [0,1].
 
 DashScope is the default backend (auth via DASHSCOPE_API_KEY). A second,
-new gateway at qwenvl.wenxiao.link -- unrelated to the old decommissioned
+new gateway at qwenvlssh.wenxiao.link -- unrelated to the old decommissioned
 wenxiao gateway despite the similar hostname -- is available as an explicit
-opt-in via `gateway="wenxiao"` on VLMClient/Perceiver; auth is QWENVL_API_KEY.
+opt-in via `gateway="wenxiao"` on VLMClient/Perceiver; auth is QWEN_API_KEY.
 Either gateway hard-fails at client construction if its key is unset; nothing
 silently falls back to the other.
 
@@ -63,10 +63,13 @@ DEFAULT_MODEL = os.getenv("VLM_MODEL", "qwen3-vl-plus")
 DASHSCOPE_BASE_URL = os.getenv("DASHSCOPE_BASE_URL",
                                "https://dashscope-intl.aliyuncs.com/compatible-mode/v1")
 
-# wenxiao gateway (qwenvl.wenxiao.link) -- an OpenAI-compatible endpoint fronted
-# by a WAF that requires a recognisable User-Agent or it rejects the request;
-# the header below is REQUIRED, not cosmetic. Opt-in only via gateway="wenxiao".
-WENXIAO_BASE_URL = os.getenv("WENXIAO_BASE_URL", "https://qwenvl.wenxiao.link/v1")
+# wenxiao gateway (qwenvlssh.wenxiao.link) -- an OpenAI-compatible endpoint
+# fronted by a WAF that requires a recognisable User-Agent or it rejects the
+# request; the header below is REQUIRED, not cosmetic. Opt-in only via
+# gateway="wenxiao". Model: qwen-vl-4b-r2r-ft, up to 262144-token context,
+# max 16 images + 2 videos/request, images MUST be base64 data: URLs (the
+# server won't fetch http(s) links) -- frame_to_b64 below already does this.
+WENXIAO_BASE_URL = os.getenv("WENXIAO_BASE_URL", "https://qwenvlssh.wenxiao.link/v1")
 WENXIAO_USER_AGENT = os.getenv("WENXIAO_USER_AGENT", "qwenvl-client/1.0")
 
 ACTIONS = ["move_forward", "turn_left", "turn_right", "stop"]
@@ -106,11 +109,11 @@ def _dashscope_client() -> OpenAI:
 
 
 def _wenxiao_client() -> OpenAI:
-    key = os.environ.get("QWENVL_API_KEY", "").strip()
+    key = os.environ.get("QWEN_API_KEY", "").strip()
     if not key:
         raise RuntimeError(
-            "QWENVL_API_KEY not set. Export it before running, e.g.:\n"
-            "  export QWENVL_API_KEY=sk-...\n"
+            "QWEN_API_KEY not set. Export it before running, e.g.:\n"
+            "  export QWEN_API_KEY=sk-...\n"
             "(or add it to .env)")
     return OpenAI(api_key=key, base_url=WENXIAO_BASE_URL, max_retries=0,
                   default_headers={"User-Agent": WENXIAO_USER_AGENT})
@@ -199,9 +202,13 @@ def _create_chat_completion(client: Any, *, timeout: float = DEFAULT_DASHSCOPE_T
             last_exc = exc
             if attempt < max_retries:
                 time.sleep(backoff_base_s * (2 ** attempt))
+    # Callers (VLMClient.act, Perceiver.perceive, rollout.py's V6 call sites)
+    # truncate str(exc) to as little as 80 chars for the trace record -- put
+    # the actual error FIRST so it survives that truncation; the gateway/
+    # attempt-count context is secondary and can be the part that gets cut.
     raise DashScopeCallError(
-        "DashScope call failed after {} attempt(s) (timeout={}s each): {}".format(
-            max_retries + 1, timeout, last_exc)) from last_exc
+        "{} [gateway={}, {} attempt(s), timeout={}s each]".format(
+            last_exc, getattr(client, "base_url", "?"), max_retries + 1, timeout)) from last_exc
 
 
 def frame_to_b64(rgb: np.ndarray, size: int = 512, quality: int = 85) -> str:

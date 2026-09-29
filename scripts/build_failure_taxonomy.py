@@ -130,7 +130,9 @@ def discover(run_id: str):
         if not os.path.isdir(split_dir):
             continue
         ep_path = os.path.join(split_dir, "traces_episodes.jsonl")
-        tr_path = os.path.join(split_dir, "traces.json")
+        tr_path = os.path.join(split_dir, "traces.jsonl")
+        if not os.path.exists(tr_path):
+            tr_path = os.path.join(split_dir, "traces.json")
         if not os.path.exists(tr_path):
             continue
         out[split] = (ep_path if os.path.exists(ep_path) else None, tr_path)
@@ -138,7 +140,7 @@ def discover(run_id: str):
 
 
 def load_steps(traces_path: str):
-    return M.load_json_array(traces_path)
+    return M.load_steps(traces_path)
 
 
 def episode_outcomes(episodes_path, traces_path, max_steps=60):
@@ -376,7 +378,7 @@ def main():
             steps = load_steps(tr_path)
             if not steps:
                 empty_splits.append((cond, split, run_id))
-                continue  # e.g. v5_qwen3vlplus_seed100/val_seen: traces.json is a bare "[]"
+                continue  # e.g. v5_qwen3vlplus_seed100/val_seen: traces file is empty (bare "[]" or zero lines)
             outcomes = episode_outcomes(ep_path, tr_path)
             run_data[(cond, split)] = {"outcomes": outcomes, "steps": steps,
                                        "run_id": run_id, "reconstructed":

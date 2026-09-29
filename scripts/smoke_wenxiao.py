@@ -1,15 +1,14 @@
 """
-1-message smoke test for the wenxiao gateway (qwenvl.wenxiao.link).
+1-message smoke test for the wenxiao gateway (qwenvlssh.wenxiao.link).
 
 Sends a single image+text turn over the wenxiao OpenAI-compatible endpoint
 and prints the raw response, so auth/transport can be confirmed before
 kicking off a real rollout. Separate from smoke_dashscope.py since this is a
-different gateway with its own key/model set.
+different gateway with its own key/model set (qwen-vl-4b-r2r-ft).
 
 Usage:
-    export QWENVL_API_KEY=sk-...
+    export QWEN_API_KEY=sk-...
     python scripts/smoke_wenxiao.py
-    python scripts/smoke_wenxiao.py --model qwen3-vl-4b
 """
 
 import argparse
@@ -26,7 +25,7 @@ from vln_grounding.vlm_client import VLMClient
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--model", default="qwen3-vl-4b")
+    ap.add_argument("--model", default="qwen-vl-4b-r2r-ft")
     args = ap.parse_args()
 
     client = VLMClient(model=args.model, condition="V0", enable_thinking=False,

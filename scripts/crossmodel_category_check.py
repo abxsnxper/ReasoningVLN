@@ -111,8 +111,10 @@ def lookup_pose(run_id, cases):
 
     out = []
     for split, split_cases in by_split.items():
-        traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.json")
-        steps = pm.M.load_json_array(traces_path)
+        traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.jsonl")
+        if not os.path.exists(traces_path):
+            traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.json")
+        steps = pm.M.load_steps(traces_path)
         index = {(str(s["episode_id"]), s.get("step_id")): s for s in steps}
         for c in split_cases:
             key = (c["episode_id"], int(c["step_id"]))

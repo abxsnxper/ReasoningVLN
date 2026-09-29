@@ -955,7 +955,8 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
                 v6_1_verbose: bool = False,
                 v3_cfg: Optional[V3Config] = None,
                 v3_verbose: bool = False,
-                v2_verbose: bool = False) -> Dict[str, Any]:
+                v2_verbose: bool = False,
+                collision_feedback: bool = False) -> Dict[str, Any]:
     """Runs the CURRENT episode. `obs` is the observation from env.reset()."""
     condition = normalise_condition(condition)  # only V3_1/V4 are still deprecated aliases
     ep = env.current_episode
@@ -1240,11 +1241,20 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
         ))
 
         act_key = action_names.get(executed) or action_names.get("turn_right")
+        pos_before = np.array(env.sim.get_agent(0).get_state().position)
         obs = env.step(act_key)
 
-        m2 = env.get_metrics()
-        collided = bool(m2.get("collisions", {}).get("is_collision", False)) \
-            if isinstance(m2.get("collisions"), dict) else False
+        if collision_feedback:
+            # vln_r2r.yaml has no "collisions" measurement, so the metric path
+            # below is always False. Blocked = a 0.25 m forward step that moved
+            # < 5 cm (wall-pushing), which feeds the prompt's collision note.
+            moved = float(np.linalg.norm(
+                np.array(env.sim.get_agent(0).get_state().position) - pos_before))
+            collided = executed == "move_forward" and moved < 0.05
+        else:
+            m2 = env.get_metrics()
+            collided = bool(m2.get("collisions", {}).get("is_collision", False)) \
+                if isinstance(m2.get("collisions"), dict) else False
 
         history.append(executed)
         step += 1

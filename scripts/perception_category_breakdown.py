@@ -50,10 +50,12 @@ def replay_with_category_breakdown(run_id, split, allow_list):
     (same teleport/observe/visible_instance_table calls), but additionally
     keys the perceiver side by each landmark's own claimed canonical_name
     (not the expanded synonym set replay_run() itself works with)."""
-    traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.json")
+    traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.jsonl")
+    if not os.path.exists(traces_path):
+        traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.json")
     if not os.path.exists(traces_path):
         return None
-    steps = pm.M.load_json_array(traces_path)
+    steps = pm.M.load_steps(traces_path)
     if not steps:
         return None
 

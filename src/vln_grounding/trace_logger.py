@@ -212,26 +212,45 @@ def build_step_record(run_id: str, episode_id: Any, scene_id: Any, step_id: int,
 
 
 class StepTraceWriter:
-    """Accumulates §5.2 per-step records; writes ONE pretty JSON array.
+    """§5.2 per-step records, written as JSONL (one record per line), appended
+    and fsynced immediately -- same durability pattern as TraceWriter above.
 
-    No resume, no append -- `path` is overwritten on init and on every flush.
-    Call flush() after each episode so a crash leaves valid JSON with everything
-    completed so far.
+    No resume -- `path` is truncated on init. write_step() writes+fsyncs each
+    line the moment it's called, so flush() is a no-op kept only so existing
+    call sites (run_vln.py: after each episode, and in its `finally` block)
+    don't need to change.
     """
 
     def __init__(self, path: str):
         self.path = path
+        self._lock = threading.Lock()
         d = os.path.dirname(os.path.abspath(path))
         os.makedirs(d, exist_ok=True)
         if os.path.exists(path):  # explicit no-resume
             os.remove(path)
-        self.records: List[Dict[str, Any]] = []
 
     def write_step(self, record: Dict[str, Any]) -> None:
-        self.records.append(record)
+        line = json.dumps(record, ensure_ascii=False)
+        with self._lock:
+            with open(self.path, "a", encoding="utf-8") as f:
+                f.write(line + "\n")
+                f.flush()
+                os.fsync(f.fileno())
 
     def flush(self) -> None:
-        tmp = self.path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(self.records, f, indent=2, ensure_ascii=False)
-        os.replace(tmp, self.path)
+        pass  # each write_step() call is already fsynced immediately
+
+    def read_all(self) -> List[Dict[str, Any]]:
+        if not os.path.exists(self.path):
+            return []
+        out = []
+        with open(self.path, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    out.append(json.loads(line))
+                except json.JSONDecodeError:
+                    continue
+        return out

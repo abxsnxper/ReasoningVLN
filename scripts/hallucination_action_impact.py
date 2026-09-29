@@ -153,10 +153,12 @@ def classify_step(step, visible_set, perc_canon, allow_list):
 
 
 def process_run_split(run_id, split, allow_list):
-    traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.json")
+    traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.jsonl")
+    if not os.path.exists(traces_path):
+        traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.json")
     if not os.path.exists(traces_path):
         return []
-    steps = pm.M.load_json_array(traces_path)
+    steps = pm.M.load_steps(traces_path)
     if not steps:
         return []
 

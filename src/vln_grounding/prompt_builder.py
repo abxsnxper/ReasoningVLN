@@ -248,6 +248,7 @@ Return ONLY this JSON object:
 Rules:
 - Cite ONLY landmarks that appear in the perceived list above -- use their canonical_name exactly, and cite frame_id {step}.
 - If the perceived list is empty or has nothing relevant, say so via "uncertain": true and prefer turning to search over moving blindly.
+- Do NOT reverse direction just to reverse it: check Recent actions above first. If your last 2+ actions were turns (the same direction repeated, or alternating turn_left/turn_right) and the perceived list still has nothing relevant, turning again is unlikely to help -- try move_forward instead (unless an obstacle is flagged) to reach a new vantage point rather than guessing another turn.
 - Do not move_forward if the perceived list flags an obstacle immediately ahead.
 - stop only when the instruction's destination is reached.
 - confidence must reflect real certainty: low when the list is sparse, stale (carried forward), or you are guessing.
@@ -307,6 +308,7 @@ Return ONLY this JSON object:
 Rules:
 - Cite ONLY landmarks that appear in the perceived list above -- use their canonical_name exactly, and cite frame_id {step}.
 - If the perceived list is empty or has nothing relevant to the CURRENT sub-goal, say so via "uncertain": true and prefer turning to search over moving blindly.
+- Do NOT reverse direction just to reverse it: check Recent actions above first. If your last 2+ actions were turns (the same direction repeated, or alternating turn_left/turn_right) and the perceived list still has nothing relevant to the CURRENT sub-goal, turning again is unlikely to help -- try move_forward instead (unless an obstacle is flagged) to reach a new vantage point rather than guessing another turn.
 - Do not move_forward if the perceived list flags an obstacle immediately ahead.
 - subgoal_complete must reflect the CURRENT sub-goal only -- do not set it true just because you can see something related to a LATER part of the instruction.
 - stop (the action) only when the instruction's FINAL destination is reached -- not merely the current sub-goal.

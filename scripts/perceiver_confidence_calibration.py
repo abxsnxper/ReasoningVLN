@@ -38,10 +38,12 @@ def replay_claim_confidence(run_id, split, allow_list):
     auto-verifiable canonical_name (on-allow-list) -- mirrors
     perception_category_breakdown.py's hallucination check exactly, just
     kept per-claim instead of aggregated per-category."""
-    traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.json")
+    traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.jsonl")
+    if not os.path.exists(traces_path):
+        traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.json")
     if not os.path.exists(traces_path):
         return None
-    steps = pm.M.load_json_array(traces_path)
+    steps = pm.M.load_steps(traces_path)
     if not steps:
         return None
 
@@ -143,7 +145,7 @@ def main():
     for split in splits:
         recs = replay_claim_confidence(run_id, split, allow_list)
         if recs is None:
-            print("skip {} / {} (traces.json not found)".format(run_id, split))
+            print("skip {} / {} (traces.jsonl/traces.json not found)".format(run_id, split))
             continue
         all_records.extend(recs)
         print("replayed {} / {}: {} claims with confidence".format(run_id, split, len(recs)))

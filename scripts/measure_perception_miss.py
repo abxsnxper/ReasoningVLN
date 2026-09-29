@@ -6,7 +6,7 @@ log cited/reported landmarks, never the full visible-instance ground truth).
 
 ## Step 0 decision: REPLAY, not re-run
 
-V6 traces (outputs/v6*/.../traces.json) already log per-step agent_pose
+V6 traces (outputs/v6*/.../traces.jsonl) already log per-step agent_pose
 (position + heading_deg) for every step, across all 6 existing V6 run/split
 combinations (verified: 0 missing poses anywhere). So this re-teleports the
 habitat agent to each ALREADY-LOGGED pose and reads the semantic+depth
@@ -176,13 +176,16 @@ def step_miss_recall(visible_table, perceiver_set):
 
 
 def replay_run(run_id, split, allow_list, smoke_episodes=None, verbose=False):
-    """Replays every step of every episode in this run/split's traces.json.
-    Returns (per_step_records, summary_dict). per_step_records carries enough
-    detail for auditing (raw + canonical names on both sides)."""
-    traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.json")
+    """Replays every step of every episode in this run/split's traces.jsonl
+    (or legacy traces.json for old runs). Returns (per_step_records,
+    summary_dict). per_step_records carries enough detail for auditing (raw
+    + canonical names on both sides)."""
+    traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.jsonl")
+    if not os.path.exists(traces_path):
+        traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.json")
     if not os.path.exists(traces_path):
         return [], None
-    steps = M.load_json_array(traces_path)
+    steps = M.load_steps(traces_path)
     if not steps:
         return [], None
 
@@ -312,7 +315,7 @@ def main():
             print("=== {} ({}) / {} ===".format(run_id, cond_label, split))
             records, summary = replay_run(run_id, split, allow_list, verbose=False)
             if summary is None:
-                print("  no data (missing/empty traces.json) -- skipped")
+                print("  no data (missing/empty traces.jsonl/traces.json) -- skipped")
                 continue
             summary["condition_label"] = cond_label
             all_summaries.append(summary)

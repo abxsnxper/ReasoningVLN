@@ -162,10 +162,12 @@ def build_pool(run_id, splits, allow_list, verbose=False):
     pool = []
     per_split_counts = defaultdict(lambda: defaultdict(int))
     for split in splits:
-        traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.json")
+        traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.jsonl")
+        if not os.path.exists(traces_path):
+            traces_path = os.path.join(_PROJECT_ROOT, "outputs", run_id, split, "traces.json")
         if not os.path.exists(traces_path):
             continue
-        steps = pm.M.load_json_array(traces_path)
+        steps = pm.M.load_steps(traces_path)
         by_ep = defaultdict(list)
         for s in steps:
             by_ep[str(s["episode_id"])].append(s)
