@@ -1,0 +1,22 @@
+REASONER x PERCEPTION (2x2), val_unseen_multiscene, N = 44 episodes present in all four runs
+Ground truth = perfect perception within the 21-category vocabulary, not perfect scene understanding.
+
+  SR
+    qwen3vlplus  flash 0.000  GT 0.000  GT gain +0.000 [+0.000, +0.000]
+    qwen38max    flash 0.068  GT 0.045  GT gain -0.023 [-0.091, +0.045]
+    interaction (qwen38max gain - qwen3vlplus gain) -0.023 [-0.091, +0.045]
+
+  OSR
+    qwen3vlplus  flash 0.068  GT 0.114  GT gain +0.045 [+0.000, +0.114]
+    qwen38max    flash 0.091  GT 0.068  GT gain -0.023 [-0.114, +0.068]
+    interaction (qwen38max gain - qwen3vlplus gain) -0.068 [-0.205, +0.046]
+
+  NE
+    qwen3vlplus  flash 9.246  GT 8.643  GT gain -0.604 [-1.387, +0.133]
+    qwen38max    flash 8.867  GT 9.217  GT gain +0.351 [-0.423, +1.136]
+    interaction (qwen38max gain - qwen3vlplus gain) +0.954 [+0.069, +1.916]
+
+  frac_closed
+    qwen3vlplus  flash -0.092  GT -0.038  GT gain +0.054 [-0.034, +0.147]
+    qwen38max    flash -0.048  GT -0.099  GT gain -0.052 [-0.145, +0.044]
+    interaction (qwen38max gain - qwen3vlplus gain) -0.105 [-0.217, +0.001]

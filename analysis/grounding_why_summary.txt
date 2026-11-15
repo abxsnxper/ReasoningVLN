@@ -1,0 +1,117 @@
+TEST 1 -- NOISE CHECK (exploratory). 11 buildings, forward steps; per-building statistic = Spearman(confirmed-landmark count, single-step DTG change).
+
+(a) SPLIT-HALF RELIABILITY (200 random episode splits per building)
+  correlation across buildings between half-A and half-B Spearman: mean +0.793 (2.5-97.5% of splits +0.519..+0.941)
+  Spearman-Brown adjusted (full-data reliability): +0.885 (split range +0.683..+0.970)
+  per building: full-data Spearman, and the half-sample Spearman's 2.5-97.5% range across splits:
+    x8F5xyUWy9e  eps 197  fwd steps  5892  rho -0.417   half-sample range -0.48..-0.36
+    QUCTc6BB5sX  eps  16  fwd steps   677  rho -0.378   half-sample range -0.54..+0.08
+    Z6MFQCViBuw  eps  16  fwd steps   781  rho -0.355   half-sample range -0.51..-0.21
+    2azQ1b91cZZ  eps  16  fwd steps   769  rho -0.320   half-sample range -0.48..-0.03
+    zsNo4HB9uLZ  eps  15  fwd steps   624  rho -0.137   half-sample range -0.32..+0.19
+    TbHJrupSAjP  eps  16  fwd steps   669  rho -0.078   half-sample range -0.24..+0.08
+    X7HyMhZNoso  eps  16  fwd steps   737  rho -0.057   half-sample range -0.17..+0.05
+    EU6Fwq7SyZv  eps  16  fwd steps   651  rho +0.005   half-sample range -0.26..+0.31
+    pLe4wQe7qrG  eps  16  fwd steps   701  rho +0.120   half-sample range -0.07..+0.25
+    8194nk5LbLH  eps  16  fwd steps   815  rho +0.218   half-sample range -0.04..+0.38
+    oLBMNvg9in8  eps  16  fwd steps   682  rho +0.514   half-sample range +0.34..+0.64
+
+(b) RANDOM-EFFECTS POOLING (DerSimonian-Laird on Fisher z)
+  episode-cluster bootstrap SEs        pooled -0.081 [-0.269, +0.114]  I^2 94%  tau 0.32
+  step-level SEs (steps independent)   pooled -0.082 [-0.271, +0.112]  I^2 99%  tau 0.33
+  episode-bootstrap SE / step-level SE per building: median 2.6x (range 1.6x..3.8x)
+
+ROBUSTNESS of (a), same 200 splits, dropping the extreme buildings:
+  all 11                   split-half r +0.793  Spearman-Brown +0.885  (splits +0.52..+0.94)
+  without x8F5xyUWy9e      split-half r +0.764  Spearman-Brown +0.866  (splits +0.45..+0.94)
+  without oLBMNvg9in8      split-half r +0.668  Spearman-Brown +0.801  (splits +0.26..+0.92)
+  without both extremes    split-half r +0.595  Spearman-Brown +0.746  (splits +0.25..+0.88)
+
+TEST 1 -- PLAIN LANGUAGE (exploratory)
+The building-to-building differences are NOT noise. Splitting each building's episodes into two
+random halves, the halves rank the buildings the same way (r = 0.79; reliability 0.89 after the
+Spearman-Brown adjustment), and this survives dropping the two extreme buildings (0.75). With honest
+episode-clustered standard errors -- 2.6x larger than the step-level ones -- heterogeneity is still
+very high (I^2 94% vs 99%) and the pooled link stays near zero (-0.08 [-0.27, +0.11]). So each building
+has a stable, building-specific grounding-progress relationship; the average across buildings is
+weak; and the moderator analysis showed the six building features don't explain which is which.
+That makes "noise" an unlikely explanation and leaves the situational explanations in tests 2-3
+(heading alignment, on-route vs off-route landmarks) worth running.
+Note: the pooled estimate differs slightly from numeric_summary.md (-0.077, I^2 91%) because here
+x8F5xyUWy9e pools its val_unseen episodes with its multiscene ones (197 episodes vs 16).
+
+TESTS 2 + 3 (exploratory). 17791 steps with a valid path (0 without), 12998 forward steps.
+  sanity check (heading convention): forward steps aligned within 30 deg change DTG by -0.200 m on average (n=1549), misaligned by +0.030 m (n=11449)
+
+TEST 2a -- P(aligned) by grounding, per building (all steps with a path)
+  x8F5xyUWy9e  P(aligned|grounded) 0.47  P(aligned|not) 0.07  diff +0.40   (steps 8928, grounded 31%)
+  QUCTc6BB5sX  P(aligned|grounded) 0.00  P(aligned|not) 0.00  diff +0.00   (steps 862, grounded 28%)
+  Z6MFQCViBuw  P(aligned|grounded) 0.14  P(aligned|not) 0.00  diff +0.14   (steps 914, grounded 22%)
+  2azQ1b91cZZ  P(aligned|grounded) 0.14  P(aligned|not) 0.04  diff +0.10   (steps 960, grounded 55%)
+  zsNo4HB9uLZ  P(aligned|grounded) 0.05  P(aligned|not) 0.01  diff +0.04   (steps 792, grounded 44%)
+  TbHJrupSAjP  P(aligned|grounded) 0.15  P(aligned|not) 0.07  diff +0.08   (steps 797, grounded 29%)
+  X7HyMhZNoso  P(aligned|grounded) 0.14  P(aligned|not) 0.05  diff +0.09   (steps 960, grounded 14%)
+  EU6Fwq7SyZv  P(aligned|grounded) 0.16  P(aligned|not) 0.05  diff +0.11   (steps 884, grounded 54%)
+  pLe4wQe7qrG  P(aligned|grounded) 0.06  P(aligned|not) 0.02  diff +0.04   (steps 871, grounded 27%)
+  8194nk5LbLH  P(aligned|grounded) 0.00  P(aligned|not) 0.02  diff -0.02   (steps 960, grounded 9%)
+  oLBMNvg9in8  P(aligned|grounded) 0.00  P(aligned|not) 0.00  diff +0.00   (steps 863, grounded 46%)
+  pooled       P(aligned|grounded) 0.27  P(aligned|not) 0.05
+
+TEST 2b -- forward steps: DTG change ~ confirmed count [+ alignment], episode fixed effects; pooled CIs by resampling buildings, per-building CIs by resampling episodes
+  pooled       g alone -0.0196 [-0.0292, +0.0079] | + aligned -0.0072 [-0.0151, +0.0151] (shrink 64%) | + cos(angle) +0.0022 (shrink 111%)
+  2azQ1b91cZZ  g alone +0.0019 [-0.0298, +0.0205] | + aligned -0.0019 [-0.0207, +0.0143] (shrink 197%) | + cos(angle) +0.0008 (shrink 60%)
+  8194nk5LbLH  g alone +0.0109 [-0.0131, +0.0426] | + aligned +0.0109 [-0.0132, +0.0427] (shrink -0%) | + cos(angle) +0.0106 (shrink 3%)
+  EU6Fwq7SyZv  g alone +0.0006 [-0.0165, +0.0298] | + aligned +0.0150 [+0.0031, +0.0350] (shrink -2358%) | + cos(angle) +0.0022 (shrink -254%)
+  QUCTc6BB5sX  g alone +0.0220 [-0.1021, +0.0643] | + aligned n/a [n/a, n/a] (shrink n/a) | + cos(angle) +0.0069 (shrink 69%)
+  TbHJrupSAjP  g alone -0.0087 [-0.0471, +0.0131] | + aligned +0.0021 [-0.0213, +0.0189] (shrink 124%) | + cos(angle) +0.0234 (shrink 368%)
+  X7HyMhZNoso  g alone -0.0526 [-0.0678, -0.0393] | + aligned -0.0414 [-0.0508, -0.0046] (shrink 21%) | + cos(angle) +0.0155 (shrink 129%)
+  Z6MFQCViBuw  g alone -0.0384 [-0.0962, -0.0326] | + aligned -0.0386 [-0.0642, -0.0235] (shrink -1%) | + cos(angle) -0.0150 (shrink 61%)
+  oLBMNvg9in8  g alone +0.0550 [+0.0384, +0.0741] | + aligned n/a [n/a, n/a] (shrink n/a) | + cos(angle) +0.0410 (shrink 25%)
+  pLe4wQe7qrG  g alone +0.0031 [-0.0265, +0.0293] | + aligned +0.0168 [-0.0115, +0.0414] (shrink -448%) | + cos(angle) +0.0125 (shrink -309%)
+  x8F5xyUWy9e  g alone -0.0317 [-0.0389, -0.0244] | + aligned -0.0170 [-0.0227, -0.0110] (shrink 46%) | + cos(angle) -0.0024 (shrink 92%)
+  zsNo4HB9uLZ  g alone -0.0000 [-0.0219, +0.0304] | + aligned +0.0074 [-0.0104, +0.0289] (shrink 20380%) | + cos(angle) +0.0216 (shrink 59218%)
+
+TEST 3 -- forward steps: DTG change ~ on-route count + off-route count (confirmed landmarks; on-route = a visible instance within 1.5 m of the geodesic path ahead), episode fixed effects
+  confirmed landmarks on forward steps: on-route 5952 (55%), off-route 4904
+  pooled       on-route -0.0242 [-0.0297, +0.0261]   off-route -0.0125 [-0.0294, +0.0076]   (on-route share 55%)
+  2azQ1b91cZZ  on-route -0.0006 [-0.0260, +0.0412]   off-route +0.0028 [-0.0417, +0.0303]   (on-route share 35%)
+  8194nk5LbLH  on-route +0.0552 [-0.0037, +0.0894]   off-route +0.0086 [-0.0102, +0.0423]   (on-route share 7%)
+  EU6Fwq7SyZv  on-route +0.0547 [+0.0363, +0.0901]   off-route -0.0083 [-0.0227, +0.0250]   (on-route share 16%)
+  QUCTc6BB5sX  on-route +0.1765 [+0.1765, +0.1765]   off-route +0.0206 [-0.1044, +0.0624]   (on-route share 0%)
+  TbHJrupSAjP  on-route +0.0348 [-0.0164, +0.0474]   off-route -0.0203 [-0.0516, -0.0047]   (on-route share 23%)
+  X7HyMhZNoso  on-route -0.0549 [-0.0733, -0.0419]   off-route -0.0090 [-0.0124, +0.0017]   (on-route share 96%)
+  Z6MFQCViBuw  on-route -0.0375 [-0.0592, -0.0350]   off-route -0.0410 [-0.1008, -0.0200]   (on-route share 64%)
+  oLBMNvg9in8  on-route +0.0521 [+0.0301, +0.0750]   off-route +0.0579 [+0.0303, +0.0960]   (on-route share 56%)
+  pLe4wQe7qrG  on-route +0.0264 [-0.0486, +0.0919]   off-route -0.0074 [-0.0514, +0.0320]   (on-route share 26%)
+  x8F5xyUWy9e  on-route -0.0298 [-0.0375, -0.0218]   off-route -0.0403 [-0.0551, -0.0292]   (on-route share 79%)
+  zsNo4HB9uLZ  on-route -0.0445 [-0.0973, +0.0980]   off-route +0.0088 [-0.0083, +0.0256]   (on-route share 13%)
+
+NOTES ON READING TESTS 2-3
+- "shrink" percentages are only meaningful where the grounding coefficient alone is clearly non-zero
+  (pooled, x8F5xyUWy9e, X7HyMhZNoso, Z6MFQCViBuw, oLBMNvg9in8); elsewhere the base is ~0 and the
+  percentages explode (e.g. zsNo4HB9uLZ 20380%) -- ignore those.
+- Alignment is rare: 1549 of 12998 forward steps (12%) point within 30 deg of the path; outside
+  x8F5xyUWy9e it is 0-16% of steps, and never occurs in QUCTc6BB5sX or oLBMNvg9in8 (binary model n/a).
+- QUCTc6BB5sX has no on-route landmarks (share 0%), so its on-route coefficient is degenerate.
+
+PLAIN LANGUAGE, ALL THREE TESTS (exploratory)
+1. Noise: ruled out. Building differences replicate across random halves of the episodes
+   (reliability 0.89; 0.75 without the two extreme buildings) and heterogeneity stays at I^2 94%
+   with episode-clustered SEs.
+2. Heading marker: partly supported. Confirmed landmarks go with facing along the route (pooled
+   P(aligned) 0.27 when grounded vs 0.05 when not; positive in 9 of 11 buildings). Adding alignment
+   shrinks the pooled grounding coefficient by 64% (binary) and removes it entirely with the
+   continuous angle; in the val_unseen building x8F5xyUWy9e -- which drives the strong single-building
+   result -- it shrinks 46% / 92%. So where grounding tracks progress, much of it is because seeing
+   recognisable objects coincides with facing the right way. But it does NOT explain the other end:
+   the building where grounding goes with moving AWAY from the goal (oLBMNvg9in8, +0.055) never has an
+   aligned step, and in X7HyMhZNoso and Z6MFQCViBuw most of the (negative) coefficient survives
+   alignment with the binary measure.
+3. On-route vs off-route landmarks: not supported. Pooled, both counts have CIs spanning zero
+   (on-route -0.024 [-0.030, +0.026]; off-route -0.013 [-0.029, +0.008]); per building there is no
+   consistent pattern (x8F5xyUWy9e: off-route landmarks track progress at least as strongly; oLBMNvg9in8:
+   both positive; EU6Fwq7SyZv: on-route positive, off-route null). Whether a seen landmark lies on the
+   path does not decide whether seeing it helps.
+Overall: the building-specific link is real (not noise) and is largely a heading marker where it is
+strong and negative, but no tested explanation accounts for buildings where it is null or positive.
+Correlational; 11 buildings, 10 with 16 episodes each; x8F5xyUWy9e contributes half the steps.

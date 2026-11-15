@@ -1,0 +1,37 @@
+REASONER DAgger DATASET (iteration 1) -- reasoner_ft rollouts on R2R-CE TRAIN, beta=0.5 expert mixing,
+ground-truth perception + region line + progress memory, 'Current step: t/150', loop-breakers off, 60-step cap.
+Merged with the original raw pool (data/reasoner_sft/raw_pool.jsonl.gz). No val_unseen/multiscene scene (asserted).
+
+COLLECTION
+  episodes 400 in 57 scenes | states 20512 | ends {'stop_by_model': 153, 'cap': 147, 'stop_by_expert': 100}
+  unannotated-area filter dropped: DAgger 62 episodes, raw pool 447 episodes
+  acted: {'model': 8767, 'expert': 8669}
+
+DAgger POOL (after filter, train+val episodes): 17436 states
+  mid-spin (last 3 executed actions = same-direction turn): 2690
+  disagreements: 8284 (47.5%) -- {'turn_vs_forward': 1459, 'wrong_direction_turn': 1989, 'forward_vs_turn': 4504, 'false_stop': 214, 'missed_stop': 118}
+
+FINAL TRAIN SET: 14721 examples (2292 episodes) | target T = 14160 (--fit-stop: T = all STOP examples / 0.15; on-route filler shrunk)
+  source A_on_route     6841 ( 46.5%)
+  source B_off_route      14 (  0.1%)
+  source C_dagger       7866 ( 53.4%)
+  DAgger + off-route         7880 ( 53.5%)   (target >= 30%)
+  label  move_forward   6372 ( 43.3%)
+  label  stop           2124 ( 14.4%)
+  label  turn_left      2760 ( 18.7%)
+  label  turn_right     3465 ( 23.5%)
+  STOP from DAgger 144 / raw pool 1980
+  near-goal (DTG <= 3 m) non-STOP   1684 ( 11.4%)   (cap 25%)
+
+  mid-spin states (all sources, from 'Recent actions'):   1501 ( 10.2%)
+  mid-spin DAgger states                                 1284 (  8.7%)
+  DAgger disagreement states                             7835 ( 53.2%)
+    model turn, expert forward       1384 (  9.4%)   of which mid-spin 482
+    model forward, expert turn       4237 ( 28.8%)   of which mid-spin 85
+    wrong-direction turn             1895 ( 12.9%)   of which mid-spin 716
+    missed stop (expert stop)         113 (  0.8%)   of which mid-spin 0
+    false stop (model stop)           206 (  1.4%)   of which mid-spin 1
+  DAgger states where the model acted 3968 / the expert acted 3898
+
+VAL SET: 1624 examples = original val 695 (unchanged; its 143 episodes held out of train) + DAgger val 929 (17 episodes)
+  Accuracy on the original val set (data/reasoner_sft/val.jsonl) stays comparable with reasoner_ft.

@@ -151,9 +151,8 @@ def episode_outcomes(episodes_path, traces_path, max_steps=60):
     out = {}
     if episodes_path and os.path.exists(episodes_path):
         for e in M.load_jsonl(episodes_path):
-            d = e.get("metrics", {}).get("distance_to_goal")
             out[str(e["episode_id"])] = {
-                "success": bool(d is not None and d <= SUCCESS_RADIUS),
+                "success": bool(M.r2r_success(e)),
                 "steps": e.get("metrics", {}).get("steps"),
                 "stopped": bool(e.get("metrics", {}).get("stopped")),
                 "reconstructed": False,
@@ -169,7 +168,8 @@ def episode_outcomes(episodes_path, traces_path, max_steps=60):
         last = ep_steps[-1]
         d = last.get("habitat_metrics", {}).get("distance_to_goal")
         out[eid] = {
-            "success": bool(d is not None and d <= SUCCESS_RADIUS),
+            # R2R-CE; last step's DTG is pre-action, which equals final DTG when it's a stop
+            "success": bool(last.get("action") == "stop" and d is not None and d <= SUCCESS_RADIUS),
             "steps": len(ep_steps),
             "stopped": bool(last.get("action") == "stop"),
             "reconstructed": True,

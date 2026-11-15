@@ -1,0 +1,114 @@
+DAgger REASONER ACTION ACCURACY (held out by episode; temperature 0, max_tokens 600, wenxiao).
+reasoner_dagger = checkpoint-200 (best val loss), reasoner_dagger_last = checkpoint-1842.
+
+====================================================================================================
+VAL SET: original (original SFT val, 695 expert-route examples -- comparable with reasoner_ft)
+
+reasoner_dagger on val.jsonl (695 examples): accuracy 40.6%; invalid/unparseable outputs 0
+  stop          n= 103  recall 58.3%   precision 45.5%
+  move_forward  n= 302  recall 63.9%   precision 49.6%
+  turn_left     n= 157  recall 10.8%   precision 17.2%
+  turn_right    n= 133  recall 9.0%   precision 16.0%
+  confusion (rows = expert label, cols = model):
+                           stop  move_forward     turn_left    turn_right       INVALID
+    stop                     60            20            13            10             0
+    move_forward             47           193            37            25             0
+    turn_left                16            96            17            28             0
+    turn_right                9            80            32            12             0
+
+reasoner_dagger_last on val.jsonl (695 examples): accuracy 47.1%; invalid/unparseable outputs 0
+  stop          n= 103  recall 78.6%   precision 42.2%
+  move_forward  n= 302  recall 72.5%   precision 52.4%
+  turn_left     n= 157  recall 6.4%   precision 31.2%
+  turn_right    n= 133  recall 12.8%   precision 32.1%
+  confusion (rows = expert label, cols = model):
+                           stop  move_forward     turn_left    turn_right       INVALID
+    stop                     81            17             2             3             0
+    move_forward             69           219             6             8             0
+    turn_left                28            94            10            25             0
+    turn_right               14            88            14            17             0
+
+reasoner_ft on val.jsonl (695 examples): accuracy 63.5%; invalid/unparseable outputs 0
+  stop          n= 103  recall 53.4%   precision 58.5%
+  move_forward  n= 302  recall 82.8%   precision 60.7%
+  turn_left     n= 157  recall 43.3%   precision 61.3%
+  turn_right    n= 133  recall 51.1%   precision 87.2%
+  confusion (rows = expert label, cols = model):
+                           stop  move_forward     turn_left    turn_right       INVALID
+    stop                     55            45             3             0             0
+    move_forward             25           250            18             9             0
+    turn_left                10            78            68             1             0
+    turn_right                4            39            22            68             0
+
+qwen-vl-4b-base on val.jsonl (695 examples): accuracy 35.0%; invalid/unparseable outputs 0
+  stop          n= 103  recall 14.6%   precision 25.4%
+  move_forward  n= 302  recall 56.6%   precision 44.5%
+  turn_left     n= 157  recall 24.2%   precision 26.8%
+  turn_right    n= 133  recall 14.3%   precision 17.3%
+  confusion (rows = expert label, cols = model):
+                           stop  move_forward     turn_left    turn_right       INVALID
+    stop                     15            46            22            20             0
+    move_forward             24           171            63            44             0
+    turn_left                13            79            38            27             0
+    turn_right                7            88            19            19             0
+
+  paired McNemar exact vs reasoner_ft (model-only right / ft-only right):
+    reasoner_dagger        acc 40.6% vs 63.5%   43/202  p=7.98e-26
+    reasoner_dagger_last   acc 47.1% vs 63.5%   61/175  p=6.07e-14
+    qwen-vl-4b-base        acc 35.0% vs 63.5%   57/255  p=4.76e-31
+
+====================================================================================================
+VAL SET: dagger (929 DAgger val states from 17 held-out episodes)
+
+reasoner_dagger on val.jsonl (929 examples): accuracy 42.9%; invalid/unparseable outputs 0
+  stop          n=   5  recall 0.0%   precision 0.0%
+  move_forward  n= 427  recall 60.7%   precision 56.3%
+  turn_left     n= 256  recall 30.9%   precision 33.6%
+  turn_right    n= 241  recall 25.3%   precision 30.3%
+  confusion (rows = expert label, cols = model):
+                           stop  move_forward     turn_left    turn_right       INVALID
+    stop                      0             3             2             0             0
+    move_forward             17           259            78            73             0
+    turn_left                 3           107            79            67             0
+    turn_right               13            91            76            61             0
+
+reasoner_dagger_last on val.jsonl (929 examples): accuracy 33.2%; invalid/unparseable outputs 0
+  stop          n=   5  recall 60.0%   precision 4.5%
+  move_forward  n= 427  recall 37.2%   precision 41.4%
+  turn_left     n= 256  recall 32.0%   precision 27.8%
+  turn_right    n= 241  recall 26.6%   precision 34.8%
+  confusion (rows = expert label, cols = model):
+                           stop  move_forward     turn_left    turn_right       INVALID
+    stop                      3             0             2             0             0
+    move_forward             37           159           157            74             0
+    turn_left                 7           121            82            46             0
+    turn_right               19           104            54            64             0
+
+reasoner_ft on val.jsonl (929 examples): accuracy 51.1%; invalid/unparseable outputs 0
+  stop          n=   5  recall 0.0%   precision 0.0%
+  move_forward  n= 427  recall 80.8%   precision 55.4%
+  turn_left     n= 256  recall 20.7%   precision 37.9%
+  turn_right    n= 241  recall 32.0%   precision 49.0%
+  confusion (rows = expert label, cols = model):
+                           stop  move_forward     turn_left    turn_right       INVALID
+    stop                      0             5             0             0             0
+    move_forward              6           345            38            38             0
+    turn_left                 1           160            53            42             0
+    turn_right                2           113            49            77             0
+
+qwen-vl-4b-base on val.jsonl (929 examples): accuracy 37.4%; invalid/unparseable outputs 0
+  stop          n=   5  recall 0.0%   precision 0.0%
+  move_forward  n= 427  recall 65.1%   precision 44.8%
+  turn_left     n= 256  recall 15.6%   precision 29.0%
+  turn_right    n= 241  recall 12.0%   precision 19.9%
+  confusion (rows = expert label, cols = model):
+                           stop  move_forward     turn_left    turn_right       INVALID
+    stop                      0             2             1             2             0
+    move_forward             15           278            70            64             0
+    turn_left                 8           157            40            51             0
+    turn_right                2           183            27            29             0
+
+  paired McNemar exact vs reasoner_ft (model-only right / ft-only right):
+    reasoner_dagger        acc 42.9% vs 51.1%   141/217  p=6.96e-05
+    reasoner_dagger_last   acc 33.2% vs 51.1%   177/344  p=2.21e-13
+    qwen-vl-4b-base        acc 37.4% vs 51.1%   112/240  p=7.67e-12

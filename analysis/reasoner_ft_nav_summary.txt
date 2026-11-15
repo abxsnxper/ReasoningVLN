@@ -1,0 +1,39 @@
+FINE-TUNED vs BASE 4B REASONER -- navigation, 44 paired multiscene episodes (11 buildings), ground-truth perception, region line, progress memory, 150 steps, rotation-break 13 (oscillation guard mixed-only).
+Correlational comparison of two models on the same episodes; parse failures: ft 0, base 1.
+
+                         reasoner_ft    base 4B   paired test
+  SR                          0.000      0.045   McNemar exact: ft-only 0 / base-only 2  p=0.5
+  OSR                         0.000      0.091   McNemar exact: ft-only 0 / base-only 4  p=0.125
+  final distance (m)          8.257      8.917   diff (ft - base) -0.660 [-1.529, +0.212]  Wilcoxon p=0.0966
+  fraction closed            -0.001     -0.068   diff (ft - base) +0.067 [-0.036, +0.169]  Wilcoxon p=0.135
+  steps used                 14.000    105.909   diff (ft - base) -91.909 [-109.159, -73.295]  Wilcoxon p=2.44e-08
+  steps to reach 3 m           0/44       4/44   among 4 episodes either reached: median 150 vs 41 (censored at 150)
+
+STOPS
+  reasoner_ft  ended with stop 44/44 | own (reasoner) stops 0 of which within 3 m 0 | forced by loop-breaker 44 (rotation 44, oscillation 0) | forced stops at step 13 44 | all stops within 3 m 0
+  base 4B      ended with stop 17/44 | own (reasoner) stops 12 of which within 3 m 2 | forced by loop-breaker 5 (rotation 1, oscillation 4) | forced stops at step 13 0 | all stops within 3 m 2
+
+MULTI-FLOOR vs SINGLE-FLOOR
+  multi-floor   n=10  SR ft 0.000 / base 0.000  OSR ft 0.000 / base 0.000  final distance ft 8.09 / base 10.10  forced stops ft 10 / base 0
+  single-floor  n=34  SR ft 0.000 / base 0.059  OSR ft 0.000 / base 0.118  final distance ft 8.31 / base 8.57  forced stops ft 34 / base 5
+
+PLAIN LANGUAGE
+The fine-tuned reasoner does not navigate. In all 44 episodes it turns left 13 times in place and is
+stopped by the same-direction loop-breaker at step 13; it never moves, never stops on its own, and
+never comes within 3 m of a goal (SR 0, OSR 0). Its slightly smaller final distance (8.26 vs 8.92 m)
+and near-zero fraction closed are artefacts of standing still -- the base model wanders and ends a
+little farther away on average -- not better navigation. The zero-shot base 4B reaches the goal area
+in 4/44 episodes and succeeds in 2/44, stops on its own 12 times (2 within 3 m), and is force-stopped
+5 times (mostly the dithering guard). Paired differences in SR and OSR are not significant at N=44
+(p=0.5 and 0.125). Neither model reaches any multi-floor goal.
+Why the fine-tuned model fails, despite 63.5% held-out action accuracy (vs 35.0% for the base): the
+expert opens 91% of training episodes with a turn-around of up to 12 turns and stops turning when its
+heading matches the shortest path -- information that is not in the reasoner's text input. The model
+therefore learned to start by turning but has no signal for when to stop. Per-step imitation accuracy
+did not translate into a working closed-loop policy. A next training round would need on-policy data
+(label the states the fine-tuned model actually reaches, including mid-spin) or an observable route
+cue in the prompt (oracle information, to be reported as such).
+Settings: ground-truth perception, region line, progress memory, 150 steps, rotation-break 13
+(oscillation guard mixed-only), qwen-vl-4b-base and reasoner_ft (LoRA checkpoint-800) on wenxiao.
+The base run was interrupted after 12 episodes; the remaining 32 were run into _part2a/_part2b from a
+manifest of the missing episodes (no episode duplicated; asserted). One base step failed to parse.

@@ -1,0 +1,66 @@
+REGION CHECK -- would a room/region label have signalled arrival? (ms150 run, 12 arrival episodes)
+Region = smallest MP3D semantic-scene region whose AABB contains the agent position lifted 0.5 m above the floor ('none' if none). Read-only; positions from the logged agent poses.
+
+MAPPING (manual; only phrases naming a room are mapped):
+  ep 100   'beside the plants'                            -> not a room   (object / not a room)
+  ep 555   'massage room'                                 -> spa/sauna    ('massage room' -> spa/sauna)
+  ep 147   'the short hallway between the two doors'      -> hallway      ('short hallway' -> hallway)
+  ep 1553  'the wooden pillar next to the stairs'         -> not a room   (object / not a room)
+  ep 1317  'the pool table'                               -> not a room   (object / not a room)
+  ep 344   'the red rug'                                  -> not a room   (object / not a room)
+  ep 1675  'just outside the laundry room and bathroom'   -> not a room   ('just outside the laundry room and bathroom': goal is OUTSIDE named rooms)
+  ep 1627  'Wait here.'                                   -> not a room   ('Wait here.' after 'Enter the room': room never named)
+  ep 261   'the white carpet'                             -> not a room   (object / not a room)
+  ep 931   'the hall next to the ovens'                   -> hallway      ('the hall' -> hallway)
+  ep 412   'wooden rafter'                                -> not a room   (object / not a room)
+  ep 1584  'the wooden barrier on the opposite corner'    -> not a room   (object / not a room)
+
+PER EPISODE (near = steps with DTG <= 3.0 m):
+  ep    vocab mapped       goal region                near match all-step match   match >3 m   regions at near-goal steps
+  100   in    not a room   spa/sauna                      0/79           0/150             0   lounge 53, spa/sauna 26
+  555   OOV   spa/sauna    spa/sauna                      0/19           0/150             0   hallway 19
+  147   OOV   hallway      hallway                       59/59         138/150            79   hallway 59
+  1553  OOV   not a room   entryway/foyer/lobby           0/60           0/150             0   living room 37, entryway/foyer/lobby 11, stairs 9
+  1317  in    not a room   none                           0/37           0/150             0   living room 37
+  344   OOV   not a room   hallway                        0/25           0/150             0   lounge 22, hallway 3
+  1675  OOV   not a room   hallway                        0/6            0/150             0   hallway 5, stairs 1
+  1627  OOV   not a room   hallway                        0/55           0/150             0   hallway 33, familyroom/lounge 22
+  261   OOV   not a room   closet                         0/48           0/150             0   closet 21, bathroom 20, bedroom 7
+  931   OOV   hallway      hallway                        0/5           97/150            97   kitchen 5
+  412   OOV   not a room   other room                     0/123          0/150             0   other room 123
+  1584  OOV   not a room   other room                     0/7            0/150             0   other room 7
+
+SUMMARY, 10 out-of-vocabulary arrivals: 3 name a mappable room, 7 do not (5 objects, 2 room-like but not mappable).
+  ep 555: region label matches on 0/19 near-goal steps; of all 0 matching steps, 0 within 3 m (nan% specific) and 0 farther away; goal itself in 'spa/sauna'
+  ep 147: region label matches on 59/59 near-goal steps; of all 138 matching steps, 59 within 3 m (43% specific) and 79 farther away; goal itself in 'hallway'
+  ep 931: region label matches on 0/5 near-goal steps; of all 97 matching steps, 0 within 3 m (0% specific) and 97 farther away; goal itself in 'hallway'
+  In-vocabulary arrivals (2): both destinations are objects (plants, pool table) -> not mappable to a room; goal regions: ep 100 'spa/sauna', ep 1317 'none'.
+
+Where a "stop when my region label matches the destination room" trigger would FIRST fire:
+  ep 147: step 0, 7.24 m from the goal -- the start is already inside the same hallway region
+          (instance 0_17) that holds every near-goal step.
+  ep 931: step 53, 5.31 m from the goal -- in a different hallway (0_9); at the near-goal steps
+          the agent stands in the kitchen region (0_3), next to the ovens.
+  ep 555: never -- the agent got within 3 m of the massage room but stayed in the hallway outside.
+
+PLAIN LANGUAGE
+A room/region label would almost certainly NOT have let the reasoner recognise arrival in these
+episodes. Only 3 of the 10 out-of-vocabulary destinations name a room at all; the other 7 are
+objects (a rug, a rafter, a pillar, a carpet, a barrier) or rooms the instruction never names. Of
+the 3 rooms, the label agrees with the destination at the near-goal steps in only one (ep 147),
+and there it is not specific: 79 of its 138 matching steps are more than 3 m from the goal, and a
+trigger would have fired at the very first step. In ep 931 the label never matches near the goal
+(the near-goal positions fall in the kitchen region) but does match 97 times farther away; in
+ep 555 the agent was close but outside the room, so the label correctly never matched. Net: a
+region-category trigger converts 0 of the 10 arrivals and fires early in 2 of the 3 room episodes.
+Region categories are too coarse (a house has several hallways; R2R's 3 m radius often ends in a
+neighbouring region) to serve as an arrival signal; knowing WHICH region instance holds the goal
+would help, but that is oracle information.
+
+Data note: a bug in my episode loading (assigning env._episode_iterator is ignored on the first
+reset after the environment is built, which loads the dataset's first episode instead) is fixed
+here with habitat's public current_episode setter plus an assertion, and every episode's goal is
+now checked (walking distance from the logged start == logged start DTG; passed for all 12).
+Only the goal region of ep 100 changed (now spa/sauna). Earlier re-rendering results (stop
+verifier, panorama) were unaffected: the wrongly loaded first episode is in the same building as
+ep 100, and those runs' pose and landmark-list checks passed on every step.

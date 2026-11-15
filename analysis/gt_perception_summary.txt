@@ -1,0 +1,22 @@
+GROUND-TRUTH PERCEPTION vs FLASH PERCEIVER -- paired, val_unseen, reasoner qwen3vlplus
+1 scene(s): x8F5xyUWy9e.glb
+This is perfect perception WITHIN THE 21-CATEGORY VOCABULARY, not perfect understanding of
+the scene: out-of-vocabulary objects and unannotated mesh regions are invisible to both arms.
+Reasoner, seed, prompts and all settings are identical; only the landmark list differs.
+
+--- all paired episodes (N = 40 paired episodes) ---
+  SR   flash 0.050 [0.000, 0.125]  GT 0.000 [0.000, 0.000]  McNemar exact: GT-only 0 / flash-only 2  p=0.5
+  OSR  flash 0.250 [0.125, 0.400]  GT 0.150 [0.050, 0.275]  McNemar exact: GT-only 5 / flash-only 9  p=0.424
+  NE          flash 7.095  GT 7.225  paired diff (GT - flash) +0.130 [-1.206, +1.437]  Wilcoxon p=0.931
+  frac_closed flash 0.118  GT 0.083  paired diff (GT - flash) -0.035 [-0.198, +0.131]  Wilcoxon p=0.879
+  SPL         flash 0.042  GT 0.000  paired diff (GT - flash) -0.042 [-0.109, +0.000]  Wilcoxon p=0.18
+  length      flash 43.900  GT 57.325  paired diff (GT - flash) +13.425 [+7.625, +19.675]  Wilcoxon p=0.000413
+
+--- stop analysis (ground-truth run) ---
+  reached <= 3.0 m but never stopped within it: 6/40
+  stopped > 3.0 m from the goal:                  10/40
+  steps within 3.0 m of goal: 66 (stop on 0.0%)
+    of those in episodes with an in-vocab goal (40): goal category in list on 30.0%
+    reasoner stopped on 0 of the 12 goal-visible steps
+  goal object NOT in the 21-category vocabulary: 9/40 episodes (heuristic: last sentence of the instruction; audit goal_clause in the CSV)
+  blank GT frames (whole view one semantic id: wall contact OR unannotated mesh, see blank_frame_audit): mean 24.3% of steps; 7/40 episodes above 50%

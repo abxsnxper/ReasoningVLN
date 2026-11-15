@@ -1,0 +1,52 @@
+DAgger vs FINE-TUNED vs BASE 4B REASONER -- closed-loop navigation, 44 paired multiscene episodes (11 buildings),
+ground-truth perception, region line, progress memory, 150 steps, rotation-break 13 (oscillation guard mixed-only).
+reasoner_dagger = DAgger iteration 1, checkpoint-200 (best val loss; chosen by action accuracy on the DAgger val states).
+Parse failures: reasoner_dagger 0, reasoner_ft 0, base_4b 1
+
+                              reasoner_dagger      reasoner_ft          base_4b
+  spin-stop share                   0/44 (0%)     44/44 (100%)        1/44 (2%)
+  oscillation-stop share          31/44 (70%)        0/44 (0%)        4/44 (9%)
+  forced stop (any breaker)       31/44 (70%)     44/44 (100%)       5/44 (11%)
+  own (reasoner) stop             13/44 (30%)        0/44 (0%)      12/44 (27%)
+  stop within 3 m                   1/44 (2%)        0/44 (0%)        2/44 (5%)
+  own stop within 3 m               1/44 (2%)        0/44 (0%)        2/44 (5%)
+  SR                                1/44 (2%)        0/44 (0%)        2/44 (5%)
+  OSR                               2/44 (5%)        0/44 (0%)        4/44 (9%)
+  final distance (m)                    8.662            8.257            8.917
+  fraction closed                      -0.043           -0.001           -0.068
+  steps used                           21.500           14.000          105.909
+
+PAIRED TESTS (reasoner_dagger vs each; McNemar exact for binary, Wilcoxon + episode bootstrap 95% CI for continuous)
+  vs reasoner_ft
+    spin stop            dagger-only  0 / reasoner_ft-only 44  p=1.14e-13
+    SR                   dagger-only  1 / reasoner_ft-only  0  p=1
+    OSR                  dagger-only  2 / reasoner_ft-only  0  p=0.5
+    stop within 3 m      dagger-only  1 / reasoner_ft-only  0  p=1
+    final distance (m)   diff (dagger - reasoner_ft) +0.405 [-0.411, +1.240]  Wilcoxon p=0.177
+    fraction closed      diff (dagger - reasoner_ft) -0.042 [-0.128, +0.045]  Wilcoxon p=0.221
+    steps used           diff (dagger - reasoner_ft) +7.500 [+0.977, +14.501]  Wilcoxon p=0.867
+  vs base_4b
+    spin stop            dagger-only  0 / base_4b-only  1  p=1
+    SR                   dagger-only  0 / base_4b-only  1  p=1
+    OSR                  dagger-only  1 / base_4b-only  3  p=0.625
+    stop within 3 m      dagger-only  0 / base_4b-only  1  p=1
+    final distance (m)   diff (dagger - base_4b) -0.255 [-1.078, +0.586]  Wilcoxon p=0.285
+    fraction closed      diff (dagger - base_4b) +0.026 [-0.070, +0.121]  Wilcoxon p=0.291
+    steps used           diff (dagger - base_4b) -84.409 [-102.730, -65.181]  Wilcoxon p=1.92e-09
+
+MULTI-FLOOR vs SINGLE-FLOOR
+  multi-floor   n=10  reasoner_dagger SR 0.000 OSR 0.100 NE 9.09 spin 0 | reasoner_ft SR 0.000 OSR 0.000 NE 8.09 spin 10 | base_4b SR 0.000 OSR 0.000 NE 10.10 spin 0
+  single-floor  n=34  reasoner_dagger SR 0.029 OSR 0.029 NE 8.53 spin 0 | reasoner_ft SR 0.000 OSR 0.000 NE 8.31 spin 34 | base_4b SR 0.059 OSR 0.118 NE 8.57 spin 1
+
+PLAIN LANGUAGE
+DAgger removed the spin but not the underlying failure. reasoner_ft spun in place in all 44 episodes until
+the same-direction breaker stopped it at step 13. reasoner_dagger never spins (0/44). Instead, in 30 of 44
+episodes it alternates left and right at the start and the mixed-direction breaker stops it at step 7
+(31/44 oscillation stops in total, one at step 71). This is the same missing-heading problem in a different
+form: the model still cannot tell from its text input which way to face. In the other 13 episodes it moves
+and stops on its own, but only once within 3 m (an SR success at 0.17 m). Its other own stops are 3.4-20 m
+from the goal. SR 1/44 and OSR 2/44 are not distinguishable from reasoner_ft (0/44, 0/44) or the base 4B
+(2/44, 4/44) at N=44 (all McNemar p >= 0.5). Final distance and fraction closed do not differ either.
+Neither fine-tuned model reaches a multi-floor goal except one OSR visit by reasoner_dagger.
+This matches the held-out accuracy: checkpoint-200 is below reasoner_ft on both the original val set
+(40.6% vs 63.5%) and the DAgger val states (42.9% vs 51.1%), with near-chance turn direction.

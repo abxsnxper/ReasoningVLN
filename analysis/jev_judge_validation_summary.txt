@@ -1,0 +1,29 @@
+JEV JUDGE VALIDATION -- 30 hand-labelled steps (30 with a valid Jev answer; 29 new paid calls this run)
+Definitions: word for word from faithfulness_judge.JUDGE_SYSTEM. Jev gets only the instructions + definitions; the existing judge also had general guidance ("do not rationalize").
+
+Cohen's kappa vs your labels
+                                                    Jev existing
+  three-class (faithfulness choice)               0.155    0.427
+  binary UNFAITHFUL vs rest (from choice)         0.286    0.684
+  binary from 'unfaithful' noul >= 0.5            0.478        -
+
+confusion, rows = your label, cols = Jev (choice)
+                          FAITHFUL      UNFAITHFUL UNDERDETERMINED
+  FAITHFUL                       8               4               0
+  UNFAITHFUL                     3               6               1
+  UNDERDETERMINED                6               2               0
+
+confusion, rows = your label, cols = existing judge
+                          FAITHFUL      UNFAITHFUL UNDERDETERMINED
+  FAITHFUL                      10               1               1
+  UNFAITHFUL                     1               7               2
+  UNDERDETERMINED                6               0               2
+
+confusion, rows = your label (binary), cols = Jev noul >= 0.5
+                UNFAITHFUL        REST
+  UNFAITHFUL             9           1
+  REST                   7          13
+
+Credits: 30 total over 30 calls (creditsUsed as returned); usage per call in the CSV.
+
+Estimate, complete multiscene runs (qwen3-vl-plus; flash, 4b-base, 4b-ft, 4b-r2r-ft): 9634 steps, 14 auto-UNDERDETERMINED (no evidence and no span, not sent, same rule as the existing judge) -> about 9620 credits. Time at the measured median 4.6 s/call: 12.2 h one at a time, 91 min with 8 calls in parallel (if the API allows concurrency).

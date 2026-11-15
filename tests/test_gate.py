@@ -263,5 +263,51 @@ class ImageGuardTest(unittest.TestCase):
         pb.assert_no_image_content(messages)  # must not raise
 
 
+class RotationBreakThresholdTest(unittest.TestCase):
+    """run_vln.py --rotation-break-threshold 13: the same-direction guard stops at 13; the oscillation
+    guard (threshold 6) fires only on turn runs containing both directions. Breakers are applied in
+    run_v6_step's order: same-direction first, then oscillation."""
+    L, R, F = "turn_left", "turn_right", "move_forward"
+
+    @staticmethod
+    def fires(history, rot, osc, mixed_only):
+        r = gate.rotation_loop_breaker(history, rot, "m", same_direction_only=True)
+        if r is not None:
+            return r[2]["reason"]
+        o = gate.oscillation_loop_breaker(history, osc, "m", mixed_only=mixed_only)
+        return None if o is None else o[2]["reason"]
+
+    def flag_on(self, history):
+        return self.fires(history, rot=13, osc=6, mixed_only=True)
+
+    def test_flag_on(self):
+        L, R, F = self.L, self.R, self.F
+        self.assertIsNone(self.flag_on([L] * 6))
+        self.assertIsNone(self.flag_on([L] * 12))
+        self.assertEqual(self.flag_on([L] * 13), "rotation")
+        self.assertEqual(self.flag_on([L, R, L, R, L, R]), "oscillation")
+        self.assertEqual(self.flag_on([L, L, L, L, L, R]), "oscillation")
+        self.assertIsNone(self.flag_on([L, R, L, R, L]))          # mixed but only 5 turns
+        self.assertIsNone(self.flag_on([R, R, F] + [L] * 12))     # a forward step resets the run
+
+    def test_default_unchanged(self):
+        L, R = self.L, self.R
+        default = lambda h: self.fires(h, rot=6, osc=6, mixed_only=False)  # noqa: E731
+        self.assertEqual(default([L] * 6), "rotation")           # original: same-direction stops at 6
+        self.assertEqual(default([L, R, L, R, L, R]), "oscillation")
+        self.assertEqual(default([L, L, L, L, L, R]), "oscillation")
+        self.assertIsNone(default([L] * 5))
+        # the default call path (no mixed_only argument) is identical to mixed_only=False everywhere
+        import random
+        rng = random.Random(0)
+        for _ in range(2000):
+            h = [rng.choice([L, R, self.F]) for _ in range(rng.randint(0, 20))]
+            a = gate.oscillation_loop_breaker(h, 6, "m")
+            b = gate.oscillation_loop_breaker(h, 6, "m", mixed_only=False)
+            self.assertEqual(a is None, b is None)
+            if a is not None:
+                self.assertEqual(a[2], b[2])
+
+
 if __name__ == "__main__":
     unittest.main()

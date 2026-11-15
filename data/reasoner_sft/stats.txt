@@ -1,0 +1,80 @@
+REASONER SFT DATASET (Qwen3-VL-4B as V6 reasoner; ground-truth perception + region line + progress memory)
+expert: ShortestPathFollower, goal radius 0.5 m; prompt max_steps 150; seed 0
+
+A expert rollouts: 2500 episodes, stopped within 0.5 m: 2497; follower planning failed: 3; final DTG median 0.38 m
+B skipped poses: {}
+episode filter: dropped 447 episodes with > 50% unannotated-blank steps ({'A_on_route': 428, 'B_off_route': 19})
+
+RAW (before episode filter): 146637 examples
+  by source: {'A_on_route': 136340, 'B_off_route': 10297}
+  by action: {'turn_right': 27777, 'move_forward': 90101, 'turn_left': 26238, 'stop': 2521}
+  near-goal (DTG <= 3 m): 38313
+  A_on_route blank_reason: none 104617 / wall_contact 573 / unannotated 31150 (22.8% unannotated)
+  B_off_route blank_reason: none 6624 / wall_contact 2433 / unannotated 1240 (12.0% unannotated)
+  scenes: 60 (S9hNv5qa7GM 7699, E9uDoFAP3SH 4878, aayBHfsNo7d 4766, 1LXtFkjw3qL 4160, r47D5H71a5s 4157, ur6pFq6Qu1A 4078, 2n8kARJN3HM 4034, ac26ZMwG7aT 3870, 8WUmhLawc2A 3629, JeFG25nYj2p 3598, vyrNrziPKCB 3566, p5wJjkQkbXX 3548, Uxmj2M2itWa 3510, r1Q1Z4BcV1o 3345, SN83YJsR3w2 3286, Vvot9Ly1tCj 3263, 1pXnuDYAj8r 3260, kEZ7cmS4wCh 3260, ZMojNkEp431 3244, VLzqgDo317F 3109, PX4nDJXEHrG 3014, sKLMLpTHeUy 2970, 82sE5b5pLXE 2906, mJXqzFtmKg4 2888, 759xd9YjKW5 2874, VzqfbhrpDEA 2848, 5LpN3gDmAk7 2846, sT4fr6TAbpF 2825, gTV8FGcVJC9 2759, D7N2EKCX4Sj 2753, EDJbREhghzL 2479, JmbYfDe2QKZ 2443, V2XKFyX4ASd 2421, B6ByNegPMKs 2281, rPc6DW4iMge 2239, ULsKaCPVFJR 2209, cV4RVeZvu5T 2147, VFuaQ6m2Qom 2095, 7y3sRwLe3Va 1923, qoiz87JEwZ2 1800, e9zR4mvMWw7 1638, jh4fc5c5qoQ 1620, pRbA3pwrgk9 1522, VVfe2KiqLaN 1433, s8pcmisQ38h 1377, i5noydFURQK 1372, uNb9QFRL6hY 1357, 29hnd4uzFmX 1290, 5q7pvUzZiYa 1284, PuKPg4mmafe 1252, b8cTxDM8gDG 1072, JF19kD82Mey 726, 17DRP5sb8fy 661, dhjEzFoUFzH 361, D7G3Y4RVNrH 178, XcA2TqTSSAj 177, Pm6F8kyY3z2 154, GdvgFV5R1Z5 120, gZ6f7yhEvPG 34, HxpKQynjfin 29)
+
+AFTER episode filter: 123672 examples
+  by source: {'A_on_route': 114028, 'B_off_route': 9644}
+  by action: {'turn_right': 23851, 'move_forward': 75484, 'turn_left': 22244, 'stop': 2093}
+  near-goal (DTG <= 3 m): 31781
+  A_on_route blank_reason: none 99564 / wall_contact 447 / unannotated 14017 (12.3% unannotated)
+  B_off_route blank_reason: none 6489 / wall_contact 2387 / unannotated 768 (8.0% unannotated)
+  scenes: 60 (S9hNv5qa7GM 7544, E9uDoFAP3SH 4567, aayBHfsNo7d 4008, r47D5H71a5s 3571, ZMojNkEp431 3244, kEZ7cmS4wCh 3225, Uxmj2M2itWa 3205, p5wJjkQkbXX 3189, 2n8kARJN3HM 3184, 8WUmhLawc2A 3151, 1pXnuDYAj8r 3021, sKLMLpTHeUy 2970, 1LXtFkjw3qL 2933, VLzqgDo317F 2923, ac26ZMwG7aT 2838, JeFG25nYj2p 2832, r1Q1Z4BcV1o 2751, PX4nDJXEHrG 2712, D7N2EKCX4Sj 2704, Vvot9Ly1tCj 2696, vyrNrziPKCB 2649, VzqfbhrpDEA 2638, V2XKFyX4ASd 2421, ur6pFq6Qu1A 2421, SN83YJsR3w2 2417, mJXqzFtmKg4 2413, EDJbREhghzL 2241, JmbYfDe2QKZ 2168, 759xd9YjKW5 2133, 5LpN3gDmAk7 2128, gTV8FGcVJC9 2118, 82sE5b5pLXE 2090, VFuaQ6m2Qom 2040, rPc6DW4iMge 1962, cV4RVeZvu5T 1738, B6ByNegPMKs 1703, 7y3sRwLe3Va 1575, jh4fc5c5qoQ 1561, e9zR4mvMWw7 1530, sT4fr6TAbpF 1524, pRbA3pwrgk9 1522, ULsKaCPVFJR 1421, s8pcmisQ38h 1377, 5q7pvUzZiYa 1284, 29hnd4uzFmX 1266, qoiz87JEwZ2 1212, i5noydFURQK 1155, VVfe2KiqLaN 1119, b8cTxDM8gDG 1072, PuKPg4mmafe 961, JF19kD82Mey 726, 17DRP5sb8fy 661, uNb9QFRL6hY 531, XcA2TqTSSAj 177, Pm6F8kyY3z2 154, GdvgFV5R1Z5 93, D7G3Y4RVNrH 92, dhjEzFoUFzH 48, gZ6f7yhEvPG 34, HxpKQynjfin 29)
+
+FINAL (balanced): 13953 examples
+  by source: {'A_on_route': 11860, 'B_off_route': 2093}
+  by action: {'stop': 2093, 'move_forward': 6279, 'turn_right': 2999, 'turn_left': 2582}
+  near-goal (DTG <= 3 m): 5581
+  A_on_route blank_reason: none 10006 / wall_contact 61 / unannotated 1793 (15.1% unannotated)
+  B_off_route blank_reason: none 1419 / wall_contact 514 / unannotated 160 (7.6% unannotated)
+  scenes: 60 (S9hNv5qa7GM 1372, aayBHfsNo7d 723, 1LXtFkjw3qL 497, E9uDoFAP3SH 432, r47D5H71a5s 370, 8WUmhLawc2A 340, sKLMLpTHeUy 334, ZMojNkEp431 322, p5wJjkQkbXX 320, 2n8kARJN3HM 318, kEZ7cmS4wCh 311, Uxmj2M2itWa 309, JeFG25nYj2p 304, 1pXnuDYAj8r 294, VLzqgDo317F 292, Vvot9Ly1tCj 292, ac26ZMwG7aT 287, PX4nDJXEHrG 282, r1Q1Z4BcV1o 282, D7N2EKCX4Sj 275, V2XKFyX4ASd 273, mJXqzFtmKg4 264, vyrNrziPKCB 253, EDJbREhghzL 252, VzqfbhrpDEA 252, SN83YJsR3w2 250, ur6pFq6Qu1A 250, JmbYfDe2QKZ 233, 759xd9YjKW5 226, 5LpN3gDmAk7 214, 82sE5b5pLXE 211, cV4RVeZvu5T 206, rPc6DW4iMge 204, pRbA3pwrgk9 199, VFuaQ6m2Qom 198, gTV8FGcVJC9 193, B6ByNegPMKs 187, e9zR4mvMWw7 172, jh4fc5c5qoQ 160, sT4fr6TAbpF 160, 7y3sRwLe3Va 156, s8pcmisQ38h 155, ULsKaCPVFJR 154, 29hnd4uzFmX 152, 5q7pvUzZiYa 142, qoiz87JEwZ2 137, VVfe2KiqLaN 130, b8cTxDM8gDG 123, i5noydFURQK 119, PuKPg4mmafe 92, JF19kD82Mey 83, 17DRP5sb8fy 76, uNb9QFRL6hY 58, XcA2TqTSSAj 17, Pm6F8kyY3z2 14, dhjEzFoUFzH 9, D7G3Y4RVNrH 8, GdvgFV5R1Z5 8, HxpKQynjfin 4, gZ6f7yhEvPG 3)
+
+TRAIN: 13258 examples
+  by source: {'A_on_route': 11279, 'B_off_route': 1979}
+  by action: {'stop': 1990, 'move_forward': 5977, 'turn_right': 2866, 'turn_left': 2425}
+  near-goal (DTG <= 3 m): 5312
+  A_on_route blank_reason: none 9515 / wall_contact 59 / unannotated 1705 (15.1% unannotated)
+  B_off_route blank_reason: none 1352 / wall_contact 492 / unannotated 135 (6.8% unannotated)
+  scenes: 59 (S9hNv5qa7GM 1318, aayBHfsNo7d 648, 1LXtFkjw3qL 479, E9uDoFAP3SH 423, r47D5H71a5s 333, sKLMLpTHeUy 319, 8WUmhLawc2A 318, Uxmj2M2itWa 306, kEZ7cmS4wCh 303, p5wJjkQkbXX 299, 1pXnuDYAj8r 281, JeFG25nYj2p 281, ac26ZMwG7aT 280, VLzqgDo317F 276, 2n8kARJN3HM 274, ZMojNkEp431 273, Vvot9Ly1tCj 269, r1Q1Z4BcV1o 267, D7N2EKCX4Sj 266, PX4nDJXEHrG 266, V2XKFyX4ASd 261, vyrNrziPKCB 253, EDJbREhghzL 252, mJXqzFtmKg4 251, ur6pFq6Qu1A 250, SN83YJsR3w2 234, VzqfbhrpDEA 231, JmbYfDe2QKZ 221, 759xd9YjKW5 218, 5LpN3gDmAk7 203, 82sE5b5pLXE 203, cV4RVeZvu5T 199, pRbA3pwrgk9 195, gTV8FGcVJC9 193, rPc6DW4iMge 191, VFuaQ6m2Qom 186, B6ByNegPMKs 176, e9zR4mvMWw7 161, sT4fr6TAbpF 157, 7y3sRwLe3Va 156, ULsKaCPVFJR 149, jh4fc5c5qoQ 148, s8pcmisQ38h 146, 29hnd4uzFmX 145, qoiz87JEwZ2 137, 5q7pvUzZiYa 134, VVfe2KiqLaN 125, b8cTxDM8gDG 123, i5noydFURQK 119, PuKPg4mmafe 86, JF19kD82Mey 83, 17DRP5sb8fy 76, uNb9QFRL6hY 57, XcA2TqTSSAj 17, Pm6F8kyY3z2 14, dhjEzFoUFzH 9, D7G3Y4RVNrH 8, GdvgFV5R1Z5 8, HxpKQynjfin 4)
+
+VAL: 695 examples
+  by source: {'A_on_route': 581, 'B_off_route': 114}
+  by action: {'stop': 103, 'move_forward': 302, 'turn_right': 133, 'turn_left': 157}
+  near-goal (DTG <= 3 m): 269
+  A_on_route blank_reason: none 491 / wall_contact 2 / unannotated 88 (15.1% unannotated)
+  B_off_route blank_reason: none 67 / wall_contact 22 / unannotated 25 (21.9% unannotated)
+  scenes: 44 (aayBHfsNo7d 75, S9hNv5qa7GM 54, ZMojNkEp431 49, 2n8kARJN3HM 44, r47D5H71a5s 37, JeFG25nYj2p 23, Vvot9Ly1tCj 23, 8WUmhLawc2A 22, VzqfbhrpDEA 21, p5wJjkQkbXX 21, 1LXtFkjw3qL 18, PX4nDJXEHrG 16, SN83YJsR3w2 16, VLzqgDo317F 16, r1Q1Z4BcV1o 15, sKLMLpTHeUy 15, 1pXnuDYAj8r 13, mJXqzFtmKg4 13, rPc6DW4iMge 13, JmbYfDe2QKZ 12, V2XKFyX4ASd 12, VFuaQ6m2Qom 12, jh4fc5c5qoQ 12, 5LpN3gDmAk7 11, B6ByNegPMKs 11, e9zR4mvMWw7 11, D7N2EKCX4Sj 9, E9uDoFAP3SH 9, s8pcmisQ38h 9, 5q7pvUzZiYa 8, 759xd9YjKW5 8, 82sE5b5pLXE 8, kEZ7cmS4wCh 8, 29hnd4uzFmX 7, ac26ZMwG7aT 7, cV4RVeZvu5T 7, PuKPg4mmafe 6, ULsKaCPVFJR 5, VVfe2KiqLaN 5, pRbA3pwrgk9 4, Uxmj2M2itWa 3, gZ6f7yhEvPG 3, sT4fr6TAbpF 3, uNb9QFRL6hY 1)
+
+FINAL MIX (13953 examples; targets: stop 15 / forward 45 / turns 40 %, near-goal <= 25%, off-route 15%)
+  by action:   stop 15.0% / forward 45.0% / turns 40.0%  (turn_left 2582, turn_right 2999)
+  near/far:    near-goal (DTG <= 3 m) 5581 (40.0%; of which STOP 2093) / far 8372 (60.0%)
+  on/off-route: on-route 11860 (85.0%) / off-route 2093 (15.0%)
+  cross-tab (source x near/far x action):
+    A_on_route   far  move_forward 3664
+    A_on_route   far  turn_left    1380
+    A_on_route   far  turn_right   1316
+    A_on_route   near move_forward 2439
+    A_on_route   near stop         2069
+    A_on_route   near turn_left    478
+    A_on_route   near turn_right   514
+    B_off_route  far  move_forward 162
+    B_off_route  far  turn_left    685
+    B_off_route  far  turn_right   1165
+    B_off_route  near move_forward 14
+    B_off_route  near stop         24
+    B_off_route  near turn_left    39
+    B_off_route  near turn_right   4
+
+prompt+label length (Qwen3-VL tokenizer, chat template): median 819 / p95 958 / max 1123
+
+STAIRS / MULTI-FLOOR (goal more than 1.5 m above or below the start; added after the stairs check)
+  RAW pool (after episode filter):
+    A_on_route  multi-floor episodes  143/2072 examples  8172  stairs in current list  17.9%  stairs in memory block  37.9%  instruction mentions stairs 100.0%  STOP examples 143
+    A_on_route  same-floor episodes 1929/2072 examples 105856  stairs in current list  13.1%  stairs in memory block  26.8%  instruction mentions stairs  29.3%  STOP examples 1926
+    B_off_route multi-floor episodes    1/40   examples   335  stairs in current list  20.6%  stairs in memory block  41.8%  instruction mentions stairs 100.0%  STOP examples 0
+    B_off_route same-floor episodes   39/40   examples  9309  stairs in current list  10.1%  stairs in memory block  25.8%  instruction mentions stairs  40.7%  STOP examples 24
+  FINAL (train+val):
+    A_on_route  multi-floor episodes  143/2072 examples   865  stairs in current list  18.0%  stairs in memory block  40.7%  instruction mentions stairs 100.0%  STOP examples 143
+    A_on_route  same-floor episodes 1929/2072 examples 10995  stairs in current list  12.0%  stairs in memory block  28.0%  instruction mentions stairs  29.1%  STOP examples 1926
+    B_off_route multi-floor episodes    1/40   examples    72  stairs in current list  20.8%  stairs in memory block  36.1%  instruction mentions stairs 100.0%  STOP examples 0
+    B_off_route same-floor episodes   39/40   examples  2021  stairs in current list  10.6%  stairs in memory block  24.7%  instruction mentions stairs  40.0%  STOP examples 24

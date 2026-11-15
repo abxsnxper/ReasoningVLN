@@ -26,6 +26,7 @@ from vln_grounding.schemas import VLMResult
 from vln_grounding.trace_logger import (EpisodeRecorder, TraceWriter, StepTraceWriter,
                                         build_step_record)
 from vln_grounding.verifier import verify_step, compute_psr
+from vln_grounding.semantic_support import region_at
 from vln_grounding.vlm_client import (VLMClient, _extract_json, _parse_confidence,
                                       normalise_action, DashScopeCallError,
                                       _create_chat_completion,
@@ -178,6 +179,15 @@ def _sanitise_model_name(model: str) -> str:
     return "".join(ch for ch in model.lower() if ch.isalnum())
 
 
+def load_episode(env, ep) -> None:
+    """Select a specific episode and reset. Uses habitat's public current_episode
+    setter: assigning env._episode_iterator is ignored on the FIRST reset after
+    the env is built (that reset loads the dataset's first episode instead)."""
+    env.current_episode = ep
+    env.reset()
+    assert str(env.current_episode.episode_id) == str(ep.episode_id), (env.current_episode.episode_id, ep.episode_id)
+
+
 def make_run_id(condition: str, model: str, seed: int) -> str:
     return "{}_{}_seed{}".format(condition.lower(), _sanitise_model_name(model), seed)
 
@@ -210,6 +220,9 @@ class V6Config:
     # gate.oscillation_loop_breaker). Own threshold so it can be tuned
     # independently of the same-direction guard.
     oscillation_threshold: int = 6
+    # Set by run_vln.py --rotation-break-threshold: the oscillation guard then fires only on runs
+    # containing both turn directions (dithering). False = original any-direction behaviour.
+    oscillation_mixed_only: bool = False
     seed: int = 100
     max_tokens: int = 500
     enable_thinking: bool = True
@@ -242,6 +255,21 @@ class V6Config:
     decision_doubt: bool = False
     doubt_mode: str = "A"
     stuck_turn_threshold: int = 4
+    # --progress-memory (V6 only, off by default): adds prompt_builder.
+    # format_progress_memory() -- the agent's own action + landmark history --
+    # to the reasoner prompt. Off -> byte-identical V6 prompt.
+    progress_memory: bool = False
+    # --region-line (V6 only, off by default): adds "Current room/region: <MP3D
+    # region category>" (semantic_support.region_at at the agent position). Off ->
+    # byte-identical V6 prompt.
+    region_line: bool = False
+    # --route-cue (V6 only, off by default; ORACLE diagnostic): adds "Route direction
+    # (from the map): <ahead|left|right|behind>" from route_direction(). Off ->
+    # byte-identical V6 prompt.
+    route_cue: bool = False
+    # --route-cue-rule (implies route_cue): also appends prompt_builder.ROUTE_CUE_RULE to the
+    # Rules list, telling the reasoner to act on the cue. Off -> byte-identical V6 prompt.
+    route_cue_rule: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -276,6 +304,48 @@ def dump_v6_config(run_dir: str, run_id: str, cfg: V6Config, condition: str = "V
 
 
 # --------------------------------------------------------------------------- #
+ROUTE_LOOKAHEAD_M = 0.5   # --route-cue: first shortest-path point at least this far along the path
+ROUTE_AHEAD_DEG, ROUTE_BEHIND_DEG = 30.0, 150.0
+
+
+def route_direction(position, heading_deg: float, path_points) -> str:
+    """ahead / left / right / behind: the angle between the agent's heading (yaw about +y,
+    agent_pose_of convention: forward = (-sin, -cos) in x/z) and the first point of the
+    geodesic shortest path >= ROUTE_LOOKAHEAD_M along it (the goal if the path is shorter).
+    |angle| <= 30 deg ahead, 30-150 left/right, > 150 behind. "unknown" without a path."""
+    pts = [np.asarray(p, dtype=float) for p in (path_points or [])]
+    if len(pts) < 2:
+        return "unknown"
+    along, target = 0.0, pts[-1]
+    for a, b in zip(pts[:-1], pts[1:]):
+        along += float(np.linalg.norm(b - a))
+        if along >= ROUTE_LOOKAHEAD_M:
+            target = b
+            break
+    d = target - np.asarray(position, dtype=float)
+    if abs(d[0]) < 1e-6 and abs(d[2]) < 1e-6:
+        return "ahead"
+    want = math.degrees(math.atan2(-d[0], -d[2]))
+    diff = (want - heading_deg + 180.0) % 360.0 - 180.0   # + = target to the left
+    if abs(diff) <= ROUTE_AHEAD_DEG:
+        return "ahead"
+    if abs(diff) > ROUTE_BEHIND_DEG:
+        return "behind"
+    return "left" if diff > 0 else "right"
+
+
+def route_cue_at(env) -> str:
+    """route_direction() for the agent's current pose and the current episode's goal."""
+    import habitat_sim
+    pose = agent_pose_of(env)
+    sp = habitat_sim.ShortestPath()
+    sp.requested_start = np.array(pose["position"], dtype=np.float32)
+    sp.requested_end = np.array(env.current_episode.goals[0].position, dtype=np.float32)
+    if not env.sim.pathfinder.find_path(sp):
+        return "unknown"
+    return route_direction(pose["position"], pose["heading_deg"], sp.points)
+
+
 # V6 Stage 2: frozen reasoner call + result parsing
 # --------------------------------------------------------------------------- #
 def call_reasoner_v6(client: Any, model: str, instruction: str, step: int,
@@ -283,7 +353,9 @@ def call_reasoner_v6(client: Any, model: str, instruction: str, step: int,
                      landmarks: List[Dict[str, Any]], carried_forward: bool,
                      handoff_mode: str, max_tokens: int, timeout: float,
                      enable_thinking: bool,
-                     call_max_retries: int = DEFAULT_DASHSCOPE_MAX_RETRIES
+                     call_max_retries: int = DEFAULT_DASHSCOPE_MAX_RETRIES,
+                     memory_note: str = "", region_note: str = "", route_note: str = "",
+                     route_rule: str = ""
                      ) -> Tuple[str, float]:
     """Raises DashScopeCallError (from vlm_client._create_chat_completion) if
     every timeout/error retry is exhausted -- callers (run_v6_step) catch it
@@ -291,7 +363,9 @@ def call_reasoner_v6(client: Any, model: str, instruction: str, step: int,
     produces, so a dead call degrades instead of hanging or crashing."""
     import time
     prompt = pb.build_reasoner_prompt_v6(instruction, step, max_steps, history,
-                                         collided, landmarks, carried_forward, handoff_mode)
+                                         collided, landmarks, carried_forward, handoff_mode,
+                                         memory_note=memory_note, region_note=region_note,
+                                         route_note=route_note, route_rule=route_rule)
     messages = [
         {"role": "system", "content": pb.REASONER_SYSTEM_V6},
         {"role": "user", "content": prompt},  # plain string -- no image_url block, ever
@@ -492,12 +566,19 @@ def run_v6_step(perceiver: Any, reasoner_client: Any, cfg: V6Config,
                 instruction: str, step: int, max_steps: int,
                 history: List[str], collided: bool, rgb: Any,
                 semantic_obs: Any, depth_obs: Any, id2name: Any,
-                allow_list: Any) -> Tuple[VLMResult, Dict[str, Any], Optional[Dict[str, Any]]]:
+                allow_list: Any, trail: Optional[List[Any]] = None,
+                region: Optional[str] = None, route: Optional[str] = None
+                ) -> Tuple[VLMResult, Dict[str, Any], Optional[Dict[str, Any]]]:
     """Returns (result, perceiver_block, loop_break_block).
 
     `perceiver` is any object exposing .perceive(rgb) -> PerceiverResult
     (vlm_client.Perceiver in production; a stub in tests). `reasoner_client`
     is any OpenAI-compatible client object.
+
+    `trail` (per-episode list, owned by run_episode) collects (step, landmarks)
+    for cfg.progress_memory; untouched when that's off. `region` (MP3D region
+    category at the agent position, from run_episode) is used for cfg.region_line;
+    `route` (route_cue_at, from run_episode) for cfg.route_cue.
     """
     fired = gate.rotation_loop_breaker(history, cfg.rotation_break_threshold,
                                        cfg.reasoner_model, same_direction_only=True)
@@ -506,17 +587,35 @@ def run_v6_step(perceiver: Any, reasoner_client: Any, cfg: V6Config,
     # Second, additional check: catches an ALTERNATING turn_left/turn_right
     # dither (zero net position change) that the same-direction-only guard
     # above misses -- see gate.oscillation_loop_breaker's docstring.
-    fired = gate.oscillation_loop_breaker(history, cfg.oscillation_threshold, cfg.reasoner_model)
+    fired = gate.oscillation_loop_breaker(history, cfg.oscillation_threshold, cfg.reasoner_model,
+                                          mixed_only=cfg.oscillation_mixed_only)
     if fired is not None:
         return fired
 
     # --- Stage 1: perceiver (the ONLY stage that sees the image) -----------
-    p = perceiver.perceive(rgb)
+    if getattr(perceiver, "needs_semantics", False):  # verifier.GroundTruthPerceiver
+        p = perceiver.perceive(rgb, semantic_obs=semantic_obs, depth_obs=depth_obs,
+                               id2name=id2name, allow_list=allow_list)
+    else:
+        p = perceiver.perceive(rgb)
     psr, psr_detail = compute_psr(p.landmarks, semantic_obs, depth_obs, id2name, allow_list)
     perceiver_block = {
         "landmarks": p.landmarks, "raw_text": p.raw_text,
         "carried_forward": p.carried_forward, "psr": psr, "psr_detail": psr_detail,
     }
+
+    memory_note = ""
+    if cfg.progress_memory and trail is not None:
+        memory_note = pb.format_progress_memory(trail, history)  # earlier steps only
+        trail.append((step, p.landmarks))
+        perceiver_block["memory_note"] = memory_note
+    region_note = pb.format_region_note(region or "none") if cfg.region_line else ""
+    if region_note:
+        perceiver_block["region"] = region or "none"
+    route_note = pb.format_route_note(route or "unknown") if cfg.route_cue else ""
+    route_rule = pb.ROUTE_CUE_RULE if (cfg.route_cue and cfg.route_cue_rule) else ""
+    if route_note:
+        perceiver_block["route"] = route or "unknown"
 
     # --- Stage 2: frozen reasoner (NEVER sees the image) --------------------
     raw = ""
@@ -526,7 +625,9 @@ def run_v6_step(perceiver: Any, reasoner_client: Any, cfg: V6Config,
             raw, dt = call_reasoner_v6(
                 reasoner_client, cfg.reasoner_model, instruction, step, max_steps,
                 history, collided, p.landmarks, p.carried_forward, cfg.handoff_mode,
-                cfg.max_tokens, cfg.timeout, cfg.enable_thinking, cfg.call_max_retries)
+                cfg.max_tokens, cfg.timeout, cfg.enable_thinking, cfg.call_max_retries,
+                memory_note=memory_note, region_note=region_note, route_note=route_note,
+                route_rule=route_rule)
             latency += dt
         except DashScopeCallError as exc:  # every timeout/error retry exhausted
             raw = "api_error: " + str(exc)[:120]
@@ -979,6 +1080,7 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
     tracker = SubgoalTracker(instruction) if condition == "V6_1" else None
 
     history: List[str] = []
+    v6_trail: List[Any] = []  # V6 --progress-memory: (step, landmarks), per episode
     collided = False
     step = 0
     gate_fired_steps = 0
@@ -1043,7 +1145,12 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
                 instruction=instruction, step=step, max_steps=max_steps,
                 history=history, collided=collided, rgb=rgb,
                 semantic_obs=obs.get("semantic") if id2name is not None else None,
-                depth_obs=obs.get("depth"), id2name=id2name, allow_list=allow_list)
+                depth_obs=obs.get("depth"), id2name=id2name, allow_list=allow_list,
+                trail=v6_trail,
+                region=(region_at(env.sim.semantic_scene.regions,
+                                  env.sim.get_agent(0).get_state().position)[0]
+                        if v6_cfg.region_line else None),
+                route=route_cue_at(env) if v6_cfg.route_cue else None)
             conf = getattr(res, "confidence", None)
             executed = res.action
             v = _verify(res)

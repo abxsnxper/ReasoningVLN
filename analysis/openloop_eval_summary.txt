@@ -1,0 +1,204 @@
+OPEN-LOOP ACTION ACCURACY -- reasoner_ft vs base 4B on the eval buildings (val_unseen multiscene, 11 buildings).
+OPEN-LOOP: both models answer on states from the BASE model's own trajectories (states neither produced as a
+closed-loop policy except base); the label is the expert action from that pose. This measures per-state action
+agreement with the expert, not navigation. Exact V6 prompts rebuilt from the traces (ground-truth perception,
+region line, progress memory, 'Current step: t/150'); temperature 0, max_tokens 600; invalid output = wrong.
+States 4655 from 44 episodes / 11 buildings | unanswered (missing cache) 0 | invalid: ft 0, base 0
+Prompt-rebuild check: base 4B's open-loop answer = the action executed in its own run on 97.7% of states (differences: loop-breaker overrides, max_tokens 600 vs 500, gateway nondeterminism). 5 final steps where the loop-breaker stopped the episode before the reasoner ran are excluded (no prompt existed).
+95% CIs: building-clustered bootstrap (B=2000). McNemar exact on paired correctness ignores clustering.
+
+all states  -- n=4655 states, 44 episodes, 11 buildings | expert labels {'stop': 0, 'move_forward': 49, 'turn_left': 2578, 'turn_right': 2028}
+  metric                              reasoner_ft                base 4B               diff (ft - base)   McNemar (ft-only/base-only)
+  accuracy                    0.308 [0.199,0.407]    0.079 [0.045,0.118]         +0.229 [+0.112,+0.340]   1261/196  p=1.37e-190
+  recall_stop                                 n/a                    n/a                            n/a   0/0  p=1
+  precision_stop              0.000 [0.000,0.000]    0.000 [0.000,0.000]         +0.000 [+0.000,+0.000]   -- (not paired)
+  recall_move_forward         0.551 [0.271,0.836]    0.510 [0.390,0.652]         +0.041 [-0.161,+0.333]   13/11  p=0.839
+  precision_move_forward      0.013 [0.007,0.020]    0.006 [0.002,0.011]         +0.007 [+0.004,+0.011]   -- (not paired)
+  recall_turn_left            0.370 [0.210,0.527]    0.092 [0.036,0.165]         +0.278 [+0.100,+0.440]   847/130  p=1.73e-129
+  precision_turn_left         0.633 [0.474,0.852]    0.634 [0.590,0.739]         -0.002 [-0.163,+0.173]   -- (not paired)
+  recall_turn_right           0.223 [0.066,0.389]    0.052 [0.033,0.082]         +0.171 [+0.003,+0.336]   401/55  p=5.76e-66
+  precision_turn_right        0.668 [0.440,0.893]    0.520 [0.369,0.740]         +0.148 [-0.064,+0.319]   -- (not paired)
+
+(a) off-route (> 1 m from reference path)  -- n=2802 states, 26 episodes, 10 buildings | expert labels {'stop': 0, 'move_forward': 22, 'turn_left': 1683, 'turn_right': 1097}
+  metric                              reasoner_ft                base 4B               diff (ft - base)   McNemar (ft-only/base-only)
+  accuracy                    0.254 [0.131,0.386]    0.074 [0.031,0.132]         +0.180 [+0.052,+0.296]   617/113  p=7.4e-85
+  recall_stop                                 n/a                    n/a                            n/a   0/0  p=1
+  precision_stop              0.000 [0.000,0.000]    0.000 [0.000,0.000]         +0.000 [+0.000,+0.000]   -- (not paired)
+  recall_move_forward         0.500 [0.154,1.000]    0.364 [0.200,0.667]         +0.136 [-0.195,+0.800]   7/4  p=0.549
+  precision_move_forward      0.009 [0.004,0.015]    0.003 [0.000,0.007]         +0.005 [+0.001,+0.011]   -- (not paired)
+  recall_turn_left            0.284 [0.107,0.483]    0.097 [0.033,0.185]         +0.187 [+0.017,+0.357]   399/85  p=1.15e-49
+  precision_turn_left         0.657 [0.340,0.906]    0.732 [0.677,0.904]         -0.076 [-0.467,+0.167]   -- (not paired)
+  recall_turn_right           0.202 [0.049,0.343]    0.032 [0.011,0.063]         +0.170 [+0.018,+0.313]   211/24  p=1.57e-38
+  precision_turn_right        0.580 [0.413,0.918]    0.427 [0.198,0.842]         +0.153 [-0.207,+0.395]   -- (not paired)
+
+(b) within 3 m of goal  -- n=285 states, 4 episodes, 3 buildings | expert labels {'stop': 0, 'move_forward': 0, 'turn_left': 273, 'turn_right': 12}
+  metric                              reasoner_ft                base 4B               diff (ft - base)   McNemar (ft-only/base-only)
+  accuracy                    0.432 [0.000,0.932]    0.000 [0.000,0.000]         +0.432 [+0.000,+0.932]   123/0  p=1.88e-37
+  recall_stop                                 n/a                    n/a                            n/a   0/0  p=1
+  precision_stop              0.000 [0.000,0.000]    0.000 [0.000,0.000]         +0.000 [+0.000,+0.000]   -- (not paired)
+
+(c) excluding the first 13 steps  -- n=4093 states, 41 episodes, 11 buildings | expert labels {'stop': 0, 'move_forward': 37, 'turn_left': 2311, 'turn_right': 1745}
+  metric                              reasoner_ft                base 4B               diff (ft - base)   McNemar (ft-only/base-only)
+  accuracy                    0.309 [0.195,0.413]    0.072 [0.036,0.114]         +0.237 [+0.111,+0.355]   1133/163  p=4.62e-179
+  recall_stop                                 n/a                    n/a                            n/a   0/0  p=1
+  precision_stop              0.000 [0.000,0.000]    0.000 [0.000,0.000]         +0.000 [+0.000,+0.000]   -- (not paired)
+  recall_move_forward         0.486 [0.218,1.000]    0.459 [0.306,0.619]         +0.027 [-0.185,+0.533]   10/9  p=1
+  precision_move_forward      0.010 [0.005,0.018]    0.005 [0.001,0.009]         +0.006 [+0.002,+0.010]   -- (not paired)
+  recall_turn_left            0.376 [0.201,0.551]    0.090 [0.032,0.168]         +0.286 [+0.095,+0.457]   773/112  p=3.41e-122
+  precision_turn_left         0.648 [0.475,0.884]    0.676 [0.637,0.830]         -0.028 [-0.242,+0.171]   -- (not paired)
+  recall_turn_right           0.217 [0.046,0.386]    0.040 [0.023,0.060]         +0.177 [-0.003,+0.346]   350/42  p=1.36e-61
+  precision_turn_right        0.696 [0.465,0.949]    0.551 [0.365,0.902]         +0.145 [-0.229,+0.372]   -- (not paired)
+
+(d) multi-floor episodes  -- n=1364 states, 10 episodes, 5 buildings | expert labels {'stop': 0, 'move_forward': 5, 'turn_left': 772, 'turn_right': 587}
+  metric                              reasoner_ft                base 4B               diff (ft - base)   McNemar (ft-only/base-only)
+  accuracy                    0.331 [0.079,0.590]    0.052 [0.003,0.167]         +0.279 [-0.022,+0.545]   440/60  p=1.84e-72
+  recall_stop                                 n/a                    n/a                            n/a   0/0  p=1
+  precision_stop              0.000 [0.000,0.000]    0.000 [0.000,0.000]         +0.000 [+0.000,+0.000]   -- (not paired)
+  recall_move_forward         1.000 [1.000,1.000]    0.400 [0.250,1.000]         +0.600 [+0.000,+0.750]   3/0  p=0.25
+  precision_move_forward      0.013 [0.000,0.029]    0.002 [0.000,0.004]         +0.012 [+0.000,+0.026]   -- (not paired)
+  recall_turn_left            0.310 [0.063,0.478]    0.070 [0.000,0.266]         +0.240 [-0.123,+0.459]   232/47  p=1.43e-30
+  precision_turn_left         0.480 [0.157,0.839]    0.651 [0.000,0.671]         -0.171 [-0.447,+0.175]   -- (not paired)
+  recall_turn_right           0.353 [0.003,0.827]    0.026 [0.002,0.052]         +0.327 [+0.000,+0.816]   205/13  p=1.42e-45
+  precision_turn_right        0.612 [0.004,0.980]    0.750 [0.333,1.000]         -0.138 [-0.528,+0.178]   -- (not paired)
+
+(d) single-floor episodes  -- n=3291 states, 34 episodes, 10 buildings | expert labels {'stop': 0, 'move_forward': 44, 'turn_left': 1806, 'turn_right': 1441}
+  metric                              reasoner_ft                base 4B               diff (ft - base)   McNemar (ft-only/base-only)
+  accuracy                    0.298 [0.170,0.444]    0.090 [0.060,0.124]         +0.208 [+0.082,+0.363]   821/136  p=5.71e-120
+  recall_stop                                 n/a                    n/a                            n/a   0/0  p=1
+  precision_stop              0.000 [0.000,0.000]    0.000 [0.000,0.000]         +0.000 [+0.000,+0.000]   -- (not paired)
+  recall_move_forward         0.500 [0.246,0.828]    0.523 [0.385,0.690]         -0.023 [-0.222,+0.342]   10/11  p=1
+  precision_move_forward      0.014 [0.008,0.021]    0.008 [0.004,0.015]         +0.005 [+0.002,+0.009]   -- (not paired)
+  recall_turn_left            0.395 [0.183,0.643]    0.101 [0.045,0.173]         +0.295 [+0.087,+0.534]   615/83  p=3.04e-101
+  precision_turn_left         0.708 [0.528,0.940]    0.630 [0.577,0.798]         +0.079 [-0.087,+0.279]   -- (not paired)
+  recall_turn_right           0.170 [0.052,0.366]    0.063 [0.036,0.105]         +0.107 [-0.008,+0.297]   196/42  p=5.71e-25
+  precision_turn_right        0.723 [0.408,0.888]    0.495 [0.352,0.733]         +0.228 [-0.034,+0.402]   -- (not paired)
+
+STOP OUTPUT RATE (no expert STOP labels exist: the expert stops only within 0.5 m, which no base-run pose reached;
+under R2R-CE a stop anywhere within 3 m counts as success, so this is the closest available STOP measure)
+  within 3 m  n= 285  says stop: ft 0.063 [0.000,0.122]  base 0.004 [0.000,0.167]  (18 / 1 states)
+  beyond 3 m  n=4370  says stop: ft 0.103 [0.046,0.189]  base 0.003 [0.001,0.005]  (448 / 12 states)
+
+==============================================================================================================
+DAgger CHECKPOINTS (iteration 1) vs reasoner_ft -- same states, labels, CIs. dagger = checkpoint-200 (best val
+loss), dagger_last = checkpoint-1842. Diff = DAgger - reasoner_ft; McNemar = DAgger-only / ft-only right.
+Invalid outputs: dagger 0, dagger_last 0
+
+all states  -- n=4655
+  metric                         ft                 dagger                     diff vs ft                McNemar            dagger_last                     diff vs ft                McNemar
+  accuracy                    0.308    0.072 [0.032,0.116]         -0.235 [-0.355,-0.114]   230/1326 p=3.25e-187    0.075 [0.043,0.112]         -0.233 [-0.338,-0.123]   206/1291 p=4.52e-192
+  recall_stop                   n/a                    n/a                            n/a                0/0 p=1                    n/a                            n/a                0/0 p=1
+  precision_stop              0.000    0.000 [0.000,0.000]         +0.000 [+0.000,+0.000]                     --    0.000 [0.000,0.000]         +0.000 [+0.000,+0.000]                     --
+  recall_move_forward         0.551    0.469 [0.268,0.655]         -0.082 [-0.400,+0.270]           8/12 p=0.503    0.449 [0.278,0.650]         -0.102 [-0.438,+0.228]          10/15 p=0.424
+  precision_move_forward      0.013    0.009 [0.003,0.016]         -0.005 [-0.011,+0.002]                     --    0.014 [0.006,0.021]         +0.001 [-0.007,+0.007]                     --
+  recall_turn_left            0.370    0.068 [0.026,0.123]         -0.302 [-0.456,-0.136]     98/876 p=7.24e-157    0.067 [0.024,0.122]         -0.303 [-0.470,-0.137]     86/866 p=6.68e-163
+  precision_turn_left         0.633    0.499 [0.422,0.624]         -0.134 [-0.304,+0.071]                     --    0.715 [0.452,0.918]         +0.082 [-0.183,+0.281]                     --
+  recall_turn_right           0.223    0.068 [0.033,0.106]         -0.155 [-0.342,+0.028]     124/438 p=4.74e-42    0.075 [0.035,0.122]         -0.148 [-0.328,+0.010]     110/410 p=1.14e-41
+  precision_turn_right        0.668    0.445 [0.387,0.527]         -0.222 [-0.417,-0.038]                     --    0.526 [0.329,0.704]         -0.142 [-0.451,+0.095]                     --
+
+(a) off-route (> 1 m from reference path)  -- n=2802
+  metric                         ft                 dagger                     diff vs ft                McNemar            dagger_last                     diff vs ft                McNemar
+  accuracy                    0.254    0.076 [0.027,0.140]         -0.178 [-0.293,-0.051]     141/639 p=1.79e-76    0.040 [0.016,0.064]         -0.214 [-0.336,-0.096]     51/650 p=2.79e-133
+  recall_stop                   n/a                    n/a                            n/a                0/0 p=1                    n/a                            n/a                0/0 p=1
+  precision_stop              0.000    0.000 [0.000,0.000]         +0.000 [+0.000,+0.000]                     --    0.000 [0.000,0.000]         +0.000 [+0.000,+0.000]                     --
+  recall_move_forward         0.500    0.455 [0.000,0.667]         -0.045 [-1.000,+0.415]                6/7 p=1    0.591 [0.375,0.800]         +0.091 [-0.625,+0.410]            7/5 p=0.774
+  precision_move_forward      0.009    0.006 [0.000,0.017]         -0.002 [-0.011,+0.007]                     --    0.016 [0.003,0.026]         +0.007 [-0.002,+0.016]                     --
+  recall_turn_left            0.284    0.081 [0.025,0.156]         -0.203 [-0.366,-0.038]      71/412 p=1.84e-59    0.032 [0.003,0.060]         -0.252 [-0.440,-0.071]      29/453 p=5.27e-99
+  precision_turn_left         0.657    0.753 [0.667,0.903]         +0.096 [-0.144,+0.465]                     --    0.783 [0.222,0.941]         +0.126 [-0.343,+0.392]                     --
+  recall_turn_right           0.202    0.060 [0.020,0.122]         -0.142 [-0.305,+0.043]      64/220 p=3.33e-21    0.041 [0.006,0.075]         -0.161 [-0.276,-0.038]      15/192 p=2.63e-40
+  precision_turn_right        0.580    0.434 [0.333,0.661]         -0.145 [-0.440,+0.036]                     --    0.608 [0.152,0.850]         +0.028 [-0.563,+0.322]                     --
+
+(b) within 3 m of goal  -- n=285
+  metric                         ft                 dagger                     diff vs ft                McNemar            dagger_last                     diff vs ft                McNemar
+  accuracy                    0.432    0.007 [0.000,0.015]         -0.425 [-0.917,+0.000]       0/121 p=7.52e-37    0.284 [0.000,0.485]         -0.147 [-0.447,+0.116]       25/67 p=1.38e-05
+  recall_stop                   n/a                    n/a                            n/a                0/0 p=1                    n/a                            n/a                0/0 p=1
+  precision_stop              0.000    0.000 [0.000,0.000]         +0.000 [+0.000,+0.000]                     --    0.000 [0.000,0.000]         +0.000 [+0.000,+0.000]                     --
+
+(c) excluding the first 13 steps  -- n=4093
+  metric                         ft                 dagger                     diff vs ft                McNemar            dagger_last                     diff vs ft                McNemar
+  accuracy                    0.309    0.068 [0.024,0.116]         -0.241 [-0.366,-0.113]   192/1178 p=3.66e-173    0.066 [0.035,0.106]         -0.243 [-0.349,-0.125]   144/1139 p=2.27e-192
+  recall_stop                   n/a                    n/a                            n/a                0/0 p=1                    n/a                            n/a                0/0 p=1
+  precision_stop              0.000    0.000 [0.000,0.000]         +0.000 [+0.000,+0.000]                     --    0.000 [0.000,0.000]         +0.000 [+0.000,+0.000]                     --
+  recall_move_forward         0.486    0.378 [0.146,0.591]         -0.108 [-0.588,+0.315]           8/12 p=0.503    0.486 [0.359,0.704]         +0.000 [-0.357,+0.300]              10/10 p=1
+  precision_move_forward      0.010    0.007 [0.001,0.014]         -0.004 [-0.011,+0.004]                     --    0.016 [0.006,0.025]         +0.006 [-0.002,+0.012]                     --
+  recall_turn_left            0.376    0.068 [0.021,0.132]         -0.308 [-0.476,-0.125]      83/794 p=1.9e-146    0.067 [0.021,0.122]         -0.309 [-0.487,-0.131]     69/782 p=7.34e-154
+  precision_turn_left         0.648    0.498 [0.417,0.649]         -0.150 [-0.313,+0.071]                     --    0.724 [0.425,0.949]         +0.076 [-0.191,+0.291]                     --
+  recall_turn_right           0.217    0.061 [0.021,0.102]         -0.155 [-0.353,+0.043]      101/372 p=1.7e-37    0.055 [0.021,0.092]         -0.162 [-0.341,+0.003]      65/347 p=1.26e-47
+  precision_turn_right        0.696    0.428 [0.350,0.558]         -0.268 [-0.500,-0.063]                     --    0.522 [0.287,0.767]         -0.174 [-0.568,+0.132]                     --
+
+(d) multi-floor episodes  -- n=1364
+  metric                         ft                 dagger                     diff vs ft                McNemar            dagger_last                     diff vs ft                McNemar
+  accuracy                    0.331    0.048 [0.008,0.148]         -0.282 [-0.548,+0.010]      57/442 p=7.69e-75    0.040 [0.008,0.068]         -0.290 [-0.546,-0.069]      34/430 p=2.05e-88
+  recall_stop                   n/a                    n/a                            n/a                0/0 p=1                    n/a                            n/a                0/0 p=1
+  precision_stop              0.000    0.000 [0.000,0.000]         +0.000 [+0.000,+0.000]                     --    0.000 [0.000,0.000]         +0.000 [+0.000,+0.000]                     --
+  recall_move_forward         1.000    0.200 [0.000,1.000]         -0.800 [-1.000,+0.000]            0/4 p=0.125    0.400 [0.000,0.500]         -0.600 [-1.000,-0.500]             0/3 p=0.25
+  precision_move_forward      0.013    0.001 [0.000,0.003]         -0.012 [-0.029,+0.000]                     --    0.006 [0.000,0.015]         -0.007 [-0.017,+0.000]                     --
+  recall_turn_left            0.310    0.047 [0.002,0.172]         -0.263 [-0.462,+0.027]      29/232 p=1.68e-40    0.004 [0.000,0.006]         -0.306 [-0.472,-0.063]       3/239 p=6.69e-67
+  precision_turn_left         0.480    0.632 [0.222,0.700]         +0.152 [-0.405,+0.510]                     --    0.200 [0.000,0.400]         -0.280 [-0.839,-0.014]                     --
+  recall_turn_right           0.353    0.049 [0.012,0.135]         -0.303 [-0.782,+0.102]      28/206 p=1.11e-34    0.085 [0.011,0.172]         -0.267 [-0.813,+0.016]      31/188 p=1.33e-28
+  precision_turn_right        0.612    0.547 [0.402,0.857]         -0.065 [-0.565,+0.564]                     --    0.806 [0.316,0.875]         +0.194 [-0.596,+0.654]                     --
+
+(d) single-floor episodes  -- n=3291
+  metric                         ft                 dagger                     diff vs ft                McNemar            dagger_last                     diff vs ft                McNemar
+  accuracy                    0.298    0.082 [0.038,0.131]         -0.216 [-0.382,-0.086]    173/884 p=2.13e-115    0.089 [0.043,0.152]         -0.209 [-0.342,-0.093]     172/861 p=9.4e-111
+  recall_stop                   n/a                    n/a                            n/a                0/0 p=1                    n/a                            n/a                0/0 p=1
+  precision_stop              0.000    0.000 [0.000,0.000]         +0.000 [+0.000,+0.000]                     --    0.000 [0.000,0.000]         +0.000 [+0.000,+0.000]                     --
+  recall_move_forward         0.500    0.500 [0.300,0.647]         +0.000 [-0.334,+0.286]                8/8 p=1    0.455 [0.265,0.679]         -0.045 [-0.413,+0.256]          10/12 p=0.832
+  precision_move_forward      0.014    0.012 [0.004,0.021]         -0.002 [-0.008,+0.004]                     --    0.017 [0.008,0.024]         +0.003 [-0.006,+0.009]                     --
+  recall_turn_left            0.395    0.077 [0.031,0.135]         -0.318 [-0.549,-0.113]     69/644 p=7.39e-118    0.094 [0.034,0.191]         -0.301 [-0.528,-0.094]     83/627 p=3.33e-104
+  precision_turn_left         0.708    0.473 [0.391,0.630]         -0.236 [-0.469,-0.061]                     --    0.749 [0.496,0.949]         +0.041 [-0.216,+0.190]                     --
+  recall_turn_right           0.170    0.076 [0.035,0.113]         -0.094 [-0.318,+0.043]       96/232 p=3.9e-14    0.071 [0.028,0.122]         -0.099 [-0.275,+0.020]      79/222 p=6.95e-17
+  precision_turn_right        0.723    0.424 [0.358,0.520]         -0.299 [-0.469,-0.002]                     --    0.449 [0.251,0.629]         -0.273 [-0.462,-0.009]                     --
+
+  STOP output rate (says stop):
+    within 3 m  n= 285  reasoner_ft 0.063 (18)  dagger 0.681 (194)  dagger_last 0.663 (189)
+    beyond 3 m  n=4370  reasoner_ft 0.103 (448)  dagger 0.274 (1198)  dagger_last 0.549 (2397)
+
+CONFUSION (rows = expert, cols = model; all states)
+  reasoner_ft
+    expert\model            stop  move_forward     turn_left    turn_right       INVALID
+    stop                       0             0             0             0             0
+    move_forward               1            27            13             8             0
+    turn_left                224          1184           953           217             0
+    turn_right               241           795           540           452             0
+  base_4b
+    expert\model            stop  move_forward     turn_left    turn_right       INVALID
+    stop                       0             0             0             0             0
+    move_forward               1            25            13            10             0
+    turn_left                  5          2249           236            88             0
+    turn_right                 7          1792           123           106             0
+  dagger
+    expert\model            stop  move_forward     turn_left    turn_right       INVALID
+    stop                       0             0             0             0             0
+    move_forward               0            23            11            15             0
+    turn_left                832          1414           175           157             0
+    turn_right               560          1165           165           138             0
+  dagger_last
+    expert\model            stop  move_forward     turn_left    turn_right       INVALID
+    stop                       0             0             0             0             0
+    move_forward               9            22             1            17             0
+    turn_left               1464           821           173           120             0
+    turn_right              1113           695            68           152             0
+
+PLAIN LANGUAGE
+This is an OPEN-LOOP test: both models answer on states taken from the base 4B's own trajectories, and are
+scored against the expert action from each pose. It says nothing directly about how either model navigates.
+The state distribution is extreme. The base model moves forward on ~87% of its steps without first lining up
+with the route, so in its trajectories the agent almost always faces away from the shortest path (median
+121-141 deg off, checked on 400 sampled states). The expert therefore says turn on 99% of states
+(turn_left 2,578, turn_right 2,028, forward 49) and STOP never, because no state came within 0.5 m of the
+goal (closest 2.33 m). Accuracy here mostly means "turn, and in the right direction, when facing away".
+On that, reasoner_ft is clearly better: 30.8% vs 7.9% accuracy, +22.9 points [+11.2, +34.0] with a
+building-clustered CI. The gain holds off-route (+18.0 [+5.2, +29.6]), after the first 13 steps
+(+23.7 [+11.1, +35.5]) and in single-floor episodes (+20.8 [+8.2, +36.3]). In multi-floor episodes the
+point estimate is similar (+27.9) but the CI crosses zero ([-2.2, +54.5]; 10 episodes, 5 buildings).
+It comes from turning more: turn_left recall 37% vs 9%, turn_right recall 22% vs 5%, at similar turn
+precision. The base model says move_forward to 87% of the states where the expert wants a turn; reasoner_ft
+does so 43% of the time. Still, reasoner_ft is wrong on ~69% of these states. It often turns the wrong way
+(757 of 4,606 turn states) and it says STOP on 466 states that have no STOP label: 10.3% of states beyond
+3 m vs 6.3% within 3 m. Its STOP output is therefore not concentrated near the goal. The base model almost
+never says stop (13 states).
+(b) is uninformative: within 3 m there are 285 states from 4 episodes in 3 buildings, no STOP labels, and
+the accuracy CI spans 0-93%. STOP recall cannot be measured on this state set. The McNemar p-values treat
+states as independent and overstate certainty; the clustered CIs are the numbers to quote.
+For context: on the original SFT val set (expert-route states, mostly move_forward) reasoner_ft scored 63.5%
+vs 35.0% for the base; on these off-distribution states both models score far lower.

@@ -1,0 +1,479 @@
+run,step,frame,instruction,canonical_name,first_cited,raw_names,category_visible
+run1,0,runs/run1/pioneer_run_step000.jpg,go to the orange cone,table,y,orange cone; desk,y
+run1,1,runs/run1/pioneer_run_step001.jpg,go to the orange cone,table,y,orange cone; metal table; desk,y
+run1,2,runs/run1/pioneer_run_step002.jpg,go to the orange cone,table,y,orange cone; desk with equipment; blue table,y
+run1,3,runs/run1/pioneer_run_step003.jpg,go to the orange cone,stool,y,orange cone; person; stool; black stool,n
+run1,4,runs/run1/pioneer_run_step004.jpg,go to the orange cone,stool,y,orange cone; person; stool,y
+run1,5,runs/run1/pioneer_run_step005.jpg,go to the orange cone,table,y,orange cone; desk,y
+run1,6,runs/run1/pioneer_run_step006.jpg,go to the orange cone,table,y,orange cone; desk,y
+run1,7,runs/run1/pioneer_run_step007.jpg,go to the orange cone,table,y,red cone; desk,y
+run1,8,runs/run1/pioneer_run_step008.jpg,go to the orange cone,table,y,red cone; desk,y
+run1,9,runs/run1/pioneer_run_step009.jpg,go to the orange cone,stool,y,stool; cone; vehicle,y
+run1,10,runs/run1/pioneer_run_step010.jpg,go to the orange cone,stool,y,stool; cone; vehicle,n
+run1,12,runs/run1/pioneer_run_step012.jpg,go to the orange cone,chair,y,chair,y
+run1,13,runs/run1/pioneer_run_step013.jpg,go to the orange cone,stool,y,stool; vehicle,y
+run1,14,runs/run1/pioneer_run_step014.jpg,go to the orange cone,chair,y,chair,y
+run2,0,runs/run2/pioneer_run_step000.jpg,go to the grey bin with the u written on it,cabinet,y,trash can,y
+run2,1,runs/run2/pioneer_run_step001.jpg,go to the grey bin with the u written on it,cabinet,y,trash can,y
+run2,2,runs/run2/pioneer_run_step002.jpg,go to the grey bin with the u written on it,cabinet,y,trash can,y
+run2,3,runs/run2/pioneer_run_step003.jpg,go to the grey bin with the u written on it,table,y,trash can; table,y
+run2,4,runs/run2/pioneer_run_step004.jpg,go to the grey bin with the u written on it,table,y,trash can; ATV,y
+run2,5,runs/run2/pioneer_run_step005.jpg,go to the grey bin with the u written on it,cabinet,y,trash can,y
+run2,6,runs/run2/pioneer_run_step006.jpg,go to the grey bin with the u written on it,cabinet,y,trash can,y
+run2,7,runs/run2/pioneer_run_step007.jpg,go to the grey bin with the u written on it,table,y,trash can; desk,y
+run2,8,runs/run2/pioneer_run_step008.jpg,go to the grey bin with the u written on it,cabinet,y,trash can,y
+run2,9,runs/run2/pioneer_run_step009.jpg,go to the grey bin with the u written on it,cabinet,y,trash bin,y
+run2,10,runs/run2/pioneer_run_step010.jpg,go to the grey bin with the u written on it,cabinet,y,trash can,y
+run2,11,runs/run2/pioneer_run_step011.jpg,go to the grey bin with the u written on it,table,y,trash can,y
+run2,12,runs/run2/pioneer_run_step012.jpg,go to the grey bin with the u written on it,cabinet,y,trash can,y
+run2,13,runs/run2/pioneer_run_step013.jpg,go to the grey bin with the u written on it,cabinet,y,trash can,y
+run2,14,runs/run2/pioneer_run_step014.jpg,go to the grey bin with the u written on it,cabinet,y,trash can,y
+run3,0,runs/run3/pioneer_run_step000.jpg,turn around and stop near the chair in front of you,stool,y,stool; vehicle,n
+run3,1,runs/run3/pioneer_run_step001.jpg,turn around and stop near the chair in front of you,cabinet,y,trash can,y
+run3,2,runs/run3/pioneer_run_step002.jpg,turn around and stop near the chair in front of you,seating,y,person; ATV,y
+run3,3,runs/run3/pioneer_run_step003.jpg,turn around and stop near the chair in front of you,chair,y,red cone; chair with person sitting on it,y
+run3,4,runs/run3/pioneer_run_step004.jpg,turn around and stop near the chair in front of you,chair,y,chair,y
+run3,5,runs/run3/pioneer_run_step005.jpg,turn around and stop near the chair in front of you,chair,y,chair,y
+run3,6,runs/run3/pioneer_run_step006.jpg,turn around and stop near the chair in front of you,chair,y,red cone; chair,y
+run3,7,runs/run3/pioneer_run_step007.jpg,turn around and stop near the chair in front of you,chair,y,chair,y
+run4,0,runs/run4/run4_step000.jpg,go to the white stool,stool,y,red cone; white stool,y
+run4,1,runs/run4/run4_step001.jpg,go to the white stool,stool,y,red cone; white stool,y
+run4,2,runs/run4/run4_step002.jpg,go to the white stool,stool,y,red cone; white stool,y
+run4,3,runs/run4/run4_step003.jpg,go to the white stool,stool,y,stool; vehicle; cone,y
+run4,4,runs/run4/run4_step004.jpg,go to the white stool,stool,y,stool; vehicle; cone,y
+run4,5,runs/run4/run4_step005.jpg,go to the white stool,stool,y,stool,y
+run4,6,runs/run4/run4_step006.jpg,go to the white stool,stool,y,stool; vehicle,y
+run4,7,runs/run4/run4_step007.jpg,go to the white stool,stool,y,stool; vehicle,y
+run4,8,runs/run4/run4_step008.jpg,go to the white stool,stool,y,stool,y
+run4,9,runs/run4/run4_step009.jpg,go to the white stool,stool,y,stool,y
+run4,10,runs/run4/run4_step010.jpg,go to the white stool,stool,y,stool; vehicle,y
+run4,11,runs/run4/run4_step011.jpg,go to the white stool,stool,y,car,y
+run4,12,runs/run4/run4_step012.jpg,go to the white stool,stool,y,car,y
+run5,0,runs/run5/run5_step000.jpg,stop in front of the cabinet,cabinet,y,black trash bin,y
+run5,1,runs/run5/run5_step001.jpg,stop in front of the cabinet,cabinet,y,black trash bin,y
+run5,2,runs/run5/run5_step002.jpg,stop in front of the cabinet,cabinet,y,black trash bin,y
+run5,3,runs/run5/run5_step003.jpg,stop in front of the cabinet,cabinet,y,trash can,y
+run6,0,runs/run6/run6_step000.jpg,go and stop in front of the yellow box,chair,y,chair,y
+run6,1,runs/run6/run6_step001.jpg,go and stop in front of the yellow box,chair,y,chair,y
+run6,2,runs/run6/run6_step002.jpg,go and stop in front of the yellow box,chair,y,chair,y
+run6,5,runs/run6/run6_step005.jpg,go and stop in front of the yellow box,table,y,red cone; desk,y
+run6,6,runs/run6/run6_step006.jpg,go and stop in front of the yellow box,table,y,red cone; desk,y
+run6,7,runs/run6/run6_step007.jpg,go and stop in front of the yellow box,table,y,red cone; orange bin; desk; desk,y
+run6,8,runs/run6/run6_step008.jpg,go and stop in front of the yellow box,table,y,red cone; orange bin; desk,y
+run6,9,runs/run6/run6_step009.jpg,go and stop in front of the yellow box,table,y,orange bin; desk,y
+run6,10,runs/run6/run6_step010.jpg,go and stop in front of the yellow box,table,y,orange bin; desk,y
+run6,11,runs/run6/run6_step011.jpg,go and stop in front of the yellow box,table,y,orange bin; off-road vehicle; desk; power outlet,y
+run6,12,runs/run6/run6_step012.jpg,go and stop in front of the yellow box,table,y,orange bin; off-road vehicle; desk; power outlet,y
+run6,15,runs/run6/run6_step015.jpg,go and stop in front of the yellow box,table,y,white table leg,n
+run6,16,runs/run6/run6_step016.jpg,go and stop in front of the yellow box,table,y,white table leg,n
+run6,17,runs/run6/run6_step017.jpg,go and stop in front of the yellow box,table,y,wheel; white table leg; red plastic object,n
+run6,18,runs/run6/run6_step018.jpg,go and stop in front of the yellow box,table,y,white table leg,n
+run7,0,runs/run7/run7_step000.jpg,turn around and stop,chair,y,red cone; black chair; black chair,y
+run7,1,runs/run7/run7_step001.jpg,turn around and stop,chair,y,red cone; chair,y
+run7,2,runs/run7/run7_step002.jpg,turn around and stop,chair,y,red cone; black chair,y
+run8,0,runs/run8/run8_step000.jpg,go and stop between the orange cone and the yellow box,chair,y,orange cone; black chair,y
+run8,1,runs/run8/run8_step001.jpg,go and stop between the orange cone and the yellow box,table,y,orange cone; metal lab tables,y
+run8,2,runs/run8/run8_step002.jpg,go and stop between the orange cone and the yellow box,chair,y,orange cone; chair,y
+run8,3,runs/run8/run8_step003.jpg,go and stop between the orange cone and the yellow box,table,y,orange trash bin; desk with white legs,y
+run8,4,runs/run8/run8_step004.jpg,go and stop between the orange cone and the yellow box,table,y,orange trash bin; white desk with wheels,y
+run8,5,runs/run8/run8_step005.jpg,go and stop between the orange cone and the yellow box,table,y,orange bin; white desk leg; white table,y
+run8,6,runs/run8/run8_step006.jpg,go and stop between the orange cone and the yellow box,table,y,orange bin; white desk leg; white table,y
+run8,7,runs/run8/run8_step007.jpg,go and stop between the orange cone and the yellow box,table,y,desk,y
+run8,8,runs/run8/run8_step008.jpg,go and stop between the orange cone and the yellow box,shelving,y,cardboard,n
+run8,9,runs/run8/run8_step009.jpg,go and stop between the orange cone and the yellow box,chair,y,chair,y
+run8,10,runs/run8/run8_step010.jpg,go and stop between the orange cone and the yellow box,chair,y,chair,y
+run8,11,runs/run8/run8_step011.jpg,go and stop between the orange cone and the yellow box,stool,y,stool; yellow bin,y
+run8,12,runs/run8/run8_step012.jpg,go and stop between the orange cone and the yellow box,stool,y,fire extinguisher; yellow bin; black cable,y
+run8,13,runs/run8/run8_step013.jpg,go and stop between the orange cone and the yellow box,stool,y,yellow bucket; red fire extinguisher; black cable,y
+run8,14,runs/run8/run8_step014.jpg,go and stop between the orange cone and the yellow box,cabinet,y,red fire extinguisher; yellow bin; black cable; green container,y
+run8,15,runs/run8/run8_step015.jpg,go and stop between the orange cone and the yellow box,stool,y,yellow bin; black stool,y
+run8,16,runs/run8/run8_step016.jpg,go and stop between the orange cone and the yellow box,stool,y,yellow bin; black stool,y
+run1,0,runs/run1/pioneer_run_step000.jpg,go to the orange cone,cabinet,,black trash can,y
+run1,0,runs/run1/pioneer_run_step000.jpg,go to the orange cone,chair,,chair,y
+run1,0,runs/run1/pioneer_run_step000.jpg,go to the orange cone,window,,window,y
+run1,0,runs/run1/pioneer_run_step000.jpg,go to the orange cone,shelving,,shelving unit,n
+run1,0,runs/run1/pioneer_run_step000.jpg,go to the orange cone,stool,,wheel,y
+run1,1,runs/run1/pioneer_run_step001.jpg,go to the orange cone,cabinet,,black bin,y
+run1,1,runs/run1/pioneer_run_step001.jpg,go to the orange cone,chair,,chair,y
+run1,1,runs/run1/pioneer_run_step001.jpg,go to the orange cone,stool,,wheel,y
+run1,1,runs/run1/pioneer_run_step001.jpg,go to the orange cone,window,,window,y
+run1,1,runs/run1/pioneer_run_step001.jpg,go to the orange cone,shelving,,shelves,y
+run1,2,runs/run1/pioneer_run_step002.jpg,go to the orange cone,cabinet,,black trash can,y
+run1,2,runs/run1/pioneer_run_step002.jpg,go to the orange cone,chair,,metal chair,y
+run1,2,runs/run1/pioneer_run_step002.jpg,go to the orange cone,window,,large windows,y
+run1,2,runs/run1/pioneer_run_step002.jpg,go to the orange cone,stool,,black stool; wheeled vehicle,y
+run1,3,runs/run1/pioneer_run_step003.jpg,go to the orange cone,table,,desk; white table,y
+run1,3,runs/run1/pioneer_run_step003.jpg,go to the orange cone,cabinet,,black trash bin,y
+run1,3,runs/run1/pioneer_run_step003.jpg,go to the orange cone,window,,window,y
+run1,3,runs/run1/pioneer_run_step003.jpg,go to the orange cone,chair,,chair,y
+run1,4,runs/run1/pioneer_run_step004.jpg,go to the orange cone,cabinet,,black bin,y
+run1,4,runs/run1/pioneer_run_step004.jpg,go to the orange cone,table,,desk,y
+run1,4,runs/run1/pioneer_run_step004.jpg,go to the orange cone,chair,,chairs,y
+run1,4,runs/run1/pioneer_run_step004.jpg,go to the orange cone,window,,window,y
+run1,5,runs/run1/pioneer_run_step005.jpg,go to the orange cone,seating,,person,y
+run1,5,runs/run1/pioneer_run_step005.jpg,go to the orange cone,stool,,stool; stool,n
+run1,5,runs/run1/pioneer_run_step005.jpg,go to the orange cone,cabinet,,cabinet,y
+run1,5,runs/run1/pioneer_run_step005.jpg,go to the orange cone,window,,window,y
+run1,5,runs/run1/pioneer_run_step005.jpg,go to the orange cone,chair,,chair,y
+run1,6,runs/run1/pioneer_run_step006.jpg,go to the orange cone,seating,,person,y
+run1,6,runs/run1/pioneer_run_step006.jpg,go to the orange cone,stool,,stool,n
+run1,6,runs/run1/pioneer_run_step006.jpg,go to the orange cone,cabinet,,cabinet,y
+run1,6,runs/run1/pioneer_run_step006.jpg,go to the orange cone,window,,window,y
+run1,6,runs/run1/pioneer_run_step006.jpg,go to the orange cone,chair,,chair,y
+run1,7,runs/run1/pioneer_run_step007.jpg,go to the orange cone,seating,,person,y
+run1,7,runs/run1/pioneer_run_step007.jpg,go to the orange cone,chair,,chair,y
+run1,7,runs/run1/pioneer_run_step007.jpg,go to the orange cone,cabinet,,black bin,y
+run1,7,runs/run1/pioneer_run_step007.jpg,go to the orange cone,window,,window,y
+run1,8,runs/run1/pioneer_run_step008.jpg,go to the orange cone,seating,,man,y
+run1,8,runs/run1/pioneer_run_step008.jpg,go to the orange cone,chair,,chair,y
+run1,8,runs/run1/pioneer_run_step008.jpg,go to the orange cone,cabinet,,black cabinet,y
+run1,8,runs/run1/pioneer_run_step008.jpg,go to the orange cone,window,,window,y
+run1,9,runs/run1/pioneer_run_step009.jpg,go to the orange cone,seating,,person,y
+run1,9,runs/run1/pioneer_run_step009.jpg,go to the orange cone,chair,,chair,y
+run1,9,runs/run1/pioneer_run_step009.jpg,go to the orange cone,table,,table; desk,y
+run1,9,runs/run1/pioneer_run_step009.jpg,go to the orange cone,window,,window,y
+run1,10,runs/run1/pioneer_run_step010.jpg,go to the orange cone,seating,,person,y
+run1,10,runs/run1/pioneer_run_step010.jpg,go to the orange cone,chair,,chair,y
+run1,10,runs/run1/pioneer_run_step010.jpg,go to the orange cone,table,,table; desk,y
+run1,10,runs/run1/pioneer_run_step010.jpg,go to the orange cone,window,,window,y
+run1,11,runs/run1/pioneer_run_step011.jpg,go to the orange cone,chair,,chair,y
+run1,11,runs/run1/pioneer_run_step011.jpg,go to the orange cone,table,,table; table,y
+run1,11,runs/run1/pioneer_run_step011.jpg,go to the orange cone,stool,,stool; car tire,n
+run1,11,runs/run1/pioneer_run_step011.jpg,go to the orange cone,window,,window,y
+run1,11,runs/run1/pioneer_run_step011.jpg,go to the orange cone,cabinet,,cabinet,y
+run1,12,runs/run1/pioneer_run_step012.jpg,go to the orange cone,table,,table; table,y
+run1,12,runs/run1/pioneer_run_step012.jpg,go to the orange cone,stool,,stool; tire,n
+run1,12,runs/run1/pioneer_run_step012.jpg,go to the orange cone,window,,window,y
+run1,13,runs/run1/pioneer_run_step013.jpg,go to the orange cone,chair,,chair,y
+run1,13,runs/run1/pioneer_run_step013.jpg,go to the orange cone,table,,desk; table,y
+run1,13,runs/run1/pioneer_run_step013.jpg,go to the orange cone,window,,window,y
+run1,14,runs/run1/pioneer_run_step014.jpg,go to the orange cone,table,,desk; table,y
+run1,14,runs/run1/pioneer_run_step014.jpg,go to the orange cone,stool,,stool; vehicle,n
+run1,14,runs/run1/pioneer_run_step014.jpg,go to the orange cone,window,,window,y
+run2,0,runs/run2/pioneer_run_step000.jpg,go to the grey bin with the u written on it,seating,,person,n
+run2,0,runs/run2/pioneer_run_step000.jpg,go to the grey bin with the u written on it,chair,,chair,y
+run2,0,runs/run2/pioneer_run_step000.jpg,go to the grey bin with the u written on it,table,,desk; table,y
+run2,0,runs/run2/pioneer_run_step000.jpg,go to the grey bin with the u written on it,stool,,robot,n
+run2,0,runs/run2/pioneer_run_step000.jpg,go to the grey bin with the u written on it,window,,window,y
+run2,1,runs/run2/pioneer_run_step001.jpg,go to the grey bin with the u written on it,chair,,person,y
+run2,1,runs/run2/pioneer_run_step001.jpg,go to the grey bin with the u written on it,table,,desk,y
+run2,1,runs/run2/pioneer_run_step001.jpg,go to the grey bin with the u written on it,stool,,stool,n
+run2,1,runs/run2/pioneer_run_step001.jpg,go to the grey bin with the u written on it,window,,window,y
+run2,2,runs/run2/pioneer_run_step002.jpg,go to the grey bin with the u written on it,seating,,person; robot,y
+run2,2,runs/run2/pioneer_run_step002.jpg,go to the grey bin with the u written on it,stool,,stool,n
+run2,2,runs/run2/pioneer_run_step002.jpg,go to the grey bin with the u written on it,table,,table,y
+run2,2,runs/run2/pioneer_run_step002.jpg,go to the grey bin with the u written on it,counter,,counter,n
+run2,2,runs/run2/pioneer_run_step002.jpg,go to the grey bin with the u written on it,window,,window,y
+run2,3,runs/run2/pioneer_run_step003.jpg,go to the grey bin with the u written on it,chair,,chair,y
+run2,3,runs/run2/pioneer_run_step003.jpg,go to the grey bin with the u written on it,seating,,person,y
+run2,3,runs/run2/pioneer_run_step003.jpg,go to the grey bin with the u written on it,window,,window,y
+run2,3,runs/run2/pioneer_run_step003.jpg,go to the grey bin with the u written on it,stool,,ATV,n
+run2,4,runs/run2/pioneer_run_step004.jpg,go to the grey bin with the u written on it,chair,,chair,y
+run2,4,runs/run2/pioneer_run_step004.jpg,go to the grey bin with the u written on it,seating,,person,y
+run2,4,runs/run2/pioneer_run_step004.jpg,go to the grey bin with the u written on it,counter,,desk,n
+run2,4,runs/run2/pioneer_run_step004.jpg,go to the grey bin with the u written on it,window,,window,y
+run2,5,runs/run2/pioneer_run_step005.jpg,go to the grey bin with the u written on it,stool,,chair; atv,n
+run2,5,runs/run2/pioneer_run_step005.jpg,go to the grey bin with the u written on it,seating,,person,y
+run2,5,runs/run2/pioneer_run_step005.jpg,go to the grey bin with the u written on it,table,,table,y
+run2,5,runs/run2/pioneer_run_step005.jpg,go to the grey bin with the u written on it,window,,window,y
+run2,6,runs/run2/pioneer_run_step006.jpg,go to the grey bin with the u written on it,stool,,chair; atv,n
+run2,6,runs/run2/pioneer_run_step006.jpg,go to the grey bin with the u written on it,seating,,person,y
+run2,6,runs/run2/pioneer_run_step006.jpg,go to the grey bin with the u written on it,table,,table,y
+run2,6,runs/run2/pioneer_run_step006.jpg,go to the grey bin with the u written on it,window,,window,y
+run2,7,runs/run2/pioneer_run_step007.jpg,go to the grey bin with the u written on it,seating,,person,y
+run2,7,runs/run2/pioneer_run_step007.jpg,go to the grey bin with the u written on it,chair,,chair,y
+run2,7,runs/run2/pioneer_run_step007.jpg,go to the grey bin with the u written on it,stool,,robot,n
+run2,7,runs/run2/pioneer_run_step007.jpg,go to the grey bin with the u written on it,window,,window,y
+run2,8,runs/run2/pioneer_run_step008.jpg,go to the grey bin with the u written on it,seating,,person sitting,y
+run2,8,runs/run2/pioneer_run_step008.jpg,go to the grey bin with the u written on it,table,,desk,y
+run2,8,runs/run2/pioneer_run_step008.jpg,go to the grey bin with the u written on it,stool,,ATV; wheel; wheel,n
+run2,8,runs/run2/pioneer_run_step008.jpg,go to the grey bin with the u written on it,window,,window,y
+run2,9,runs/run2/pioneer_run_step009.jpg,go to the grey bin with the u written on it,stool,,stool,n
+run2,9,runs/run2/pioneer_run_step009.jpg,go to the grey bin with the u written on it,table,,table,y
+run2,9,runs/run2/pioneer_run_step009.jpg,go to the grey bin with the u written on it,seating,,off-road vehicle,y
+run2,10,runs/run2/pioneer_run_step010.jpg,go to the grey bin with the u written on it,stool,,person sitting,n
+run2,10,runs/run2/pioneer_run_step010.jpg,go to the grey bin with the u written on it,table,,off-road vehicle; desk,y
+run2,11,runs/run2/pioneer_run_step011.jpg,go to the grey bin with the u written on it,seating,,person,y
+run2,11,runs/run2/pioneer_run_step011.jpg,go to the grey bin with the u written on it,shelving,,cart,y
+run2,11,runs/run2/pioneer_run_step011.jpg,go to the grey bin with the u written on it,stool,,vehicle,n
+run2,12,runs/run2/pioneer_run_step012.jpg,go to the grey bin with the u written on it,table,,table,y
+run2,12,runs/run2/pioneer_run_step012.jpg,go to the grey bin with the u written on it,stool,,stool,n
+run2,12,runs/run2/pioneer_run_step012.jpg,go to the grey bin with the u written on it,seating,,ATV; person,y
+run2,13,runs/run2/pioneer_run_step013.jpg,go to the grey bin with the u written on it,seating,,person,y
+run2,13,runs/run2/pioneer_run_step013.jpg,go to the grey bin with the u written on it,table,,table,y
+run2,13,runs/run2/pioneer_run_step013.jpg,go to the grey bin with the u written on it,shelving,,cart,y
+run2,13,runs/run2/pioneer_run_step013.jpg,go to the grey bin with the u written on it,stool,,vehicle,n
+run2,14,runs/run2/pioneer_run_step014.jpg,go to the grey bin with the u written on it,seating,,person,y
+run2,14,runs/run2/pioneer_run_step014.jpg,go to the grey bin with the u written on it,table,,table,y
+run2,14,runs/run2/pioneer_run_step014.jpg,go to the grey bin with the u written on it,shelving,,cart,y
+run2,14,runs/run2/pioneer_run_step014.jpg,go to the grey bin with the u written on it,stool,,vehicle,n
+run3,0,runs/run3/pioneer_run_step000.jpg,turn around and stop near the chair in front of you,table,,trash can; desk,y
+run3,0,runs/run3/pioneer_run_step000.jpg,turn around and stop near the chair in front of you,seating,,person,y
+run3,1,runs/run3/pioneer_run_step001.jpg,turn around and stop near the chair in front of you,seating,,person,y
+run3,1,runs/run3/pioneer_run_step001.jpg,turn around and stop near the chair in front of you,stool,,stool; vehicle,n
+run3,1,runs/run3/pioneer_run_step001.jpg,turn around and stop near the chair in front of you,table,,table,y
+run3,2,runs/run3/pioneer_run_step002.jpg,turn around and stop near the chair in front of you,table,,trash can,y
+run3,2,runs/run3/pioneer_run_step002.jpg,turn around and stop near the chair in front of you,stool,,stool,n
+run3,2,runs/run3/pioneer_run_step002.jpg,turn around and stop near the chair in front of you,counter,,workbench,n
+run3,3,runs/run3/pioneer_run_step003.jpg,turn around and stop near the chair in front of you,cabinet,,black trash can with yellow lid; black trash can with white paper,y
+run3,3,runs/run3/pioneer_run_step003.jpg,turn around and stop near the chair in front of you,seating,,person sitting on chair,y
+run3,3,runs/run3/pioneer_run_step003.jpg,turn around and stop near the chair in front of you,table,,table with equipment,y
+run3,3,runs/run3/pioneer_run_step003.jpg,turn around and stop near the chair in front of you,window,,window,y
+run3,4,runs/run3/pioneer_run_step004.jpg,turn around and stop near the chair in front of you,counter,,red cone,n
+run3,4,runs/run3/pioneer_run_step004.jpg,turn around and stop near the chair in front of you,cabinet,,black trash can; black trash can,y
+run3,4,runs/run3/pioneer_run_step004.jpg,turn around and stop near the chair in front of you,seating,,person sitting,y
+run3,4,runs/run3/pioneer_run_step004.jpg,turn around and stop near the chair in front of you,table,,table,y
+run3,4,runs/run3/pioneer_run_step004.jpg,turn around and stop near the chair in front of you,window,,window,y
+run3,5,runs/run3/pioneer_run_step005.jpg,turn around and stop near the chair in front of you,table,,red cone; lab table,y
+run3,5,runs/run3/pioneer_run_step005.jpg,turn around and stop near the chair in front of you,cabinet,,trash can; black bin,y
+run3,5,runs/run3/pioneer_run_step005.jpg,turn around and stop near the chair in front of you,seating,,person,y
+run3,5,runs/run3/pioneer_run_step005.jpg,turn around and stop near the chair in front of you,window,,window,y
+run3,6,runs/run3/pioneer_run_step006.jpg,turn around and stop near the chair in front of you,cabinet,,black trash can,y
+run3,6,runs/run3/pioneer_run_step006.jpg,turn around and stop near the chair in front of you,seating,,person sitting,y
+run3,6,runs/run3/pioneer_run_step006.jpg,turn around and stop near the chair in front of you,table,,table with equipment,y
+run3,6,runs/run3/pioneer_run_step006.jpg,turn around and stop near the chair in front of you,window,,window,y
+run3,7,runs/run3/pioneer_run_step007.jpg,turn around and stop near the chair in front of you,seating,,person,y
+run3,7,runs/run3/pioneer_run_step007.jpg,turn around and stop near the chair in front of you,table,,table,y
+run3,7,runs/run3/pioneer_run_step007.jpg,turn around and stop near the chair in front of you,shelving,,cart,y
+run3,7,runs/run3/pioneer_run_step007.jpg,turn around and stop near the chair in front of you,cabinet,,bin,y
+run3,7,runs/run3/pioneer_run_step007.jpg,turn around and stop near the chair in front of you,window,,window,y
+run4,0,runs/run4/run4_step000.jpg,go to the white stool,cabinet,,black trash bin,y
+run4,0,runs/run4/run4_step000.jpg,go to the white stool,chair,,chair,y
+run4,0,runs/run4/run4_step000.jpg,go to the white stool,table,,table with equipment,y
+run4,0,runs/run4/run4_step000.jpg,go to the white stool,window,,window,y
+run4,0,runs/run4/run4_step000.jpg,go to the white stool,counter,,wall socket,n
+run4,1,runs/run4/run4_step001.jpg,go to the white stool,cabinet,,black trash bin,y
+run4,1,runs/run4/run4_step001.jpg,go to the white stool,chair,,chair,y
+run4,1,runs/run4/run4_step001.jpg,go to the white stool,table,,workbench,y
+run4,1,runs/run4/run4_step001.jpg,go to the white stool,window,,window,y
+run4,2,runs/run4/run4_step002.jpg,go to the white stool,cabinet,,black trash bin,y
+run4,2,runs/run4/run4_step002.jpg,go to the white stool,chair,,chair,y
+run4,2,runs/run4/run4_step002.jpg,go to the white stool,table,,workbench,y
+run4,2,runs/run4/run4_step002.jpg,go to the white stool,window,,window,y
+run4,2,runs/run4/run4_step002.jpg,go to the white stool,counter,,power outlet,n
+run4,3,runs/run4/run4_step003.jpg,go to the white stool,chair,,chair,y
+run4,3,runs/run4/run4_step003.jpg,go to the white stool,table,,table,y
+run4,3,runs/run4/run4_step003.jpg,go to the white stool,window,,window,y
+run4,3,runs/run4/run4_step003.jpg,go to the white stool,seating,,person,y
+run4,4,runs/run4/run4_step004.jpg,go to the white stool,chair,,chair,y
+run4,4,runs/run4/run4_step004.jpg,go to the white stool,table,,table; desk,y
+run4,4,runs/run4/run4_step004.jpg,go to the white stool,window,,window,y
+run4,4,runs/run4/run4_step004.jpg,go to the white stool,seating,,person,y
+run4,5,runs/run4/run4_step005.jpg,go to the white stool,seating,,person; vehicle,y
+run4,5,runs/run4/run4_step005.jpg,go to the white stool,table,,desk; table,y
+run4,5,runs/run4/run4_step005.jpg,go to the white stool,chair,,chair,y
+run4,5,runs/run4/run4_step005.jpg,go to the white stool,window,,window,y
+run4,6,runs/run4/run4_step006.jpg,go to the white stool,chair,,chair,y
+run4,6,runs/run4/run4_step006.jpg,go to the white stool,table,,table; desk,y
+run4,6,runs/run4/run4_step006.jpg,go to the white stool,window,,window,y
+run4,7,runs/run4/run4_step007.jpg,go to the white stool,seating,,person; person,y
+run4,7,runs/run4/run4_step007.jpg,go to the white stool,chair,,chair,y
+run4,7,runs/run4/run4_step007.jpg,go to the white stool,table,,desk,y
+run4,7,runs/run4/run4_step007.jpg,go to the white stool,window,,window,y
+run4,7,runs/run4/run4_step007.jpg,go to the white stool,cabinet,,cabinet,n
+run4,8,runs/run4/run4_step008.jpg,go to the white stool,seating,,person; person; ATV,y
+run4,8,runs/run4/run4_step008.jpg,go to the white stool,table,,table; desk,y
+run4,8,runs/run4/run4_step008.jpg,go to the white stool,chair,,chair,y
+run4,8,runs/run4/run4_step008.jpg,go to the white stool,window,,window,y
+run4,9,runs/run4/run4_step009.jpg,go to the white stool,table,,table; table,y
+run4,9,runs/run4/run4_step009.jpg,go to the white stool,chair,,chair; chair,y
+run4,9,runs/run4/run4_step009.jpg,go to the white stool,window,,window,y
+run4,9,runs/run4/run4_step009.jpg,go to the white stool,seating,,vehicle; person; person,y
+run4,10,runs/run4/run4_step010.jpg,go to the white stool,table,,table; table,y
+run4,10,runs/run4/run4_step010.jpg,go to the white stool,chair,,chair; chair,y
+run4,10,runs/run4/run4_step010.jpg,go to the white stool,window,,window,y
+run4,11,runs/run4/run4_step011.jpg,go to the white stool,seating,,person,y
+run4,11,runs/run4/run4_step011.jpg,go to the white stool,table,,desk; table,y
+run4,11,runs/run4/run4_step011.jpg,go to the white stool,chair,,chair,y
+run4,11,runs/run4/run4_step011.jpg,go to the white stool,window,,window,y
+run4,12,runs/run4/run4_step012.jpg,go to the white stool,seating,,person,y
+run4,12,runs/run4/run4_step012.jpg,go to the white stool,table,,desk; table,y
+run4,12,runs/run4/run4_step012.jpg,go to the white stool,chair,,chair,y
+run4,12,runs/run4/run4_step012.jpg,go to the white stool,window,,window,y
+run5,0,runs/run5/run5_step000.jpg,stop in front of the cabinet,table,,red cone; desk,y
+run5,0,runs/run5/run5_step000.jpg,stop in front of the cabinet,seating,,person,y
+run5,0,runs/run5/run5_step000.jpg,stop in front of the cabinet,chair,,chair,y
+run5,0,runs/run5/run5_step000.jpg,stop in front of the cabinet,window,,window,y
+run5,0,runs/run5/run5_step000.jpg,stop in front of the cabinet,stool,,stool,n
+run5,1,runs/run5/run5_step001.jpg,stop in front of the cabinet,table,,red cone; desk,y
+run5,1,runs/run5/run5_step001.jpg,stop in front of the cabinet,seating,,person,y
+run5,1,runs/run5/run5_step001.jpg,stop in front of the cabinet,chair,,chair,y
+run5,1,runs/run5/run5_step001.jpg,stop in front of the cabinet,window,,window,y
+run5,1,runs/run5/run5_step001.jpg,stop in front of the cabinet,shelving,,metal frame structure,y
+run5,2,runs/run5/run5_step002.jpg,stop in front of the cabinet,table,,red cone; desk,y
+run5,2,runs/run5/run5_step002.jpg,stop in front of the cabinet,seating,,person,y
+run5,2,runs/run5/run5_step002.jpg,stop in front of the cabinet,chair,,chair,y
+run5,2,runs/run5/run5_step002.jpg,stop in front of the cabinet,stool,,stool,n
+run5,2,runs/run5/run5_step002.jpg,stop in front of the cabinet,window,,window,y
+run5,2,runs/run5/run5_step002.jpg,stop in front of the cabinet,shelving,,shelves,y
+run5,3,runs/run5/run5_step003.jpg,stop in front of the cabinet,chair,,chair,y
+run5,3,runs/run5/run5_step003.jpg,stop in front of the cabinet,table,,table,y
+run5,3,runs/run5/run5_step003.jpg,stop in front of the cabinet,stool,,cone,n
+run5,3,runs/run5/run5_step003.jpg,stop in front of the cabinet,seating,,person,y
+run5,3,runs/run5/run5_step003.jpg,stop in front of the cabinet,window,,window,y
+run6,0,runs/run6/run6_step000.jpg,go and stop in front of the yellow box,stool,,stool; cone,n
+run6,0,runs/run6/run6_step000.jpg,go and stop in front of the yellow box,table,,table,y
+run6,0,runs/run6/run6_step000.jpg,go and stop in front of the yellow box,cabinet,,trash can,n
+run6,0,runs/run6/run6_step000.jpg,go and stop in front of the yellow box,shelving,,cable,n
+run6,1,runs/run6/run6_step001.jpg,go and stop in front of the yellow box,stool,,stool; cone,n
+run6,1,runs/run6/run6_step001.jpg,go and stop in front of the yellow box,table,,table,y
+run6,1,runs/run6/run6_step001.jpg,go and stop in front of the yellow box,cabinet,,trash can,y
+run6,2,runs/run6/run6_step002.jpg,go and stop in front of the yellow box,stool,,stool; cone; cable; wall outlet,n
+run6,2,runs/run6/run6_step002.jpg,go and stop in front of the yellow box,table,,table,y
+run6,2,runs/run6/run6_step002.jpg,go and stop in front of the yellow box,cabinet,,trash can,n
+run6,3,runs/run6/run6_step003.jpg,go and stop in front of the yellow box,table,,orange cone; desk,y
+run6,3,runs/run6/run6_step003.jpg,go and stop in front of the yellow box,cabinet,,black trash bin,y
+run6,3,runs/run6/run6_step003.jpg,go and stop in front of the yellow box,chair,,chair,y
+run6,3,runs/run6/run6_step003.jpg,go and stop in front of the yellow box,window,,window,y
+run6,4,runs/run6/run6_step004.jpg,go and stop in front of the yellow box,table,,orange cone; desk,y
+run6,4,runs/run6/run6_step004.jpg,go and stop in front of the yellow box,cabinet,,black trash can,y
+run6,4,runs/run6/run6_step004.jpg,go and stop in front of the yellow box,chair,,chair,y
+run6,4,runs/run6/run6_step004.jpg,go and stop in front of the yellow box,window,,window,y
+run6,5,runs/run6/run6_step005.jpg,go and stop in front of the yellow box,cabinet,,black trash can; orange trash can,y
+run6,5,runs/run6/run6_step005.jpg,go and stop in front of the yellow box,chair,,chair,y
+run6,5,runs/run6/run6_step005.jpg,go and stop in front of the yellow box,window,,window,y
+run6,5,runs/run6/run6_step005.jpg,go and stop in front of the yellow box,seating,,person,y
+run6,6,runs/run6/run6_step006.jpg,go and stop in front of the yellow box,cabinet,,black trash can; orange trash can,y
+run6,6,runs/run6/run6_step006.jpg,go and stop in front of the yellow box,chair,,chair,y
+run6,6,runs/run6/run6_step006.jpg,go and stop in front of the yellow box,window,,window,y
+run6,6,runs/run6/run6_step006.jpg,go and stop in front of the yellow box,seating,,person,y
+run6,7,runs/run6/run6_step007.jpg,go and stop in front of the yellow box,chair,,chair,y
+run6,7,runs/run6/run6_step007.jpg,go and stop in front of the yellow box,window,,window,y
+run6,7,runs/run6/run6_step007.jpg,go and stop in front of the yellow box,stool,,wheel,n
+run6,8,runs/run6/run6_step008.jpg,go and stop in front of the yellow box,chair,,chair,y
+run6,8,runs/run6/run6_step008.jpg,go and stop in front of the yellow box,window,,window,y
+run6,8,runs/run6/run6_step008.jpg,go and stop in front of the yellow box,shelving,,shelving,y
+run6,8,runs/run6/run6_step008.jpg,go and stop in front of the yellow box,cabinet,,cabinet,n
+run6,9,runs/run6/run6_step009.jpg,go and stop in front of the yellow box,chair,,chair,y
+run6,9,runs/run6/run6_step009.jpg,go and stop in front of the yellow box,window,,window,y
+run6,9,runs/run6/run6_step009.jpg,go and stop in front of the yellow box,stool,,robot,n
+run6,9,runs/run6/run6_step009.jpg,go and stop in front of the yellow box,shelving,,shelving,n
+run6,10,runs/run6/run6_step010.jpg,go and stop in front of the yellow box,chair,,chair,y
+run6,10,runs/run6/run6_step010.jpg,go and stop in front of the yellow box,window,,window,y
+run6,10,runs/run6/run6_step010.jpg,go and stop in front of the yellow box,seating,,robot,y
+run6,10,runs/run6/run6_step010.jpg,go and stop in front of the yellow box,shelving,,shelving,n
+run6,11,runs/run6/run6_step011.jpg,go and stop in front of the yellow box,chair,,chair,y
+run6,11,runs/run6/run6_step011.jpg,go and stop in front of the yellow box,window,,window,y
+run6,12,runs/run6/run6_step012.jpg,go and stop in front of the yellow box,chair,,chair,y
+run6,12,runs/run6/run6_step012.jpg,go and stop in front of the yellow box,window,,window,y
+run6,13,runs/run6/run6_step013.jpg,go and stop in front of the yellow box,stool,,off-road vehicle; red bag,n
+run6,13,runs/run6/run6_step013.jpg,go and stop in front of the yellow box,table,,table leg,y
+run6,13,runs/run6/run6_step013.jpg,go and stop in front of the yellow box,counter,,wall outlet,n
+run6,13,runs/run6/run6_step013.jpg,go and stop in front of the yellow box,curtain,,blue panel,n
+run6,14,runs/run6/run6_step014.jpg,go and stop in front of the yellow box,stool,,off-road vehicle; red bag,n
+run6,14,runs/run6/run6_step014.jpg,go and stop in front of the yellow box,table,,desk leg,y
+run6,14,runs/run6/run6_step014.jpg,go and stop in front of the yellow box,curtain,,blue panel,n
+run6,15,runs/run6/run6_step015.jpg,go and stop in front of the yellow box,shelving,,black and white vehicle; black metal shelf frame,n
+run6,15,runs/run6/run6_step015.jpg,go and stop in front of the yellow box,stool,,red bucket,n
+run6,15,runs/run6/run6_step015.jpg,go and stop in front of the yellow box,cabinet,,white cord plugged into outlet; white PVC pipe on floor,n
+run6,16,runs/run6/run6_step016.jpg,go and stop in front of the yellow box,shelving,,black and white vehicle; black metal shelf frame,n
+run6,16,runs/run6/run6_step016.jpg,go and stop in front of the yellow box,stool,,red bucket; white PVC pipe,n
+run6,16,runs/run6/run6_step016.jpg,go and stop in front of the yellow box,cabinet,,white cord,n
+run6,18,runs/run6/run6_step018.jpg,go and stop in front of the yellow box,chair,,black vehicle tire,n
+run6,18,runs/run6/run6_step018.jpg,go and stop in front of the yellow box,stool,,red plastic object,n
+run6,18,runs/run6/run6_step018.jpg,go and stop in front of the yellow box,cabinet,,white cord,n
+run6,18,runs/run6/run6_step018.jpg,go and stop in front of the yellow box,stairs,,white pipe on floor,n
+run7,0,runs/run7/run7_step000.jpg,turn around and stop,table,,table,y
+run7,0,runs/run7/run7_step000.jpg,turn around and stop,shelving,,shelving,y
+run7,0,runs/run7/run7_step000.jpg,turn around and stop,window,,window,y
+run7,1,runs/run7/run7_step001.jpg,turn around and stop,cabinet,,black trash can,y
+run7,1,runs/run7/run7_step001.jpg,turn around and stop,table,,table; desk,y
+run7,1,runs/run7/run7_step001.jpg,turn around and stop,window,,window,y
+run7,2,runs/run7/run7_step002.jpg,turn around and stop,table,,orange bin; white table,y
+run7,2,runs/run7/run7_step002.jpg,turn around and stop,cabinet,,black trash can; blue cabinet,y
+run7,2,runs/run7/run7_step002.jpg,turn around and stop,window,,window,y
+run8,0,runs/run8/run8_step000.jpg,go and stop between the orange cone and the yellow box,cabinet,,black trash can,y
+run8,0,runs/run8/run8_step000.jpg,go and stop between the orange cone and the yellow box,table,,white table,y
+run8,0,runs/run8/run8_step000.jpg,go and stop between the orange cone and the yellow box,seating,,black ATV,y
+run8,0,runs/run8/run8_step000.jpg,go and stop between the orange cone and the yellow box,window,,window,y
+run8,1,runs/run8/run8_step001.jpg,go and stop between the orange cone and the yellow box,chair,,black chair,y
+run8,1,runs/run8/run8_step001.jpg,go and stop between the orange cone and the yellow box,cabinet,,black trash can,y
+run8,1,runs/run8/run8_step001.jpg,go and stop between the orange cone and the yellow box,stool,,white ATV,n
+run8,1,runs/run8/run8_step001.jpg,go and stop between the orange cone and the yellow box,window,,glass windows,y
+run8,1,runs/run8/run8_step001.jpg,go and stop between the orange cone and the yellow box,shelving,,blue panel,y
+run8,2,runs/run8/run8_step002.jpg,go and stop between the orange cone and the yellow box,cabinet,,black trash can,y
+run8,2,runs/run8/run8_step002.jpg,go and stop between the orange cone and the yellow box,table,,table,y
+run8,2,runs/run8/run8_step002.jpg,go and stop between the orange cone and the yellow box,window,,window,y
+run8,2,runs/run8/run8_step002.jpg,go and stop between the orange cone and the yellow box,seating,,wheelchair,y
+run8,3,runs/run8/run8_step003.jpg,go and stop between the orange cone and the yellow box,chair,,black chair,y
+run8,3,runs/run8/run8_step003.jpg,go and stop between the orange cone and the yellow box,window,,large window,y
+run8,3,runs/run8/run8_step003.jpg,go and stop between the orange cone and the yellow box,stool,,black and white toy vehicle,n
+run8,3,runs/run8/run8_step003.jpg,go and stop between the orange cone and the yellow box,seating,,red bag under table,y
+run8,4,runs/run8/run8_step004.jpg,go and stop between the orange cone and the yellow box,seating,,black and white utility vehicle,y
+run8,4,runs/run8/run8_step004.jpg,go and stop between the orange cone and the yellow box,chair,,black chair,y
+run8,4,runs/run8/run8_step004.jpg,go and stop between the orange cone and the yellow box,window,,window,y
+run8,4,runs/run8/run8_step004.jpg,go and stop between the orange cone and the yellow box,stool,,red bag under desk,n
+run8,4,runs/run8/run8_step004.jpg,go and stop between the orange cone and the yellow box,counter,,white electrical outlet,n
+run8,5,runs/run8/run8_step005.jpg,go and stop between the orange cone and the yellow box,seating,,black and white toy truck,y
+run8,5,runs/run8/run8_step005.jpg,go and stop between the orange cone and the yellow box,chair,,black chair,y
+run8,5,runs/run8/run8_step005.jpg,go and stop between the orange cone and the yellow box,cabinet,,red bag,n
+run8,5,runs/run8/run8_step005.jpg,go and stop between the orange cone and the yellow box,shelving,,black metal frame,n
+run8,6,runs/run8/run8_step006.jpg,go and stop between the orange cone and the yellow box,seating,,black and white toy truck,y
+run8,6,runs/run8/run8_step006.jpg,go and stop between the orange cone and the yellow box,chair,,black chair,y
+run8,6,runs/run8/run8_step006.jpg,go and stop between the orange cone and the yellow box,cabinet,,red bag,n
+run8,6,runs/run8/run8_step006.jpg,go and stop between the orange cone and the yellow box,shelving,,black metal frame,n
+run8,7,runs/run8/run8_step007.jpg,go and stop between the orange cone and the yellow box,cabinet,,fire extinguisher; car; wall outlet; red bag,n
+run8,7,runs/run8/run8_step007.jpg,go and stop between the orange cone and the yellow box,tv_monitor,,monitor,y
+run8,8,runs/run8/run8_step008.jpg,go and stop between the orange cone and the yellow box,table,,desk,y
+run8,8,runs/run8/run8_step008.jpg,go and stop between the orange cone and the yellow box,cabinet,,fire extinguisher,n
+run8,8,runs/run8/run8_step008.jpg,go and stop between the orange cone and the yellow box,tv_monitor,,monitor,y
+run8,8,runs/run8/run8_step008.jpg,go and stop between the orange cone and the yellow box,seating,,car,n
+run8,8,runs/run8/run8_step008.jpg,go and stop between the orange cone and the yellow box,counter,,wall outlet,n
+run8,9,runs/run8/run8_step009.jpg,go and stop between the orange cone and the yellow box,table,,table,y
+run8,9,runs/run8/run8_step009.jpg,go and stop between the orange cone and the yellow box,tv_monitor,,tv_monitor,y
+run8,9,runs/run8/run8_step009.jpg,go and stop between the orange cone and the yellow box,cabinet,,fire extinguisher,n
+run8,9,runs/run8/run8_step009.jpg,go and stop between the orange cone and the yellow box,shelving,,cable; black pole,n
+run8,9,runs/run8/run8_step009.jpg,go and stop between the orange cone and the yellow box,counter,,power outlet,n
+run8,9,runs/run8/run8_step009.jpg,go and stop between the orange cone and the yellow box,stool,,red bucket,n
+run8,10,runs/run8/run8_step010.jpg,go and stop between the orange cone and the yellow box,table,,table,y
+run8,10,runs/run8/run8_step010.jpg,go and stop between the orange cone and the yellow box,tv_monitor,,tv_monitor,y
+run8,10,runs/run8/run8_step010.jpg,go and stop between the orange cone and the yellow box,cabinet,,fire extinguisher,n
+run8,10,runs/run8/run8_step010.jpg,go and stop between the orange cone and the yellow box,shelving,,cable; black pole,n
+run8,10,runs/run8/run8_step010.jpg,go and stop between the orange cone and the yellow box,counter,,power outlet,n
+run8,10,runs/run8/run8_step010.jpg,go and stop between the orange cone and the yellow box,stool,,red bucket,n
+run8,11,runs/run8/run8_step011.jpg,go and stop between the orange cone and the yellow box,chair,,chair; chair,y
+run8,11,runs/run8/run8_step011.jpg,go and stop between the orange cone and the yellow box,table,,table,y
+run8,11,runs/run8/run8_step011.jpg,go and stop between the orange cone and the yellow box,shelving,,shelving,y
+run8,11,runs/run8/run8_step011.jpg,go and stop between the orange cone and the yellow box,cabinet,,cabinet; fire extinguisher,y
+run8,11,runs/run8/run8_step011.jpg,go and stop between the orange cone and the yellow box,tv_monitor,,tv_monitor,y
+run8,12,runs/run8/run8_step012.jpg,go and stop between the orange cone and the yellow box,chair,,chair; chair,y
+run8,12,runs/run8/run8_step012.jpg,go and stop between the orange cone and the yellow box,table,,table,y
+run8,12,runs/run8/run8_step012.jpg,go and stop between the orange cone and the yellow box,shelving,,shelving,y
+run8,12,runs/run8/run8_step012.jpg,go and stop between the orange cone and the yellow box,cabinet,,cabinet,y
+run8,12,runs/run8/run8_step012.jpg,go and stop between the orange cone and the yellow box,tv_monitor,,tv_monitor,y
+run8,13,runs/run8/run8_step013.jpg,go and stop between the orange cone and the yellow box,chair,,black office chair; black chair with no arms,y
+run8,13,runs/run8/run8_step013.jpg,go and stop between the orange cone and the yellow box,table,,white desk,y
+run8,13,runs/run8/run8_step013.jpg,go and stop between the orange cone and the yellow box,shelving,,white shelving unit,y
+run8,13,runs/run8/run8_step013.jpg,go and stop between the orange cone and the yellow box,window,,glass partition,n
+run8,13,runs/run8/run8_step013.jpg,go and stop between the orange cone and the yellow box,tv_monitor,,monitor,y
+run8,13,runs/run8/run8_step013.jpg,go and stop between the orange cone and the yellow box,cabinet,,green bin,y
+run8,14,runs/run8/run8_step014.jpg,go and stop between the orange cone and the yellow box,chair,,black office chair,y
+run8,14,runs/run8/run8_step014.jpg,go and stop between the orange cone and the yellow box,stool,,black stool,n
+run8,14,runs/run8/run8_step014.jpg,go and stop between the orange cone and the yellow box,table,,white desk,y
+run8,14,runs/run8/run8_step014.jpg,go and stop between the orange cone and the yellow box,shelving,,white shelving unit,y
+run8,14,runs/run8/run8_step014.jpg,go and stop between the orange cone and the yellow box,window,,glass window,n
+run8,14,runs/run8/run8_step014.jpg,go and stop between the orange cone and the yellow box,tv_monitor,,computer monitor,y
+run8,15,runs/run8/run8_step015.jpg,go and stop between the orange cone and the yellow box,chair,,black office chair,y
+run8,15,runs/run8/run8_step015.jpg,go and stop between the orange cone and the yellow box,table,,white desk; metal table edge,y
+run8,15,runs/run8/run8_step015.jpg,go and stop between the orange cone and the yellow box,cabinet,,fire extinguisher; red fire extinguisher,y
+run8,15,runs/run8/run8_step015.jpg,go and stop between the orange cone and the yellow box,shelving,,shelves with items,y
+run8,15,runs/run8/run8_step015.jpg,go and stop between the orange cone and the yellow box,window,,glass window,n
+run8,16,runs/run8/run8_step016.jpg,go and stop between the orange cone and the yellow box,chair,,black office chair,y
+run8,16,runs/run8/run8_step016.jpg,go and stop between the orange cone and the yellow box,table,,white desk; metal table edge,y
+run8,16,runs/run8/run8_step016.jpg,go and stop between the orange cone and the yellow box,cabinet,,fire extinguisher; red fire extinguisher,y
+run8,16,runs/run8/run8_step016.jpg,go and stop between the orange cone and the yellow box,shelving,,shelves with items,y
+run8,16,runs/run8/run8_step016.jpg,go and stop between the orange cone and the yellow box,window,,glass window,n
+run8,17,runs/run8/run8_step017.jpg,go and stop between the orange cone and the yellow box,chair,,chair,y
+run8,17,runs/run8/run8_step017.jpg,go and stop between the orange cone and the yellow box,shelving,,shelving,y
+run8,17,runs/run8/run8_step017.jpg,go and stop between the orange cone and the yellow box,table,,table,y
+run8,17,runs/run8/run8_step017.jpg,go and stop between the orange cone and the yellow box,stool,,stool,n
+run8,17,runs/run8/run8_step017.jpg,go and stop between the orange cone and the yellow box,cabinet,,cabinet,y
+run8,17,runs/run8/run8_step017.jpg,go and stop between the orange cone and the yellow box,window,,window,n
+run8,17,runs/run8/run8_step017.jpg,go and stop between the orange cone and the yellow box,counter,,counter,n
+run8,18,runs/run8/run8_step018.jpg,go and stop between the orange cone and the yellow box,chair,,chair,y
+run8,18,runs/run8/run8_step018.jpg,go and stop between the orange cone and the yellow box,stool,,stool,n
+run8,18,runs/run8/run8_step018.jpg,go and stop between the orange cone and the yellow box,shelving,,shelving,y
+run8,18,runs/run8/run8_step018.jpg,go and stop between the orange cone and the yellow box,table,,table,y
+run8,18,runs/run8/run8_step018.jpg,go and stop between the orange cone and the yellow box,cabinet,,cabinet,y
+run8,18,runs/run8/run8_step018.jpg,go and stop between the orange cone and the yellow box,window,,window,n
+run8,18,runs/run8/run8_step018.jpg,go and stop between the orange cone and the yellow box,counter,,counter,n

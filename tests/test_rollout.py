@@ -698,5 +698,103 @@ class ConditionAliasBackwardCompatTest(unittest.TestCase):
         self.assertEqual(metrics_out["success"], 1.0)
 
 
+class ProgressMemoryTest(unittest.TestCase):
+    """V6 --progress-memory: the note summarises the agent's own actions and
+    the landmarks it was shown, and is absent (byte-identical prompt) when off."""
+
+    def test_format(self):
+        from vln_grounding import prompt_builder as pb
+        door = {"canonical_name": "door", "spatial_hint": "front"}
+        stairs = {"canonical_name": "stairs", "spatial_hint": "left"}
+        trail = [(0, [door]), (1, [door]), (2, []), (3, [stairs]), (4, [door, stairs])]
+        hist = ["move_forward"] * 3 + ["turn_left"] * 2
+        note = pb.format_progress_memory(trail, hist)
+        self.assertIn("forward x3, left x2 (30 deg)", note)
+        self.assertIn("3 move_forward commands in total", note)
+        self.assertNotIn(" m)", note)  # no distance claims: blocked forwards move ~0 m
+        self.assertIn("door (steps 0-1 front, step 4 front)", note)   # two separate sightings
+        self.assertIn("stairs (steps 3-4 left)", note)
+        self.assertEqual(pb.format_progress_memory([], []), "")
+
+    def test_prompt_unchanged_when_off(self):
+        from vln_grounding import prompt_builder as pb
+        args = ("go to the door", 3, 60, ["move_forward"], False,
+                [{"canonical_name": "door", "spatial_hint": "front", "confidence": 1.0}],
+                False, "text_list")
+        off = pb.build_reasoner_prompt_v6(*args)
+        on = pb.build_reasoner_prompt_v6(*args, memory_note="MEMORY\n")
+        self.assertNotIn("progress so far", off)
+        self.assertEqual(on.replace("MEMORY\n", ""), off)
+
+    def test_region_line(self):
+        from vln_grounding import prompt_builder as pb
+        args = ("go to the door", 3, 60, [], False, [], False, "text_list")
+        off = pb.build_reasoner_prompt_v6(*args)
+        on = pb.build_reasoner_prompt_v6(*args, region_note=pb.format_region_note("hallway"))
+        self.assertNotIn("Current room/region", off)
+        self.assertIn("Current room/region: hallway\nPerceived landmarks", on)
+        self.assertEqual(on.replace("Current room/region: hallway\n", ""), off)
+
+
+class RouteCueTest(unittest.TestCase):
+    """V6 --route-cue (oracle diagnostic): direction of the next shortest-path waypoint;
+    the prompt is byte-identical to the pre-route-cue prompt when off."""
+
+    ARGS = ("go to the door", 3, 150, ["move_forward", "turn_left"], False,
+            [{"canonical_name": "door", "spatial_hint": "front", "confidence": 1.0}], False, "text_list")
+
+    def _kw(self):
+        from vln_grounding import prompt_builder as pb
+        return dict(memory_note=pb.format_progress_memory([(0, [])], ["move_forward"]),
+                    region_note=pb.format_region_note("hallway"))
+
+    def test_prompt_byte_identical_when_off(self):
+        import hashlib
+        from vln_grounding import prompt_builder as pb
+        off = pb.build_reasoner_prompt_v6(*self.ARGS, **self._kw())
+        # sha256 of this prompt as rendered before --route-cue existed
+        self.assertEqual(hashlib.sha256(off.encode()).hexdigest(),
+                         "d0b24d7d90a85664d8a654db93300423cda2bca6cf14797daa4af219568b8ac5")
+        self.assertNotIn("Route direction", off)
+
+    def test_prompt_line_when_on(self):
+        from vln_grounding import prompt_builder as pb
+        off = pb.build_reasoner_prompt_v6(*self.ARGS, **self._kw())
+        on = pb.build_reasoner_prompt_v6(*self.ARGS, **self._kw(), route_note=pb.format_route_note("left"))
+        self.assertIn("Current room/region: hallway\nRoute direction (from the map): left\nPerceived landmarks", on)
+        self.assertEqual(on.replace("Route direction (from the map): left\n", ""), off)
+
+    def test_rule_only_when_on(self):
+        from vln_grounding import prompt_builder as pb
+        off = pb.build_reasoner_prompt_v6(*self.ARGS, **self._kw())
+        on = pb.build_reasoner_prompt_v6(*self.ARGS, **self._kw(), route_note=pb.format_route_note("behind"),
+                                         route_rule=pb.ROUTE_CUE_RULE)
+        self.assertNotIn("reliable map information", off)
+        self.assertTrue(on.endswith("or you are guessing.\n" + pb.ROUTE_CUE_RULE))  # last item of the Rules list
+        self.assertEqual(on.replace("Route direction (from the map): behind\n", "").replace(pb.ROUTE_CUE_RULE, ""), off)
+
+    def test_direction(self):
+        rd = rollout.route_direction
+        p = [0.0, 0.0, 0.0]
+        # heading 0 faces -z; +90 faces -x (yaw about +y, agent_pose_of convention)
+        self.assertEqual(rd(p, 0.0, [p, [0, 0, -2.0]]), "ahead")
+        self.assertEqual(rd(p, 0.0, [p, [-2.0, 0, 0]]), "left")
+        self.assertEqual(rd(p, 0.0, [p, [2.0, 0, 0]]), "right")
+        self.assertEqual(rd(p, 0.0, [p, [0, 0, 2.0]]), "behind")
+        self.assertEqual(rd(p, 90.0, [p, [-2.0, 0, 0]]), "ahead")
+        self.assertEqual(rd(p, 180.0, [p, [0, 0, -2.0]]), "behind")
+        # boundaries: 30 deg -> ahead, 31 -> left; 150 -> right, 151 -> behind
+        ang = lambda deg: [-2 * np.sin(np.radians(deg)), 0, -2 * np.cos(np.radians(deg))]  # noqa: E731
+        self.assertEqual(rd(p, 0.0, [p, ang(30)]), "ahead")
+        self.assertEqual(rd(p, 0.0, [p, ang(31)]), "left")
+        self.assertEqual(rd(p, 0.0, [p, ang(-150)]), "right")
+        self.assertEqual(rd(p, 0.0, [p, ang(151)]), "behind")
+        # lookahead: the first point >= 0.5 m ALONG the path, not the first vertex
+        self.assertEqual(rd(p, 0.0, [p, [0, 0, -0.2], [-3.0, 0, -0.2]]), "left")
+        # short path -> goal; no path -> unknown
+        self.assertEqual(rd(p, 0.0, [p, [0.3, 0, 0]]), "right")
+        self.assertEqual(rd(p, 0.0, []), "unknown")
+
+
 if __name__ == "__main__":
     unittest.main()

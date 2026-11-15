@@ -1,0 +1,31 @@
+PHYSICAL RUNS -- hand-labelled perceiver landmarks (8 runs, 96 steps, 665 landmarks). Source: runs/run*/traces_*.jsonl; labels: analysis/physical_frame_categories.csv, analysis/physical_landmark_labels.csv.
+Labelled rows only (n = labelled denominator). 95% CI: percentile bootstrap over the 8 runs, 10000 resamples, seed 42.
+LSR / unsupported-decision denominator: 89 steps whose first cited landmark is in-vocabulary.
+
+robot LSR                   91.0% [83.1%, 97.8%]  (81/89)
+strict robot LSR            25.8% [ 8.3%, 46.9%]  (23/89)
+unsupported-decision rate    9.0% [ 2.2%, 16.9%]  (8/89)
+perceiver precision         79.2% [71.2%, 88.9%]  (499/630)
+category-error rate         70.1% [49.4%, 90.0%]  (54/77)
+raw name real               86.5% [73.3%, 99.0%]  (77/89)
+
+Per run (point estimate, labelled/total)
+run                  robot LSR        strict robot LSR  unsupported-decision r     perceiver precision     category-error rate           raw name real
+run1             85.7% (12/14)             7.1% (1/14)            14.3% (2/14)          84.1% (90/107)             87.5% (7/8)            57.1% (8/14)
+run2            100.0% (15/15)             0.0% (0/15)             0.0% (0/15)           74.7% (62/83)          100.0% (15/15)          100.0% (15/15)
+run3               87.5% (7/8)             37.5% (3/8)             12.5% (1/8)           85.4% (41/48)             57.1% (4/7)             87.5% (7/8)
+run4            100.0% (13/13)           76.9% (10/13)             0.0% (0/13)           96.7% (89/92)            23.1% (3/13)          100.0% (13/13)
+run5              100.0% (4/4)              0.0% (0/4)              0.0% (0/4)           89.3% (25/28)            100.0% (4/4)            100.0% (4/4)
+run6             73.3% (11/15)            40.0% (6/15)            26.7% (4/15)          60.6% (66/109)            60.0% (9/15)          100.0% (15/15)
+run7              100.0% (3/3)              0.0% (0/3)              0.0% (0/3)          100.0% (19/19)            100.0% (3/3)            100.0% (3/3)
+run8             94.1% (16/17)            17.6% (3/17)             5.9% (1/17)         74.3% (107/144)            75.0% (9/12)           70.6% (12/17)
+
+Steps left out of LSR: 1 with no evidence, 6 citing an off-vocabulary category, 0 citing a name that matches no perceiver landmark.
+
+OFF-VOCABULARY canonical names (outside the 21 categories; excluded from the metrics above): 35 of 665 landmarks
+  bin            n=9   raw name real 0/0 labelled   canonical_correct 0/0 labelled
+  cable          n=4   raw name real 0/0 labelled   canonical_correct 0/0 labelled
+  carpet         n=1   raw name real 0/0 labelled   canonical_correct 0/0 labelled
+  floor          n=10  raw name real 0/0 labelled   canonical_correct 0/0 labelled
+  person         n=1   raw name real 0/0 labelled   canonical_correct 0/0 labelled
+  wall           n=10  raw name real 0/0 labelled   canonical_correct 0/0 labelled

@@ -48,7 +48,7 @@ def analyse_episode(ep, steps):
     subgoals = _segment_subgoals(instruction)
 
     d = ep.get("metrics", {}).get("distance_to_goal")
-    success = bool(d is not None and d <= M.SUCCESS_RADIUS)
+    success = bool(M.r2r_success(ep))
 
     steps = sorted(steps, key=lambda s: s.get("step_id", 0))
     loop_break_steps = [s.get("step_id") for s in steps

@@ -1,0 +1,524 @@
+episode_id,step,dtg,destination_phrase,category,in_vocab,in_logged_list,pixfrac_0,visible_0,pixfrac_90,visible_90,pixfrac_180,visible_180,pixfrac_270,visible_270,visible_any
+100,43,2.909,beside the plants,plant,1,0,0.0,0,0.0,0,0.0,0,0.0,0,0
+100,44,2.909,beside the plants,plant,1,0,0.0,0,0.0,0,0.0,0,0.0,0,0
+100,45,2.674,beside the plants,plant,1,0,0.0,0,0.0,0,0.0,0,0.0,0,0
+100,46,2.444,beside the plants,plant,1,0,0.0,0,0.0,0,0.00166,0,0.0,0,0
+100,47,2.222,beside the plants,plant,1,0,0.0,0,0.0,0,0.00163,0,0.0,0,0
+100,48,2.008,beside the plants,plant,1,0,0.0,0,0.0,0,0.00142,0,0.0,0,0
+100,49,1.892,beside the plants,plant,1,0,0.0,0,0.0,0,0.00122,0,0.0,0,0
+100,50,1.812,beside the plants,plant,1,0,0.0,0,0.0,0,0.00119,0,0.0,0,0
+100,51,1.563,beside the plants,plant,1,0,0.0,0,0.0,0,0.00098,0,0.0,0,0
+100,52,1.334,beside the plants,plant,1,0,0.0,0,0.0,0,0.00079,0,0.0,0,0
+100,53,1.138,beside the plants,plant,1,0,0.0,0,0.0,0,0.00066,0,0.0,0,0
+100,54,0.966,beside the plants,plant,1,0,0.0,0,0.0,0,0.00055,0,0.0,0,0
+100,55,0.836,beside the plants,plant,1,0,0.0,0,0.0,0,0.00043,0,0.0,0,0
+100,56,0.767,beside the plants,plant,1,0,0.0,0,0.0,0,0.00038,0,0.0,0,0
+100,57,0.776,beside the plants,plant,1,0,0.0,0,0.0,0,0.00031,0,0.0,0,0
+100,58,0.861,beside the plants,plant,1,0,0.0,0,0.0,0,0.00021,0,0.0,0,0
+100,59,1.003,beside the plants,plant,1,0,0.0,0,0.0,0,0.0002,0,0.0,0,0
+100,60,1.195,beside the plants,plant,1,0,0.0,0,0.0,0,0.00018,0,0.0,0,0
+100,61,1.317,beside the plants,plant,1,0,0.0,0,0.0,0,0.00015,0,0.0,0,0
+100,62,1.417,beside the plants,plant,1,0,0.0,0,0.0,0,0.00012,0,0.0,0,0
+100,63,1.523,beside the plants,plant,1,0,0.0,0,0.0,0,0.00017,0,0.0,0,0
+100,64,1.523,beside the plants,plant,1,0,0.0,0,0.0,0,0.00024,0,0.0,0,0
+100,65,1.802,beside the plants,plant,1,0,0.0,0,0.0,0,0.00017,0,0.0,0,0
+100,66,2.008,beside the plants,plant,1,0,0.0,0,0.0,0,0.00015,0,0.0,0,0
+100,67,2.204,beside the plants,plant,1,0,0.0,0,0.0,0,0.00011,0,0.0,0,0
+100,68,2.204,beside the plants,plant,1,0,0.0,0,0.0,0,0.00026,0,0.0,0,0
+100,69,2.357,beside the plants,plant,1,0,0.0,0,0.0,0,0.0002,0,0.0,0,0
+100,70,2.509,beside the plants,plant,1,0,0.0,0,0.0,0,0.00018,0,0.0,0,0
+100,71,2.509,beside the plants,plant,1,0,0.0,0,0.00014,0,0.0,0,0.0,0,0
+100,72,2.606,beside the plants,plant,1,0,0.0,0,0.00014,0,0.0,0,0.0,0,0
+100,73,2.606,beside the plants,plant,1,0,0.0,0,8e-05,0,0.0,0,0.0,0,0
+100,74,2.641,beside the plants,plant,1,0,0.0,0,8e-05,0,0.0,0,0.0,0,0
+100,75,2.641,beside the plants,plant,1,0,0.0,0,9e-05,0,0.0,0,0.0,0,0
+100,76,2.61,beside the plants,plant,1,0,0.0,0,6e-05,0,0.0,0,0.0,0,0
+100,77,2.61,beside the plants,plant,1,0,0.0,0,6e-05,0,0.0,0,0.0,0,0
+100,78,2.516,beside the plants,plant,1,0,0.0,0,9e-05,0,0.0,0,0.0,0,0
+100,79,2.516,beside the plants,plant,1,0,0.0,0,0.00011,0,0.0,0,0.0,0,0
+100,80,2.365,beside the plants,plant,1,0,0.0,0,0.00012,0,0.0,0,0.0,0,0
+100,81,2.216,beside the plants,plant,1,0,0.0,0,0.00012,0,0.0,0,0.0,0,0
+100,82,2.067,beside the plants,plant,1,0,0.0,0,0.00012,0,0.0,0,0.0,0,0
+100,83,2.067,beside the plants,plant,1,0,0.0,0,0.00029,0,0.0,0,0.0,0,0
+100,84,1.878,beside the plants,plant,1,0,0.0,0,0.00029,0,0.0,0,0.0,0,0
+100,85,1.892,beside the plants,plant,1,0,0.0,0,0.00026,0,0.0,0,0.0,0,0
+100,86,1.892,beside the plants,plant,1,0,0.00032,0,0.0,0,0.0,0,0.0,0,0
+100,87,1.915,beside the plants,plant,1,0,0.0004,0,0.0,0,0.0,0,0.0,0,0
+100,88,1.969,beside the plants,plant,1,0,0.0005,0,0.0,0,0.0,0,0.0,0,0
+100,89,2.052,beside the plants,plant,1,0,0.00035,0,0.00021,0,0.0,0,0.0,0,0
+100,90,2.052,beside the plants,plant,1,0,0.00032,0,0.0,0,0.0,0,0.0,0,0
+100,91,2.141,beside the plants,plant,1,0,0.00047,0,0.0,0,0.0,0,0.0,0,0
+100,92,2.141,beside the plants,plant,1,0,0.00035,0,0.0,0,0.0,0,0.0,0,0
+100,93,2.141,beside the plants,plant,1,0,0.00034,0,0.0,0,0.0,0,0.0,0,0
+100,94,2.141,beside the plants,plant,1,0,0.00034,0,0.0,0,0.0,0,0.0,0,0
+100,95,2.09,beside the plants,plant,1,0,0.00031,0,0.0,0,0.0,0,0.0,0,0
+100,96,2.04,beside the plants,plant,1,0,0.00031,0,0.0,0,0.0,0,0.0,0,0
+100,97,1.99,beside the plants,plant,1,0,0.00032,0,0.0,0,0.0,0,0.0,0,0
+100,98,1.94,beside the plants,plant,1,0,0.00034,0,0.0,0,0.0,0,0.0,0,0
+100,99,1.776,beside the plants,plant,1,0,0.00038,0,0.0,0,0.0,0,0.0,0,0
+100,100,1.618,beside the plants,plant,1,0,0.00037,0,0.0,0,0.0,0,0.0,0,0
+100,101,1.618,beside the plants,plant,1,0,0.00055,0,0.0,0,0.0,0,0.0,0,0
+100,102,1.412,beside the plants,plant,1,0,0.00058,0,0.0,0,0.0,0,0.0,0,0
+100,103,1.412,beside the plants,plant,1,0,0.00035,0,0.0,0,0.0,0,0.0,0,0
+100,104,1.311,beside the plants,plant,1,0,0.00047,0,0.0,0,0.0,0,0.0,0,0
+100,105,1.253,beside the plants,plant,1,0,0.0006,0,0.0,0,0.0,0,0.0,0,0
+100,106,1.242,beside the plants,plant,1,0,0.00073,0,0.0,0,0.0,0,0.0,0,0
+100,107,1.242,beside the plants,plant,1,0,0.00055,0,0.0,0,0.0,0,0.0,0,0
+100,108,1.242,beside the plants,plant,1,0,0.00073,0,0.0,0,0.0,0,0.0,0,0
+100,109,1.243,beside the plants,plant,1,0,0.00081,0,0.0,0,0.0,0,0.0,0,0
+100,110,1.154,beside the plants,plant,1,0,0.00082,0,0.0,0,0.0,0,0.0,0,0
+100,111,1.119,beside the plants,plant,1,0,0.00101,0,0.0,0,0.0,0,0.0,0,0
+100,112,1.261,beside the plants,plant,1,0,0.00122,0,0.0,0,0.0,0,0.0,0,0
+100,113,1.261,beside the plants,plant,1,0,0.00072,0,0.0,0,0.0,0,0.0,0,0
+100,114,1.472,beside the plants,plant,1,0,0.00099,0,0.0,0,0.0,0,0.0,0,0
+100,115,1.694,beside the plants,plant,1,0,0.00108,0,0.0,0,0.0,0,0.0,0,0
+100,116,1.922,beside the plants,plant,1,0,0.00139,0,0.0,0,0.0,0,0.0,0,0
+100,117,2.155,beside the plants,plant,1,0,0.00143,0,0.0,0,0.0,0,0.0,0,0
+100,118,2.392,beside the plants,plant,1,0,0.00105,0,0.0,0,0.0,0,0.0,0,0
+100,119,2.633,beside the plants,plant,1,0,0.0,0,0.0,0,0.0,0,0.0,0,0
+100,120,2.877,beside the plants,plant,1,0,0.0,0,0.0,0,0.0,0,0.0,0,0
+100,121,2.877,beside the plants,plant,1,0,0.0,0,0.0,0,0.0,0,0.0,0,0
+555,24,2.881,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+555,25,2.632,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+555,26,2.384,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+555,27,2.384,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+555,28,2.384,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+555,29,2.384,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+555,30,2.197,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+555,31,2.197,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+555,32,2.197,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+555,33,2.164,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+555,34,2.164,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+555,35,2.164,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+555,36,2.312,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+555,37,2.312,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+555,38,2.312,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+555,39,2.552,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+555,40,2.552,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+555,41,2.802,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+555,42,2.802,massage room,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,42,2.899,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,43,2.899,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,44,2.839,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,45,2.779,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,46,2.72,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,47,2.72,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,48,2.72,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,49,2.66,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,50,2.66,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,51,2.66,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,52,2.601,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,53,2.541,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,54,2.482,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,55,2.422,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,56,2.422,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,57,2.427,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,58,2.427,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,59,2.427,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,60,2.427,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,61,2.368,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,62,2.308,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,63,2.249,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,64,2.189,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,65,2.189,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,66,2.195,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,67,2.195,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,68,2.195,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,69,2.2,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,70,2.2,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,71,2.14,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,72,2.081,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,73,2.081,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,74,2.086,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,75,2.086,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,76,2.027,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,77,2.027,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,78,2.032,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,79,2.032,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,80,2.032,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,81,2.032,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,82,2.032,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,83,2.037,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,84,2.037,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,85,2.037,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,86,2.037,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,87,2.037,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,88,2.042,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,89,2.042,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,90,2.042,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,91,2.042,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,92,2.042,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,93,2.172,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,94,2.302,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,95,2.431,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,96,2.561,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,97,2.561,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,98,2.741,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,99,2.922,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+147,100,2.922,the short hallway between the two doors,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,39,2.962,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,40,2.962,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,92,2.884,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,93,2.701,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,94,2.536,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,95,2.536,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,96,2.536,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,97,2.305,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,98,2.305,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,99,2.058,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,100,1.812,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,101,1.567,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,102,1.325,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,103,1.085,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,104,0.852,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,105,0.632,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,106,0.445,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,107,0.348,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,108,0.412,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,109,0.586,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,110,0.801,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,111,1.032,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,112,1.032,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,113,1.246,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,114,1.246,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,115,1.442,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,116,1.608,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,117,1.608,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,118,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,119,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,120,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,121,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,122,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,123,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,124,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,125,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,126,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,127,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,128,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,129,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,130,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,131,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,132,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,133,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,134,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,135,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,136,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,137,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,138,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,139,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,140,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,141,1.689,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,142,1.625,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,143,1.625,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,144,1.625,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,145,1.689,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,146,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,147,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,148,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1553,149,1.753,the wooden pillar next to the stairs,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1317,67,2.815,the pool table,table,1,1,0.00745,1,0.02946,1,0.0,0,0.0,0,1
+1317,68,2.622,the pool table,table,1,1,0.00743,1,0.03084,1,0.0,0,0.0,0,1
+1317,69,2.469,the pool table,table,1,1,0.0076,1,0.03123,1,0.0,0,0.0,0,1
+1317,70,2.337,the pool table,table,1,1,0.00795,1,0.03271,1,0.0,0,0.0,0,1
+1317,71,2.309,the pool table,table,1,1,0.0079,1,0.03369,1,0.0,0,0.0,0,1
+1317,72,2.309,the pool table,table,1,0,0.0,0,0.03859,1,0.00328,0,0.0,0,1
+1317,73,2.457,the pool table,table,1,0,0.0,0,0.03935,1,0.00291,0,0.0,0,1
+1317,74,2.47,the pool table,table,1,0,0.0,0,0.0401,1,0.00291,0,0.0,0,1
+1317,75,2.47,the pool table,table,1,0,0.0,0,0.0401,1,0.00291,0,0.0,0,1
+1317,76,2.47,the pool table,table,1,0,0.0,0,0.03583,1,0.01215,1,0.0,0,1
+1317,77,2.47,the pool table,table,1,0,0.0,0,0.03583,1,0.01215,1,0.0,0,1
+1317,78,2.47,the pool table,table,1,0,0.0,0,0.02704,1,0.01755,1,0.0,0,1
+1317,79,2.47,the pool table,table,1,0,0.0,0,0.02704,1,0.01755,1,0.0,0,1
+1317,80,2.47,the pool table,table,1,0,0.0,0,0.01941,1,0.02577,1,0.0,0,1
+1317,81,2.457,the pool table,table,1,0,0.0,0,0.01984,1,0.02504,1,0.0,0,1
+1317,82,2.457,the pool table,table,1,0,0.0,0,0.01923,1,0.02473,1,0.0,0,1
+1317,83,2.468,the pool table,table,1,0,0.0,0,0.0192,1,0.02379,1,0.0,0,1
+1317,84,2.49,the pool table,table,1,0,0.0,0,0.01918,1,0.02307,1,0.0,0,1
+1317,85,2.509,the pool table,table,1,0,0.0,0,0.01833,1,0.02283,1,0.0,0,1
+1317,86,2.509,the pool table,table,1,0,0.0,0,0.01208,1,0.02866,1,0.0,0,1
+1317,87,2.509,the pool table,table,1,0,0.0,0,0.01208,1,0.02866,1,0.0,0,1
+1317,88,2.509,the pool table,table,1,0,0.0,0,0.007,1,0.03217,1,0.0,0,1
+1317,89,2.509,the pool table,table,1,0,0.0,0,0.007,1,0.03217,1,0.0,0,1
+1317,90,2.509,the pool table,table,1,0,0.0,0,0.0,0,0.03616,1,0.00323,0,1
+1317,91,2.509,the pool table,table,1,0,0.0,0,0.0,0,0.03616,1,0.00323,0,1
+1317,92,2.509,the pool table,table,1,0,0.0,0,0.0,0,0.03822,1,0.00583,1,1
+1317,93,2.509,the pool table,table,1,0,0.0,0,0.0,0,0.03822,1,0.00583,1,1
+1317,94,2.509,the pool table,table,1,0,0.0,0,0.0,0,0.02278,1,0.01674,1,1
+1317,95,2.482,the pool table,table,1,0,0.0,0,0.0,0,0.02277,1,0.01746,1,1
+1317,96,2.482,the pool table,table,1,0,0.0,0,0.0,0,0.01872,1,0.02255,1,1
+1317,97,2.414,the pool table,table,1,0,0.0,0,0.0,0,0.01985,1,0.0222,1,1
+1317,98,2.365,the pool table,table,1,0,0.0,0,0.0,0,0.02058,1,0.02194,1,1
+1317,99,2.323,the pool table,table,1,0,0.0,0,0.0,0,0.02084,1,0.02161,1,1
+1317,100,2.498,the pool table,table,1,0,0.0,0,0.0,0,0.02005,1,0.02034,1,1
+1317,101,2.741,the pool table,table,1,0,0.0,0,0.0,0,0.01947,1,0.01836,1,1
+1317,102,2.741,the pool table,table,1,0,0.0,0,0.0,0,0.01456,1,0.02284,1,1
+1317,103,2.92,the pool table,table,1,0,0.0,0,0.0,0,0.01286,1,0.02272,1,1
+344,35,2.965,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,36,2.726,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,37,2.488,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,38,2.253,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,39,2.253,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,40,2.005,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,41,1.757,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,42,1.511,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,43,1.27,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,44,1.007,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,45,0.763,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,46,0.525,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,47,0.302,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,48,0.175,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,49,0.314,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,50,0.54,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,51,0.784,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,52,1.026,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,53,1.274,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,54,1.522,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,55,1.771,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,56,2.019,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,57,2.268,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,58,2.518,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+344,59,2.767,the red rug,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1675,70,2.986,just outside the laundry room and bathroom,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1675,71,2.871,just outside the laundry room and bathroom,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1675,72,2.859,just outside the laundry room and bathroom,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1675,73,2.869,just outside the laundry room and bathroom,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1675,74,2.901,just outside the laundry room and bathroom,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1675,75,2.955,just outside the laundry room and bathroom,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,95,2.977,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,96,2.8,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,97,2.623,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,98,2.623,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,99,2.437,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,100,2.241,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,101,2.241,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,102,2.038,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,103,2.038,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,104,1.84,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,105,1.674,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,106,1.674,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,107,1.48,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,108,1.306,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,109,1.159,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,110,1.052,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,111,0.998,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,112,0.998,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,113,0.94,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,114,0.94,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,115,0.864,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,116,0.875,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,117,0.954,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,118,1.086,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,119,1.086,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,120,1.086,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,121,1.086,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,122,1.083,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,123,1.137,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,124,1.263,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,125,1.49,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,126,1.49,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,127,1.49,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,128,1.49,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,129,1.656,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,130,1.656,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,131,1.781,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,132,1.781,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,133,1.781,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,134,1.781,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,135,1.781,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,136,1.781,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,137,1.656,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,138,1.656,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,139,1.479,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,140,1.303,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,141,1.303,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,142,1.303,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,143,1.048,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,144,1.048,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,145,0.968,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,146,0.952,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,147,0.952,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,148,1.059,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1627,149,1.209,Wait here.,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,13,2.949,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,14,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,15,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,16,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,17,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,18,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,19,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,20,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,21,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,22,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,23,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,24,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,25,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,26,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,27,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,28,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,29,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,30,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,31,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,32,2.857,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,33,2.807,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,34,2.757,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,35,2.706,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,36,2.656,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,37,2.402,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,38,2.161,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,39,1.919,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,40,1.669,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,41,1.419,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,42,1.169,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,43,0.919,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,44,0.669,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,45,0.419,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,46,0.169,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,47,0.082,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,48,0.332,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,49,0.332,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,50,0.577,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,51,0.826,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,52,1.079,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,53,1.33,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,54,1.581,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,55,1.581,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,56,1.982,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,57,2.241,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,58,2.488,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,59,2.729,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+261,60,2.974,the white carpet,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+931,38,2.922,the hall next to the ovens,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+931,39,2.86,the hall next to the ovens,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+931,40,2.86,the hall next to the ovens,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+931,41,2.89,the hall next to the ovens,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+931,42,2.89,the hall next to the ovens,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,7,2.783,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,8,2.566,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,9,2.519,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,10,2.515,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,11,2.515,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,12,2.515,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,13,2.515,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,14,2.39,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,15,2.39,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,16,2.325,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,17,2.325,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,18,2.325,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,19,2.325,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,20,2.26,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,21,2.26,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,22,2.26,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,23,2.26,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,24,2.196,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,25,2.131,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,26,2.066,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,27,2.002,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,28,2.002,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,29,2.002,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,30,2.002,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,31,1.937,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,32,1.872,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,33,1.872,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,34,1.872,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,35,1.872,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,36,1.807,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,37,1.743,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,38,1.678,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,39,1.613,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,40,1.613,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,41,1.488,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,42,1.488,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,43,1.312,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,44,1.135,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,45,1.135,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,46,1.135,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,47,1.135,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,48,0.885,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,49,0.885,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,50,0.89,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,51,0.89,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,52,0.89,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,53,1.072,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,54,1.072,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,55,1.305,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,56,1.543,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,57,1.785,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,58,2.028,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,59,2.273,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,60,2.519,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,61,2.757,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,62,2.953,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,83,2.884,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,84,2.68,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,85,2.68,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,86,2.458,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,87,2.242,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,88,2.033,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,89,1.857,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,90,1.754,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,91,1.719,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,92,1.761,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,93,1.826,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,94,1.891,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,95,1.955,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,96,2.02,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,97,2.085,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,98,2.149,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,99,2.214,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,100,2.278,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,101,2.343,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,102,2.408,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,103,2.472,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,104,2.537,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,105,2.602,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,106,2.667,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,107,2.731,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,108,2.796,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,109,2.861,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,110,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,111,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,112,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,113,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,114,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,115,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,116,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,117,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,118,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,119,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,120,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,121,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,122,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,123,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,124,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,125,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,126,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,127,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,128,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,129,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,130,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,131,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,132,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,133,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,134,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,135,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,136,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,137,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,138,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,139,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,140,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,141,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,142,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,143,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,144,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,145,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,146,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,147,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,148,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+412,149,2.922,wooden rafter,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1584,48,2.995,the wooden barrier on the opposite corner,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1584,49,2.995,the wooden barrier on the opposite corner,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1584,50,2.855,the wooden barrier on the opposite corner,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1584,80,2.779,the wooden barrier on the opposite corner,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1584,81,2.783,the wooden barrier on the opposite corner,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1584,82,2.897,the wooden barrier on the opposite corner,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0
+1584,83,2.897,the wooden barrier on the opposite corner,out-of-vocabulary,0,0,nan,0,nan,0,nan,0,nan,0,0

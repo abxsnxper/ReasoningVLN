@@ -152,7 +152,7 @@ def rotation_loop_breaker(history: List[str], threshold: int, model: str,
     return None
 
 
-def oscillation_loop_breaker(history: List[str], threshold: int, model: str
+def oscillation_loop_breaker(history: List[str], threshold: int, model: str, mixed_only: bool = False
                              ) -> Optional[Tuple[VLMResult, Dict[str, Any], Dict[str, Any]]]:
     """V6's blind-spot fix: rotation_loop_breaker(same_direction_only=True)
     (V6's DEFAULT guard) only fires on a run of the SAME turn direction, so an
@@ -173,6 +173,11 @@ def oscillation_loop_breaker(history: List[str], threshold: int, model: str
     substitution is NOT used here -- V5's old bug). Returns None if the guard
     doesn't fire."""
     n_turns = _consecutive_turns(history, same_direction_only=False)
+    # mixed_only (run_vln.py --rotation-break-threshold): fire only on DITHERING -- a trailing turn
+    # run that contains both left and right -- so long same-direction turns (e.g. a 12-step, 180-degree
+    # turn-around) are governed by the same-direction guard alone. Default False = original behaviour.
+    if mixed_only and not {"turn_left", "turn_right"} <= set(history[len(history) - n_turns:]):
+        return None
     if n_turns >= threshold:
         return forced_stop_result(model, threshold, n_turns, reason="oscillation")
     return None

@@ -1,0 +1,45 @@
+QWEN3.8-MAX REASONER RUNS -- inventory and recompute (read-only; 2026-10-09)
+Search: outputs/*/ folder names + config.json (reasoner_model), traces (episode "model" field), scripts/, ~/.zsh_history.
+Only spelling found in outputs: qwen38max (run ids) / qwen3.8-max (configs, traces). No other run uses it as reasoner.
+SR = last action stop AND final DTG <= 3.0 m (not success_plan). OSR = min DTG over the episode (incl. final) <= 3.0 m.
+NE = mean final DTG (m). "stops <=3m" = episodes that issued STOP within 3 m; a stop ends the episode, so it equals the SR count.
+Recompute source: traces_episodes.jsonl; traces complete = every episode's step count matches the per-step traces file.
+Planned N: manifests/final_80.json = 40 per split (val_seen / val_unseen); manifests/unseen_multiscene_44.json = 44.
+All runs: V6 text-list handoff unless noted, seed 100, 60 max steps (largest n_steps = 60 everywhere), no progress memory,
+collision feedback, region line, route cue or decision doubt (flags absent/false in config.json); rotation-break 6.
+
+| run id (folder outputs/<run>/<split>/)           | split       | eps (planned)  | perceiver         | thinking | traces complete       | SR    | OSR   | NE    | stops <=3m | matches results_table |
+|--------------------------------------------------|-------------|----------------|-------------------|----------|-----------------------|-------|-------|-------|------------|-----------------------|
+| v1_qwen38max_seed100 / val_unseen                | val_unseen  | 30 (40)        | none (V1, image)  | ?        | yes (1350 steps)      | 5/30  | 6/30  | 7.851 | 5          | yes (N=30, incomplete)|
+| v6_qwen38max_seed100_percqwen3vlflash / val_seen | val_seen    | 40 (40)        | qwen3-vl-flash    | off      | yes (1941)            | 1/40  | 3/40  | 8.820 | 1          | yes                   |
+| v6_qwen38max_seed100_percqwen3vlflash / val_unseen | val_unseen | 40 (40)       | qwen3-vl-flash    | off      | yes (1674) -- RERUN   | 1/40  | 4/40  | 8.209 | 1          | yes                   |
+| v6_qwen38max_seed100_percqwen3vlflash / val_unseen_multiscene | multiscene | 44 (44) | qwen3-vl-flash | off   | yes (2153)            | 3/44  | 4/44  | 8.867 | 3          | yes                   |
+| v6_qwen38max_seed100_percqwen3vl4b / val_unseen  | val_unseen  | 40 (40)        | qwen3-vl-4b (wenxiao) | off? | yes (1478)          | 1/40  | 2/40  | 8.177 | 1          | yes                   |
+| v6_qwen38max_seed100_percqwen3vl4b / val_seen    | val_seen    | 6 (40)         | qwen3-vl-4b (wenxiao) | on?  | NO (no step file; only .bak summary) | 0/6 | 0/6 | 9.093 | 0 | not in results_table |
+| v6_qwen38max_seed100_percgroundtruth / val_unseen_multiscene | multiscene | 44 (44) | ground truth   | off      | yes (2178)            | 2/44  | 3/44  | 9.217 | 2          | yes                   |
+| v6_qwen38max_seed100_percqwen3vlplus / val_seen  | val_seen    | 0 (40)         | qwen3-vl-plus     | off      | NO (2 steps, 1 ep, no episode file) | - | - | - | -   | not in results_table  |
+| v6_qwen38max_seed100_percqwen3vlplus / val_unseen | val_unseen | 0 (44)         | qwen3-vl-plus     | off      | NO (2 steps, 1 ep, no episode file) | - | - | - | -   | not in results_table  |
+| v6_qwen38max_seed100_percqwenvl4br2rft / val_unseen | val_unseen | 0 (44)       | qwen-vl-4b-r2r-ft | off      | NO (5 steps, 1 ep, no episode file) | - | - | - | -   | not in results_table  |
+
+Episode dates (started_at): v1 2026-08-11; 4b val_unseen 09-19 12:01-13:53; flash val_seen 09-19 14:36-17:18;
+flash val_unseen (current) 09-29 16:44-19:07; flash multiscene 09-29 18:08-21:20; GT multiscene 09-29 19:14-20:51.
+
+FLAGS
+1. OVERWRITTEN -- flash / val_unseen. The current 40 episodes are a rerun (2026-09-29, zsh_history: --out .../val_unseen/traces.jsonl).
+   The original run (2026-09-19 17:21-20:06) survives only as traces_episodes.jsonl.bak: SR 3/40, OSR 5/40, NE 8.198, 1833 steps;
+   its per-step traces are gone, so it cannot be recomputed from steps. Likely cause: the multiscene flash launches in zsh_history
+   (--manifest unseen_multiscene_44 --split val_unseen, no --out) default to .../val_unseen/ and clobbered it. Any analysis made from
+   the original run (e.g. the qwen3.8-max rows in analysis/faithfulness_labels.csv) does not match the current traces.
+2. INCOMPLETE -- v1_qwen38max_seed100 / val_unseen: 30 of 40 final_80 episodes (results_table already says "incomplete").
+   No launch command in zsh_history (run predates it). traces.json (08-11) and traces.jsonl (08-25) hold the same 1350 steps.
+3. INCOMPLETE / ABANDONED -- qwen3-vl-4b / val_seen: 6 of 40 episodes, summary only (.bak), no per-step traces; not reported anywhere.
+4. FAILED STARTS -- qwen3-vl-plus (val_seen, val_unseen) and qwen-vl-4b-r2r-ft (val_unseen): 1 episode, 2-5 steps, no episode file.
+   The val_unseen ones were launched with the multiscene manifest without --out (2026-09-29 13:23), so they sit in val_unseen/.
+5. CONFIG OVERWRITTEN -- config.json is one per run folder and rewritten by every launch, so it describes only the LAST launch:
+   - qwen3-vl-4b: config says split val_seen, enable_thinking true (from the later val_seen launch without --no-thinking);
+     the val_unseen run was launched with --no-thinking (zsh_history) but its own config is gone -> thinking marked "off?".
+   - flash and GT configs say split val_unseen / 40 episodes, also for the multiscene folders.
+6. RECOMPUTE: every run with an episode file matches results_table.csv exactly (N, SR, OSR, DTG). The .bak files lack success_plan
+   (written before aggregate.py --relabel added it); otherwise identical to the current files except for flag 1 and the partial
+   snapshots below.
+7. Partial .bak snapshots (harmless, from the first --relabel taken mid-run): v1 val_unseen .bak = 1 ep; flash val_seen .bak = 4 eps.

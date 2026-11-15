@@ -83,10 +83,11 @@ V6_RUNS = [
 ]
 
 
-def _teleport_and_observe(env, position, heading_deg):
+def _teleport_and_observe(env, position, heading_deg, return_rgb=False):
     """Zero navigation: directly sets the agent's pose and reads sensors.
     Returns (semantic[H,W] uint, depth[H,W] float32 in the SAME units
-    obs["depth"] uses elsewhere in this codebase -- see MAX_DEPTH_M)."""
+    obs["depth"] uses elsewhere in this codebase -- see MAX_DEPTH_M), plus
+    rgb[H,W,C] uint8 as a third element when return_rgb=True."""
     import habitat_sim
     from habitat_sim.utils.common import quat_from_angle_axis
 
@@ -104,6 +105,8 @@ def _teleport_and_observe(env, position, heading_deg):
     if depth.ndim == 3:
         depth = depth[..., 0]
     depth = depth / MAX_DEPTH_M
+    if return_rgb:
+        return sem, depth, np.asarray(raw["rgb"])
     return sem, depth
 
 

@@ -1,0 +1,25 @@
+DECISION DOUBT vs V6 baseline (val_unseen; qwen3-vl-flash perceiver, qwen3-vl-plus reasoner, seed 100, --no-thinking, 60 steps). SR = stop within 3.0 m. CIs: paired episode bootstrap, 10000 resamples, seed 42.
+
+Mode A (v6_qwen3vlplus_seed100_percqwen3vlflash_ddA), 40 paired episodes, 1614 steps
+  doubt triggered      98.9% of steps (1597/1614)
+  action changed       20.4% of steps (330/1614); 20.7% of triggered
+  changed actions      reduced DTG 5.2%, increased 10.0%, unchanged (turns/blocked) 84.8%  (n=330)
+  hallucinated cited   dropped after doubt 3.0%, kept 97.0%  (n=1686 landmark citations on triggered steps)
+            doubt  baseline      diff   95% CI
+  SR        0.025     0.050    -0.025   [-0.100, +0.050]
+  OSR       0.100     0.250    -0.150   [-0.275, -0.025]
+  NE        7.976     7.095    +0.881   [-0.138, +1.948]
+  stop      0.550     0.475    +0.075   [-0.125, +0.275]
+
+Mode B (v6_qwen3vlplus_seed100_percqwen3vlflash_ddB), 40 paired episodes, 1924 steps
+  doubt triggered      52.3% of steps (1007/1924)
+  action changed       13.7% of steps (263/1924); 26.1% of triggered
+  changed actions      reduced DTG 18.3%, increased 12.9%, unchanged (turns/blocked) 68.8%  (n=263)
+  hallucinated cited   dropped after doubt 15.3%, kept 84.7%  (n=1025 landmark citations on triggered steps)
+            doubt  baseline      diff   95% CI
+  SR        0.025     0.050    -0.025   [-0.100, +0.050]
+  OSR       0.175     0.250    -0.075   [-0.225, +0.075]
+  NE        7.109     7.095    +0.014   [-1.027, +1.022]
+  stop      0.475     0.475    +0.000   [-0.175, +0.175]
+
+Notes: 'changed' DTG effect is the executed revised action's own effect (DTG logged before each action); turns never change DTG. Hallucinated = landmark cited before doubt that the perceiver listed but the GT semantic mask does not contain (psr_detail); cited names not in the perceiver list are not counted. stop = episode ended with a stop action (incl. loop-breaker stops).

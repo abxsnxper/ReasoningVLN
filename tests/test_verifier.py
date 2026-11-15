@@ -24,7 +24,7 @@ sys.path.insert(0, _PROJECT_ROOT)
 
 import numpy as np  # noqa: E402
 
-from vln_grounding.verifier import verify_step, compute_psr  # noqa: E402
+from vln_grounding.verifier import verify_step, compute_psr, GroundTruthPerceiver  # noqa: E402
 
 
 def _door_scene(door_at="front", size=64):
@@ -204,6 +204,36 @@ class ComputePsrTest(unittest.TestCase):
         psr, _ = compute_psr([{"canonical_name": "door"}], sem, depth, id2name,
                              allow_list={"door"})
         self.assertEqual(psr, 1.0)
+
+
+class GroundTruthPerceiverTest(unittest.TestCase):
+    """Synthetic 100x90 frame: a door filling the left third far away, a
+    near sofa in the middle, a tiny (<0.5%) plant on the right, and an
+    off-allow-list pool. Depth is in the rollout's metres/10 units."""
+
+    def _scene(self):
+        sem = np.zeros((100, 90), dtype=np.int32)
+        depth = np.full((100, 90), 0.5, dtype=np.float32)   # 5 m
+        sem[:, 0:30] = 1                                     # door, left third
+        sem[40:70, 40:50] = 2; depth[40:70, 40:50] = 0.05    # sofa, centre, 0.5 m
+        sem[0:2, 80:82] = 3                                  # plant, 4 px = 0.04%
+        sem[80:100, 60:90] = 4                               # pool: not in allow_list
+        id2name = {1: "door", 2: "sofa", 3: "plant", 4: "pool"}
+        return sem, depth, id2name, {"door", "sofa", "plant"}
+
+    def test_list_hints_threshold_and_psr(self):
+        sem, depth, id2name, allow = self._scene()
+        p = GroundTruthPerceiver().perceive(None, sem, depth, id2name, allow)
+        names = [(lm["canonical_name"], lm["spatial_hint"]) for lm in p.landmarks]
+        self.assertEqual(names, [("door", "left"), ("sofa", "near")])  # plant < 0.5%, pool off-vocab
+        self.assertTrue(all(lm["confidence"] == 1.0 for lm in p.landmarks))
+        self.assertTrue(p.parse_ok and not p.carried_forward)
+        psr, _ = compute_psr(p.landmarks, sem, depth, id2name, allow)
+        self.assertEqual(psr, 1.0)  # by construction
+
+    def test_refuses_without_semantics(self):
+        with self.assertRaises(RuntimeError):
+            GroundTruthPerceiver().perceive(None)
 
 
 if __name__ == "__main__":

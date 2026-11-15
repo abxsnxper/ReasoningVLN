@@ -15,10 +15,12 @@ verifying the reasoner's trace, not a "call the model" concern -- it belongs
 with verify_step, not with the client code that calls the perception model.
 """
 
+import json
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 
+from vln_grounding.schemas import PerceiverResult
 from vln_grounding.spatial_rules import (THR, Thresholds, relation_matches, is_near,
                                           relation_from_centroid, central_clearance_m)
 from vln_grounding.semantic_support import (candidate_categories, mask_for_categories,
@@ -158,3 +160,65 @@ def compute_psr(landmarks: List[Dict[str, Any]],
         return None, checked
     psr = sum(1 for c in checked if c["present"]) / len(checked)
     return psr, checked
+
+
+# --------------------------------------------------------------------------- #
+# Ground-truth perceiver (exp/gt-perception-episodes)
+# --------------------------------------------------------------------------- #
+# spatial_hint rules for GroundTruthPerceiver, all in one place:
+#   mask centroid x < 1/3 of image width  -> "left"
+#   mask centroid x > 2/3 of image width  -> "right"
+#   otherwise                             -> "front"
+#   median depth over the mask < 1.0 m    -> "near" (overrides the above)
+# depth_scale_m: obs["depth"] reaching the rollout is metres / 10 (habitat's
+# normalised depth, max_depth 10 m -- same convention as
+# scripts/measure_perception_miss.py MAX_DEPTH_M), so median depth is
+# multiplied by this before comparing against near_max_m.
+GT_HINT = {"left_max_x": 1 / 3, "right_min_x": 2 / 3, "near_max_m": 1.0, "depth_scale_m": 10.0}
+
+
+class GroundTruthPerceiver:
+    """Drop-in for vlm_client.Perceiver on V6: the landmark list is built from
+    habitat's semantic mask, not a VLM. One entry per allow-list category whose
+    mask passes the SAME visibility threshold compute_psr uses
+    (THR.visible_pix_frac), so PSR is 1.0 by construction. This is perfect
+    perception WITHIN the allow-list vocabulary -- anything outside it (a pool,
+    a rug, a bar) is invisible to the reasoner, exactly as for the VLM perceiver.
+
+    run_v6_step passes the semantic/depth obs because `needs_semantics` is set;
+    the rgb argument is accepted for interface parity and ignored."""
+    needs_semantics = True
+
+    def __init__(self, model: str = "ground_truth"):
+        self.model = model
+
+    def perceive(self, rgb: Any, semantic_obs: Optional[np.ndarray] = None,
+                 depth_obs: Optional[np.ndarray] = None,
+                 id2name: Optional[Dict[int, str]] = None,
+                 allow_list: Optional[Set[str]] = None) -> PerceiverResult:
+        if semantic_obs is None or id2name is None or not allow_list:
+            raise RuntimeError("GroundTruthPerceiver needs the semantic sensor, id2name and "
+                               "allow_list.json -- don't run it with --no-verify.")
+        found = []
+        for cat in sorted(allow_list):
+            # exact category mask: a subset of compute_psr's synonym-expanded mask,
+            # so every listed landmark also counts as present under PSR
+            frac, cx, med = mask_stats(mask_for_categories(semantic_obs, id2name, {cat}), depth_obs)
+            if frac < THR.visible_pix_frac:
+                continue
+            hint = ("left" if cx < GT_HINT["left_max_x"]
+                    else "right" if cx > GT_HINT["right_min_x"] else "front")
+            if med is not None and med * GT_HINT["depth_scale_m"] < GT_HINT["near_max_m"]:
+                hint = "near"
+            found.append((frac, {"raw_name": cat, "canonical_name": cat,
+                                 "spatial_hint": hint, "confidence": 1.0}))
+        landmarks = [lm for _, lm in sorted(found, key=lambda x: -x[0])]  # most prominent first
+        # n_semantic_ids <= 1: the whole view is one semantic id -- either the camera is pressed
+        # against a surface, or the MP3D semantic mesh doesn't label this geometry (unannotated;
+        # analysis/blank_frame_audit.py). Either way an empty list here does NOT mean "nothing in
+        # the room".
+        n_ids = int(np.unique(np.asarray(semantic_obs)).size)
+        return PerceiverResult(landmarks=landmarks,
+                               raw_text=json.dumps({"landmarks": landmarks, "n_semantic_ids": n_ids}),
+                               parse_ok=True, carried_forward=False, latency_s=0.0,
+                               model=self.model)

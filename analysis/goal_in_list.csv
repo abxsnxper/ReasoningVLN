@@ -1,0 +1,13 @@
+episode_id,instruction,destination_phrase,category,in_vocab,first_reach_step,steps_within_3m,steps_goal_in_list,frac_goal_in_list,reasoner_stopped_within_3m
+100,"Exit massage room, turn left, go down the steps, walk to the pool, climb up to steps and stop beside the plants.",beside the plants,plant,1,43,79,0,0.0,0
+555,Walk up the steps and continue on into the massage room and wait there.,massage room,out-of-vocabulary,0,24,19,0,0.0,0
+147,"Walk down the hall, take the first right and wait in the short hallway between the two doors.",the short hallway between the two doors,out-of-vocabulary,0,42,59,0,0.0,0
+1553,Walk up the steps and turn left.  Wait by the wooden pillar next to the stairs.,the wooden pillar next to the stairs,out-of-vocabulary,0,39,60,0,0.0,0
+1317,Turn around and enter the sitting room to your right. Walk in front of the fireplace to the other side and stop once you reach the pool table.,the pool table,table,1,67,37,5,0.135,0
+344,With the desk on your left walk forward and out of this room. In the next room stop on the red rug just outside of the doorway you just left.,the red rug,out-of-vocabulary,0,35,25,0,0.0,0
+1675,Walk down the stairs and turn right at the bottom of the stairs. Go down the 3 steps and stop just outside the laundry room and bathroom.,just outside the laundry room and bathroom,out-of-vocabulary,0,70,6,0,0.0,0
+1627,"Walk up the stairs. Turn right, then an extreme right. Enter the room. Wait here.",Wait here.,out-of-vocabulary,0,95,55,0,0.0,0
+261,Exit the bathroom and wait on the white carpet.,the white carpet,out-of-vocabulary,0,13,48,0,0.0,0
+931,Enter the building and walk through the kitchen. Stop in the hall next to the ovens.,the hall next to the ovens,out-of-vocabulary,0,38,5,0,0.0,0
+412,Walk past altar book stands. Wait under wooden rafter.,wooden rafter,out-of-vocabulary,0,7,123,0,0.0,0
+1584,Go left around the wooden barrier and stop once you reach the wooden barrier on the opposite corner.,the wooden barrier on the opposite corner,out-of-vocabulary,0,48,7,0,0.0,0

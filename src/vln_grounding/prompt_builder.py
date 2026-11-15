@@ -230,7 +230,7 @@ REASONER_TEMPLATE_V6 = """Instruction: "{instruction}"
 
 Current step: {step}/{max_steps}
 Recent actions: {history}
-{collision_note}Perceived landmarks this step (from a separate vision module, NOT your own sight):
+{collision_note}{memory_note}{region_note}{route_note}Perceived landmarks this step (from a separate vision module, NOT your own sight):
 {landmark_list}
 {carried_forward_note}Available actions: move_forward (0.25m), turn_left (15 deg), turn_right (15 deg), stop
 
@@ -252,13 +252,94 @@ Rules:
 - Do not move_forward if the perceived list flags an obstacle immediately ahead.
 - stop only when the instruction's destination is reached.
 - confidence must reflect real certainty: low when the list is sparse, stale (carried forward), or you are guessing.
-"""
+{route_rule}"""
+
+
+def format_progress_memory(trail: List[Any], history: List[str],
+                           max_action_runs: int = 10, max_landmarks: int = 8) -> str:
+    """V6 --progress-memory: a compressed episode history, so the reasoner can
+    judge which part of the instruction it has ALREADY done (plain V6 sees only
+    the last 5 actions and the current frame, and was found to re-execute the
+    first sentence forever). Built only from things the agent itself produced --
+    its executed actions and the perceiver lists it was shown -- no oracle info.
+
+    trail: [(step, landmarks)] for earlier steps; history: executed actions."""
+    if not history and not trail:
+        return ""
+    runs: List[List[Any]] = []
+    for a in history:
+        if runs and runs[-1][0] == a:
+            runs[-1][1] += 1
+        else:
+            runs.append([a, 1])
+
+    # Counts of COMMANDED actions only -- no metres: a move_forward into a wall
+    # moves ~0 m, so converting counts to distance told the reasoner it had walked
+    # 8 m while pinned in place (smoke run, episode 632). Actual displacement would
+    # leak collision info, which is --collision-feedback's job, kept separate.
+    def _run(a: str, n: int) -> str:
+        if a == "move_forward":
+            return "forward x{}".format(n)
+        if a in ("turn_left", "turn_right"):
+            return "{} x{} ({} deg)".format(a[5:], n, n * 15)
+        return "{} x{}".format(a, n)
+
+    did = ", ".join(_run(a, n) for a, n in runs[-max_action_runs:])
+    if len(runs) > max_action_runs:
+        did = "... " + did
+    n_fwd = sum(1 for a in history if a == "move_forward")
+
+    # per landmark: contiguous step ranges it was listed in, with the hint at first sight
+    seen: Dict[str, List[List[Any]]] = {}
+    for st, lms in trail:
+        for lm in lms or []:
+            name = lm.get("canonical_name") or lm.get("raw_name")
+            if not name:
+                continue
+            segs = seen.setdefault(name, [])
+            if segs and segs[-1][1] == st - 1:
+                segs[-1][1] = st
+            elif not (segs and segs[-1][1] == st):
+                segs.append([st, st, lm.get("spatial_hint") or "?"])
+    recent = sorted(seen.items(), key=lambda kv: -kv[1][-1][1])[:max_landmarks]
+    saw = "; ".join("{} ({})".format(name, ", ".join(
+        ("step {}".format(a) if a == b else "steps {}-{}".format(a, b)) + " " + h
+        for a, b, h in segs[-3:])) for name, segs in recent) or "nothing"
+
+    return ("Your progress so far this episode (memory -- use it to judge which parts of the "
+            "instruction you have ALREADY completed):\n"
+            "  Actions: {} -- {} move_forward commands in total\n"
+            "  Landmarks seen before this step: {}\n").format(did or "none", n_fwd, saw)
+
+
+def format_region_note(region_category: str) -> str:
+    """V6 --region-line: the Matterport3D region (room) category at the agent's
+    position (semantic_support.region_at) -- ground-truth room information."""
+    return "Current room/region: {}\n".format(region_category)
+
+
+def format_route_note(direction: str) -> str:
+    """V6 --route-cue (ORACLE diagnostic): direction of the next waypoint on the geodesic
+    shortest path relative to the agent's heading (rollout.route_direction)."""
+    return "Route direction (from the map): {}\n".format(direction)
+
+
+# V6 --route-cue-rule (with --route-cue): appended to the Rules list so the reasoner acts on the cue.
+ROUTE_CUE_RULE = ("- Route direction is reliable map information: if it says left or right, turn that way; "
+                  "if it says behind, turn (either way) until it says ahead; if it says ahead, move forward "
+                  "unless an obstacle is flagged.\n")
 
 
 def build_reasoner_prompt_v6(instruction: str, step: int, max_steps: int,
                              history: List[str], collided: bool,
                              landmarks: List[Dict[str, Any]], carried_forward: bool,
-                             handoff_mode: str) -> str:
+                             handoff_mode: str, memory_note: str = "", region_note: str = "",
+                             route_note: str = "", route_rule: str = "") -> str:
+    """memory_note: format_progress_memory() output with --progress-memory;
+    region_note: format_region_note() output with --region-line; route_note:
+    format_route_note() output with --route-cue; route_rule: ROUTE_CUE_RULE with
+    --route-cue-rule (appended to the Rules list). All "" by default, which renders
+    byte-identical to the original V6 prompt."""
     recent = history[-5:] if history else []
     collision_note = ("NOTE: last move caused a collision; do not repeat it.\n"
                       if collided else "")
@@ -269,8 +350,8 @@ def build_reasoner_prompt_v6(instruction: str, step: int, max_steps: int,
     return REASONER_TEMPLATE_V6.format(
         instruction=instruction, step=step, max_steps=max_steps,
         history=str(recent) if recent else "none yet",
-        collision_note=collision_note,
-        landmark_list=format_handoff(landmarks, handoff_mode),
+        collision_note=collision_note, memory_note=memory_note, region_note=region_note,
+        route_note=route_note, route_rule=route_rule, landmark_list=format_handoff(landmarks, handoff_mode),
         carried_forward_note=carried_forward_note,
     )
 

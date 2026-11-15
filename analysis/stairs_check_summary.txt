@@ -1,0 +1,63 @@
+STAIRS CHECK (exploratory, read-only). multi-floor = |goal - start height| > 1.5 m; floor change = agent height differs from start by > 1.0 m; near stairs = within 3.0 m of a 'stairs' object's box.
+
+1. MULTI-FLOOR EPISODES: 10 unique episodes of 81 (100 episode-runs of 640)
+  per building (multi-floor / all unique episodes): oLBMNvg9in8 4/4, EU6Fwq7SyZv 2/4, 8194nk5LbLH 2/4, X7HyMhZNoso 1/4, TbHJrupSAjP 1/4, x8F5xyUWy9e 0/41, zsNo4HB9uLZ 0/4, Z6MFQCViBuw 0/4, 2azQ1b91cZZ 0/4, QUCTc6BB5sX 0/4, pLe4wQe7qrG 0/4
+  multi-floor  episode-runs  100  SR 0.0%  OSR 6.0%
+  same-floor   episode-runs  540  SR 2.2%  OSR 13.9%
+  per run (multi-floor episodes only): 38max+GT n=10 OSR 0% changed floor 10%; vlplus+4b-base n=10 OSR 0% changed floor 10%; vlplus+4b-ft n=10 OSR 10% changed floor 20%; vlplus+4b-r2r-ft n=10 OSR 0% changed floor 10%; vlplus+GT n=10 OSR 10% changed floor 20%; vlplus+GT+cf n=10 OSR 10% changed floor 20%; vlplus+GT+cf 150 n=10 OSR 20% changed floor 30%; vlplus+GT+pm n=10 OSR 0% changed floor 10%; vlplus+GT+pm+cf n=10 OSR 10% changed floor 20%; vlplus+flash n=10 OSR 0% changed floor 20%
+
+2. FLOOR CHANGE AND NAVIGABILITY (multi-floor episodes)
+  agent height changed by > 1.0 m: 17/100 episode-runs (17%); of those, ended within 1 m of the goal's height: 6
+  climbed in the goal's direction (sign of max height change matches goal): computed per episode in the CSV (final_height_vs_goal)
+  ShortestPathFollower from the start: reached the goal (<= 0.5 m) in 10/10 unique multi-floor episodes; failures: none
+
+3. SEEING AND CITING STAIRS (multi-floor episodes; shares of steps)
+  vlplus+flash       n= 10  stairs in list  9.2%  confirmed  0.7%  cited  9.1%  instruction mentions stairs 100%
+  vlplus+4b-base     n= 10  stairs in list  0.3%  confirmed  0.0%  cited  0.3%  instruction mentions stairs 100%
+  vlplus+4b-ft       n= 10  stairs in list  5.3%  confirmed  0.0%  cited  5.3%  instruction mentions stairs 100%
+  vlplus+4b-r2r-ft   n= 10  stairs in list 13.0%  confirmed  0.0%  cited 13.0%  instruction mentions stairs 100%
+  vlplus+GT          n= 10  stairs in list  2.6%  confirmed  2.6%  cited  2.6%  instruction mentions stairs 100%
+  vlplus+GT+cf       n= 10  stairs in list  5.2%  confirmed  5.2%  cited  5.2%  instruction mentions stairs 100%
+  vlplus+GT+pm       n= 10  stairs in list  0.5%  confirmed  0.5%  cited  0.5%  instruction mentions stairs 100%
+  vlplus+GT+pm+cf    n= 10  stairs in list  3.6%  confirmed  3.6%  cited  5.7%  instruction mentions stairs 100%
+  vlplus+GT+cf 150   n= 10  stairs in list  4.8%  confirmed  4.8%  cited  4.8%  instruction mentions stairs 100%
+  38max+GT           n= 10  stairs in list  1.4%  confirmed  1.4%  cited  1.4%  instruction mentions stairs 100%
+
+4. STEPS WITHIN 3.0 m OF A STAIRCASE (multi-floor episodes)
+  near-stairs steps 5594 (91.6% of multi-floor steps); facing the stairs on 57.7%; forward moves 4265, of which blocked 32.3%; forward moves while facing the stairs 2416, blocked 23.8%
+
+POST-HOC (not in the original spec): multi-floor share vs the building's grounding-progress Spearman
+(grounding_why test 1), 11 buildings: Spearman +0.77 (p=0.005), Pearson +0.85 (p=0.001). Every
+building with a multi-floor episode has a weak or reversed link; all five strong buildings have none.
+The one exception is pLe4wQe7qrG (weak, +0.12, but no multi-floor episode).
+
+CAVEAT ON PART 4: staircase boxes are large and multi-floor buildings have several, so the agent is
+"within 3 m of a staircase" on 92% of multi-floor steps and "facing" one on 58% -- the measure barely
+discriminates and says little about whether the agent heads for the RIGHT stairs.
+
+PLAIN LANGUAGE (exploratory)
+Which reason fits:
+- Stairs not navigable: NO. The shortest-path follower reaches the goal from the start in all 10
+  multi-floor episodes, and the agent itself changes floor in 17% of multi-floor episode-runs (but ends
+  at the goal's floor in only 6 of those 17).
+- Blocked on stairs: NO clear sign. Near staircases 32% of forward moves are blocked (24% when facing
+  them), no higher than the 28-64% blocked rates seen across buildings generally.
+- Doesn't see them: YES, the strongest fit. Every multi-floor instruction mentions stairs, yet even
+  the ground-truth perceiver lists stairs on only 0.5-5% of steps; the VLM perceivers name stairs on
+  0-13% of steps but are confirmed on ~0%. When stairs ARE in the list, the reasoner cites them
+  (cited share ~ listed share), so it uses them when it has them -- it mostly never has them.
+- Never heads for stairs: cannot be separated from "doesn't see them" with this measure (part 4
+  caveat); with no stairs in its list the reasoner has nothing to steer toward, and it follows other
+  visible objects instead (grounding_why2).
+Outcome: multi-floor episodes never succeed (SR 0% vs 2.2% same-floor; OSR 6% vs 14%). Only 10 of 81
+episodes are multi-floor, but they are concentrated in exactly the buildings where grounding does not
+track progress -- which is, post hoc, the clearest explanation of the building heterogeneity so far
+(Spearman +0.77 across buildings). Small numbers: 10 episodes in 5 buildings.
+
+UPDATE (from the reasoner-SFT dataset, data/reasoner_sft/stats.txt): on the EXPERT's route through
+multi-floor TRAIN episodes, the same ground-truth perceiver lists stairs on 17.9% of steps (in the
+memory block on 37.9%), vs 0.5-5% of steps for the agent in the evaluation runs. So the perception
+interface CAN show stairs; the evaluation agent rarely has them in its list because it rarely goes to
+or faces the staircase. This shifts the verdict above from "doesn't see them" toward "never heads for
+them" (the two are entangled: it can't head for stairs it hasn't seen, and it doesn't see stairs it
+doesn't approach). Different episodes and buildings (train vs val_unseen), so this is indicative.

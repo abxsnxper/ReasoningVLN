@@ -134,3 +134,28 @@ def mask_stats(mask: np.ndarray, depth: Optional[np.ndarray] = None
         if vals.size:
             med_depth = float(np.median(vals))
     return frac, cx_frac, med_depth
+
+# --------------------------------------------------------------------------- #
+# Matterport3D region (room) lookup
+# --------------------------------------------------------------------------- #
+# Region boxes don't always start exactly at floor height, so the agent's floor
+# position is lifted this much before the containment test.
+REGION_LIFT = 0.5
+
+
+def region_at(regions, pos):
+    """(category, region_id, aabb_min, aabb_max) of the smallest semantic-scene
+    region whose axis-aligned box contains pos + REGION_LIFT (metres, up);
+    ("none", None, None, None) if no region contains it. `regions` is
+    sim.semantic_scene.regions."""
+    p = np.array(pos, dtype=float) + np.array([0.0, REGION_LIFT, 0.0])
+    best = None
+    for r in regions:
+        if r is None or r.category is None:
+            continue
+        lo, hi = np.array(r.aabb.min), np.array(r.aabb.max)
+        if np.all(p >= lo) and np.all(p <= hi):
+            vol = float(np.prod(hi - lo))
+            if best is None or vol < best[0]:
+                best = (vol, r.category.name(), r.id, lo, hi)
+    return best[1:] if best else ("none", None, None, None)

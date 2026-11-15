@@ -1,0 +1,47 @@
+BLANK-FRAME AUDIT of the ground-truth-perception runs (multiscene, re-rendered at logged poses)
+blank = one semantic id in view. wall_contact: median depth < 0.5 m; unannotated: median >= 0.5 m and surfaces within 3 m (10th-pct depth <= 3 m); unannotated_far: nothing within 3 m.
+
+OVERALL (all steps)
+  GT 60                    n= 2352  unannotated 15.3%  wall_contact 11.4%  unannotated_far  0.0%  (any blank 26.6%)
+  GT+collision 60          n= 2396  unannotated 12.3%  wall_contact 12.2%  unannotated_far  0.0%  (any blank 24.5%)
+  GT+collision 150         n= 5259  unannotated 12.4%  wall_contact  8.1%  unannotated_far  0.0%  (any blank 20.5%)
+  GT+memory 60             n= 2478  unannotated 14.6%  wall_contact 18.9%  unannotated_far  0.0%  (any blank 33.5%)
+  GT+memory+collision 60   n= 2402  unannotated 17.5%  wall_contact 17.4%  unannotated_far  0.0%  (any blank 34.8%)
+  qwen3.8-max GT 60        n= 2178  unannotated 19.8%  wall_contact 15.6%  unannotated_far  0.0%  (any blank 35.4%)
+
+NEAR-GOAL steps of arrival episodes (DTG <= 3.0 m)
+  GT 60                    n=  135  unannotated  2.2%  wall_contact  0.0%  unannotated_far  0.0%  (any blank  2.2%)  [5 arrival episodes]
+  GT+collision 60          n=  201  unannotated  9.0%  wall_contact  5.5%  unannotated_far  0.0%  (any blank 14.4%)  [8 arrival episodes]
+  GT+collision 150         n=  523  unannotated 15.1%  wall_contact  3.6%  unannotated_far  0.0%  (any blank 18.7%)  [12 arrival episodes]
+  GT+memory 60             n=   81  unannotated  0.0%  wall_contact  0.0%  unannotated_far  0.0%  (any blank  0.0%)  [3 arrival episodes]
+  GT+memory+collision 60   n=   87  unannotated  0.0%  wall_contact  0.0%  unannotated_far  0.0%  (any blank  0.0%)  [4 arrival episodes]
+  qwen3.8-max GT 60        n=   46  unannotated 23.9%  wall_contact  0.0%  unannotated_far  0.0%  (any blank 23.9%)  [3 arrival episodes]
+
+PER SCENE (all six runs pooled; unannotated share of steps)
+  Z6MFQCViBuw  n= 1464  unannotated 31.4%  wall_contact  2.7%  unannotated_far  0.0%  (any blank 34.1%)
+  EU6Fwq7SyZv  n= 1547  unannotated 25.6%  wall_contact 13.4%  unannotated_far  0.0%  (any blank 39.0%)
+  QUCTc6BB5sX  n= 1443  unannotated 23.4%  wall_contact 12.8%  unannotated_far  0.0%  (any blank 36.2%)
+  zsNo4HB9uLZ  n= 1269  unannotated 21.5%  wall_contact 12.1%  unannotated_far  0.0%  (any blank 33.6%)
+  8194nk5LbLH  n= 1780  unannotated 17.9%  wall_contact 19.7%  unannotated_far  0.0%  (any blank 37.6%)
+  x8F5xyUWy9e  n= 1692  unannotated 16.5%  wall_contact 11.6%  unannotated_far  0.0%  (any blank 28.2%)
+  X7HyMhZNoso  n= 1708  unannotated 10.5%  wall_contact 29.9%  unannotated_far  0.0%  (any blank 40.4%)
+  pLe4wQe7qrG  n= 1775  unannotated  7.8%  wall_contact  1.6%  unannotated_far  0.0%  (any blank  9.4%)
+  TbHJrupSAjP  n= 1557  unannotated  6.2%  wall_contact 20.0%  unannotated_far  0.0%  (any blank 26.2%)
+  oLBMNvg9in8  n= 1403  unannotated  2.9%  wall_contact 16.3%  unannotated_far  0.0%  (any blank 19.2%)
+  2azQ1b91cZZ  n= 1427  unannotated  0.0%  wall_contact  0.0%  unannotated_far  0.0%  (any blank  0.0%)
+
+PLAIN LANGUAGE (caveat for every "perfect perception" claim)
+"Ground-truth perception" was perfect only where the Matterport3D semantic mesh is annotated. In
+12-20% of all steps of the ground-truth runs the agent faced visible geometry (surfaces within 3 m)
+that carries no semantic label, so the ground-truth perceiver handed the reasoner an EMPTY list; a
+further 8-19% of steps were wall contact (camera pressed against a surface). At the near-goal steps
+of arrival episodes -- the moments that decide stopping -- the unannotated share is 0-24% depending
+on the run (15.1% in the main 150-step collision-feedback run, 523 steps). It varies strongly by
+building: 0% in 2azQ1b91cZZ, about 30% in Z6MFQCViBuw. No blank frame was "open space with nothing
+nearby" (unannotated_far = 0). So the claim should read "perfect perception within the 21-category
+vocabulary, where the scene is annotated"; the null effect of ground-truth perception was measured
+with the perceiver silent on roughly one step in six.
+
+Correction: earlier analyses described all blank frames as wall contact (based on 6 replayed frames).
+They are a mix; the affected descriptions in gt_perception_analysis.py, verifier.py, gt_smoke_report.py
+and stop_verifier_summary.txt have been corrected. No reported number changes.

@@ -1,0 +1,102 @@
+ORACLE DIAGNOSTIC -- qwen3-vl-plus WITH an oracle route cue + rule (_rc2) vs WITHOUT, 44 paired
+multiscene episodes (11 buildings); otherwise identical settings: ground-truth perception, region line, progress
+memory, 150 steps, rotation-break 13 (oscillation guard mixed-only). The cue is ORACLE information (from the map):
+this is an upper-bound diagnostic, not a deployable condition.
+Parse failures: with cue 3, without 6
+
+1. NAVIGATION (paired)
+                                   with cue        without   paired test
+  SR                              3/44 (7%)      0/44 (0%)   McNemar cue-only 3 / no-cue-only 0  p=0.25
+  OSR                           11/44 (25%)      4/44 (9%)   McNemar cue-only 8 / no-cue-only 1  p=0.0391
+  stop within 3 m                 3/44 (7%)      0/44 (0%)   McNemar cue-only 3 / no-cue-only 0  p=0.25
+  own stop                        2/44 (5%)      1/44 (2%)   McNemar cue-only 1 / no-cue-only 0  p=1
+  final distance (m)                  7.627          9.281   diff -1.654 [-3.077, -0.473]  Wilcoxon p=0.0642
+  fraction closed                     0.100         -0.090   diff +0.190 [+0.054, +0.356]  Wilcoxon p=0.0619
+  steps used                        115.136        128.614   diff -13.477 [-32.978, +5.366]  Wilcoxon p=0.136
+  steps to reach 3 m                  11/44           4/44   among 12 episodes either reached: median 34 vs 150 (censored at 150)
+  spin stop (same-direction)      3/44 (7%)      0/44 (0%)   McNemar cue-only 3 / no-cue-only 0  p=0.25
+  dither stop (mixed L/R)       12/44 (27%)     8/44 (18%)   McNemar cue-only 8 / no-cue-only 4  p=0.388
+  ran to 150 steps              28/44 (64%)    36/44 (82%)
+  multi-floor vs single-floor:
+    multi-floor   n=10  SR 0.000 vs 0.000  OSR 0.200 vs 0.000  final distance 7.78 vs 11.58
+    single-floor  n=34  SR 0.088 vs 0.000  OSR 0.265 vs 0.118  final distance 7.58 vs 8.60
+
+2. DOES THE MODEL FOLLOW THE CUE? (full run, 5051 reasoner steps)
+  overall: 1134/5051 (22%)
+  cue ahead   n=  639  followed 566/639 (89%)   model actions {'turn_right': 33, 'move_forward': 566, 'turn_left': 40}
+  cue left    n= 1282  followed 232/1282 (18%)   model actions {'turn_left': 232, 'move_forward': 1004, 'turn_right': 46}
+  cue right   n= 1257  followed 174/1257 (14%)   model actions {'move_forward': 1017, 'turn_right': 174, 'turn_left': 65, 'stop': 1}
+  cue behind  n= 1873  followed 162/1873 (9%)   model actions {'turn_left': 94, 'move_forward': 1710, 'turn_right': 68, 'stop': 1}
+  per building: 2azQ1b91cZZ 10% (n=456)  8194nk5LbLH 43% (n=518)  EU6Fwq7SyZv 25% (n=432)  QUCTc6BB5sX 7% (n=365)  TbHJrupSAjP 35% (n=485)  X7HyMhZNoso 28% (n=412)  Z6MFQCViBuw 35% (n=476)  oLBMNvg9in8 9% (n=600)  pLe4wQe7qrG 12% (n=497)  x8F5xyUWy9e 19% (n=457)  zsNo4HB9uLZ 22% (n=353)
+  per episode: median 24%, IQR 3%-39%, max 99%; episodes following >= 50% of steps: 8/44
+  (per-episode rates: analysis/route_cue_nav.csv)
+
+3. CONFLICT: cue says left/right/behind
+  a landmark is listed 'front'   n= 1022  model moves forward 815/1022 (80%)  follows cue 168/1022 (16%)  other 39/1022 (4%)
+  no landmark listed 'front'     n= 3390  model moves forward 2916/3390 (86%)  follows cue 400/3390 (12%)  other 74/3390 (2%)
+
+4. BLOCKED FORWARD MOVES (< 5 cm; no collision note in either run)
+  with cue     2956/4270 (69%) of forward moves blocked
+  without cue  3523/4916 (72%) of forward moves blocked
+
+5. SMOKE TESTS (episodes 1289, 179): cue-following rate
+  base 4B, cue only (_rc)            0/300 (0%)   ep 1289 0/150 (0%)  ep 179 0/150 (0%)
+  base 4B, cue + rule (_rc2)         18/257 (7%)   ep 1289 1/150 (1%)  ep 179 17/107 (16%)
+  qwen3-vl-plus, cue + rule (_rc2)   3/156 (2%)   ep 1289 2/150 (1%)  ep 179 1/6 (17%)
+
+6. CUE vs EXPERT NEXT ACTION (route_cue_check.py; the cue's own correctness)
+  full run (qwen3-vl-plus, _rc2)
+    cue        move_forward     turn_left    turn_right          stop          None       n   agree
+    ahead                85           163           384             7             0     639   13%
+    left                 12          1239             2            29             0    1282   97%
+    right                 3             4          1237            13             0    1257   98%
+    behind                0          1193           668            12             0    1873   99%
+    overall agreement 4422/5051 = 87.5%
+  base 4B, cue only (_rc)
+    cue        move_forward     turn_left    turn_right          stop          None       n   agree
+    ahead                 0             0             2             0             0       2   0%
+    left                  0            17             0             0             0      17   100%
+    right                 0             0           147             0             0     147   100%
+    behind                0           132             2             0             0     134   100%
+    overall agreement 298/300 = 99.3%
+  base 4B, cue + rule (_rc2)
+    cue        move_forward     turn_left    turn_right          stop          None       n   agree
+    ahead                 3             1             2             0             0       6   50%
+    left                  0           214             0             0             0     214   100%
+    right                 0             0             9             0             0       9   100%
+    behind                0            26             2             0             0      28   100%
+    overall agreement 254/257 = 98.8%
+  qwen3-vl-plus, cue + rule (_rc2)
+    cue        move_forward     turn_left    turn_right          stop          None       n   agree
+    ahead                 0             0             2             0             0       2   0%
+    left                  0           148             0             0             0     148   100%
+    right                 0             0             4             0             0       4   100%
+    behind                0             2             0             0             0       2   100%
+    overall agreement 154/156 = 98.7%
+
+7. CUE FOLLOWING vs OUTCOME (with-cue run; correlational -- easy episodes may be easier to follow)
+  episodes following >= 50% of steps   n= 8  SR 3  OSR 4  mean fraction closed +0.52
+  episodes following < 50%             n=36  SR 0  OSR 7  mean fraction closed +0.01
+  Spearman(follow rate, fraction closed) rho=0.38 p=0.0109
+
+PLAIN LANGUAGE
+ORACLE DIAGNOSTIC (upper bound): the route cue is map information that a deployed agent would not have.
+The cue itself is correct. Left/right/behind match the expert's next action 97-99% of the time. "ahead"
+matches only 13%, because the expert corrects any heading error over 7.5 deg while "ahead" covers +/-30 deg.
+With the cue and the rule, qwen3-vl-plus gets closer to goals: OSR 11/44 vs 4/44 (McNemar p=0.039), final
+distance 7.63 vs 9.28 m (diff -1.65 m [-3.08, -0.47]), fraction closed +0.10 vs -0.09
+(+0.19 [+0.05, +0.36]), median 34 vs 150 steps to reach 3 m. SR rises from 0/44 to 3/44, which is not
+significant (p=0.25). Every success comes from an episode where the model followed the cue on most steps.
+It mostly does not, though. It follows the cue on 22% of steps: 89% when the cue says ahead (where it
+moves forward anyway), but only 18% for left, 14% for right and 9% for behind. When told to turn, it moves
+forward 80-86% of the time, whether or not a landmark is listed in front. Only 8/44 episodes follow the cue
+on at least half of their steps. Those 8 account for all 3 successes, 4 of the 11 OSR visits and a mean
+fraction closed of +0.52 (vs +0.01). That is correlational: episodes where following is easy may be easier.
+A second failure is independent of the cue: 69-72% of all forward moves are blocked (< 5 cm) in both runs.
+The agent pushes into walls for long stretches, because the prompt has no collision note in these settings.
+Interpretation: heading information is a real bottleneck. Even an oracle cue that is mostly ignored
+improves goal approach, and the episodes where it is followed account for every success. But the
+zero-shot reasoners have a strong bias toward move_forward that overrides an explicit instruction to turn:
+qwen3-vl-plus follows turn cues 9-18% of the time, the base 4B 7% in the smoke test. So the cue's upper
+bound is limited by cue compliance, not by cue accuracy. A model that reliably acted on heading (or an
+action-level controller) would be needed to measure the true ceiling.

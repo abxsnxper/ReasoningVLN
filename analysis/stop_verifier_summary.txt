@@ -1,0 +1,78 @@
+ZERO-SHOT STOP VERIFIER -- offline evaluation on ms150 (44 episodes, qwen3-vl-plus reasoner, ground-truth perception + collision feedback, val_unseen_multiscene)
+Label: positive = DTG <= 3.0 m at that step. Rules R1-R3 were FIXED IN ADVANCE; nothing else here is tuned. Models: qwen3-vl-flash, qwen3-vl-plus, qwen-vl-4b-base
+This simulates a stop TRIGGER only (stop at the first step a rule fires; exact, since the step's logged DTG is where the agent would have stopped). It cannot evaluate a stop VETO (blocking the reasoner's wrong stops): the trajectory after a blocked stop was never recorded, so that needs an online run.
+Destinations: 20 of 44 out of the 21-category vocabulary (LLM-extracted, qwen3-vl-plus); 12 episodes reached <= 3.0 m (10 of them out-of-vocabulary).
+
+=== qwen3-vl-flash ===
+step level: 5045 steps called (523 positive); parse failures 1
+  precision 0.250  recall 0.017  F1 0.032  (TP 9 FP 27 FN 514)  AUROC of P(arrived) 0.382
+  DTG > 15.0 m, random 20% sample: 55 steps, arrived=true on 0
+  simulated stopping over 44 fully processed episodes (12 arrivals; 95% CI by resampling episodes):
+    rule                            SR [95% CI]   arrivals->succ  false stops never fires  SR with reasoner stop
+    R1 arrived               0.023 [0.000,0.068]         1/12                4          39      0.023 [0.000,0.068]
+      by destination: in-vocab SR 0.000 (n=24)  out-of-vocab SR 0.050 (n=20)
+    R2 arrived on 2 consecut 0.023 [0.000,0.068]         1/12                4          39      0.023 [0.000,0.068]
+      by destination: in-vocab SR 0.000 (n=24)  out-of-vocab SR 0.050 (n=20)
+    R3 arrived and confidenc 0.023 [0.000,0.068]         1/12                4          39      0.023 [0.000,0.068]
+      by destination: in-vocab SR 0.000 (n=24)  out-of-vocab SR 0.050 (n=20)
+  reference: actual SR of this run 0.000; perfect-stop ceiling 0.273 (12/44)
+
+=== qwen3-vl-plus ===
+step level: 5045 steps called (523 positive); parse failures 2
+  precision 0.240  recall 0.011  F1 0.022  (TP 6 FP 19 FN 517)  AUROC of P(arrived) 0.366
+  DTG > 15.0 m, random 20% sample: 55 steps, arrived=true on 0
+  simulated stopping over 44 fully processed episodes (12 arrivals; 95% CI by resampling episodes):
+    rule                            SR [95% CI]   arrivals->succ  false stops never fires  SR with reasoner stop
+    R1 arrived               0.023 [0.000,0.068]         1/12                4          39      0.023 [0.000,0.068]
+      by destination: in-vocab SR 0.000 (n=24)  out-of-vocab SR 0.050 (n=20)
+    R2 arrived on 2 consecut 0.023 [0.000,0.068]         1/12                3          40      0.023 [0.000,0.068]
+      by destination: in-vocab SR 0.000 (n=24)  out-of-vocab SR 0.050 (n=20)
+    R3 arrived and confidenc 0.023 [0.000,0.068]         1/12                4          39      0.023 [0.000,0.068]
+      by destination: in-vocab SR 0.000 (n=24)  out-of-vocab SR 0.050 (n=20)
+  reference: actual SR of this run 0.000; perfect-stop ceiling 0.273 (12/44)
+
+=== qwen-vl-4b-base ===
+step level: 5045 steps called (523 positive); parse failures 0
+  precision 0.387  recall 0.046  F1 0.082  (TP 24 FP 38 FN 499)  AUROC of P(arrived) 0.433
+  DTG > 15.0 m, random 20% sample: 55 steps, arrived=true on 0
+  simulated stopping over 44 fully processed episodes (12 arrivals; 95% CI by resampling episodes):
+    rule                            SR [95% CI]   arrivals->succ  false stops never fires  SR with reasoner stop
+    R1 arrived               0.000 [0.000,0.000]         0/12                5          39      0.000 [0.000,0.000]
+      by destination: in-vocab SR 0.000 (n=24)  out-of-vocab SR 0.000 (n=20)
+    R2 arrived on 2 consecut 0.000 [0.000,0.000]         0/12                4          40      0.000 [0.000,0.000]
+      by destination: in-vocab SR 0.000 (n=24)  out-of-vocab SR 0.000 (n=20)
+    R3 arrived and confidenc 0.000 [0.000,0.000]         0/12                5          39      0.000 [0.000,0.000]
+      by destination: in-vocab SR 0.000 (n=24)  out-of-vocab SR 0.000 (n=20)
+  reference: actual SR of this run 0.000; perfect-stop ceiling 0.273 (12/44)
+
+PLAIN LANGUAGE (written after reviewing the numbers above)
+A zero-shot "have I arrived?" check does not fix stopping. All three models almost never say
+"arrived" when the agent is within 3 m (recall 1-5%), and their confidence is slightly WORSE than
+chance at telling near-goal from far steps (AUROC 0.37-0.43). Used as a stop trigger, each rule
+converts at most 1 of the 12 episodes that reached the goal area (SR 0.023 for flash and plus, 0 for
+the 4B base), against a perfect-stop ceiling of 0.273. The one success (episode 261, "stand on the
+white carpet") is found by both flash and plus. The pre-registered rules R1-R3 give the same SR for
+every model; requiring two consecutive "arrived" answers (R2) removes at most one false stop.
+Adding the reasoner's own stops changes nothing, because the reasoner never stops within 3 m.
+
+EXPLORATORY diagnostics (not pre-specified):
+- Blank semantic frames do not explain the below-chance AUROC: they are 19% of positive steps vs 21%
+  of negative steps, and excluding them leaves AUROC unchanged (0.37-0.44). [Corrected 2026-10-01:
+  earlier text called all blank frames "wall contact"; blank_frame_audit.py shows they are a mix of
+  wall contact and unannotated mesh. The numbers are unchanged.]
+- The destination category was in view on only 5 of 523 near-goal steps; no model said "arrived" on
+  any of them.
+- False stops come from two patterns: (1) a lookalike of the destination seen EARLY in the route
+  (a plant 7.6 m out in episode 100, a mirror 10.3 m out in 1599, a wooden pillar at step 1 of 1553):
+  the models match the final landmark's name without checking that the earlier parts of the
+  instruction were done; (2) near-misses just outside the 3 m radius where the model is plausibly
+  right about the scene (episode 931, "next to the ovens", fired at 3.1-3.4 m).
+- A likely reason for the low recall, seen in the smoke-test frames: within 3 m the camera often does
+  not show the destination (the agent faces away, or the goal is a room it is only near), and 20 of
+  44 destinations are outside the 21-category vocabulary. A single-frame check cannot see what is
+  behind the agent. This is a hypothesis from inspected examples, not a measured result.
+
+LIMITATIONS: one trajectory set (qwen3-vl-plus reasoner, ground-truth perception, collision feedback,
+150 steps, 44 multiscene episodes); zero-shot prompt only; labels use the 3 m R2R-CE radius, which
+does not always match the instruction's semantics (e.g. "wait inside the massage room" vs a doorway
+at 2.9 m). Re-running --evaluate regenerates this file and drops this hand-written section.

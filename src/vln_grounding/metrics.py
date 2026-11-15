@@ -7,9 +7,11 @@ For each run it pairs the per-episode file (<stem>_episodes.jsonl) with its
 per-step traces (<stem>.json / traces.json in the same dir). Task metrics come
 from the episode file; grounding metrics from the verified per-step evaluator.
 
-SR follows the PLAN (§6.3): SR = (1/N) Sum 1[d_i <= d_succ], d_succ = 3.0 m.
-This is DTG-based (stop not required). A stricter stop-based SR is also
-reported for reference. SPL uses the same DTG-based success (S_i).
+SR is standard R2R-CE: SR = (1/N) Sum 1[agent stopped AND d_i <= d_succ],
+d_succ = 3.0 m. "Stopped" = last executed action is stop (not the episode's
+`stopped` flag, which misses a stop on the final step). SPL uses the same
+success (S_i). SR_hab02 is habitat's own stored Success measure, which runs at
+habitat's default 0.2 m radius (never overridden in configs/vln) -- reference only.
 """
 
 import glob
@@ -89,6 +91,8 @@ def discover(paths: List[str]) -> List[str]:
             found.append(p)
         elif p.endswith(".jsonl"):
             found.append(p)
+    # outputs/_invalid/ holds quarantined runs (e.g. every API call failed) -- never aggregate them
+    found = [f for f in found if "_invalid" not in os.path.normpath(f).split(os.sep)]
     return sorted(set(found))
 
 
@@ -116,19 +120,30 @@ def path_length(ep: Dict[str, Any]) -> float:
     return nf * FORWARD_STEP
 
 
+def r2r_success(ep: Dict[str, Any]) -> float:
+    """Standard R2R-CE success: last executed action is stop AND final DTG <= d_succ."""
+    d = ep.get("metrics", {}).get("distance_to_goal")
+    last = (ep.get("steps", [])[-1:] or [{}])[0].get("action")
+    return 1.0 if (last == "stop" and d is not None and d <= SUCCESS_RADIUS) else 0.0
+
+
 def task_metrics(eps: List[Dict[str, Any]]) -> Dict[str, Any]:
     N = len(eps)
-    dtg_succ, stop_succ, spl_terms, dtgs, steps, coll, stops = [], [], [], [], [], [], 0
+    dtg_succ, stop_succ, spl_terms, dtgs, steps, osr, stops = [], [], [], [], [], [], 0
     fail_calls = total_calls = 0
 
     for e in eps:
         m = e.get("metrics", {})
         d = m.get("distance_to_goal")
-        S = 1.0 if (d is not None and d <= SUCCESS_RADIUS) else 0.0   # PLAN §6.3
+        S = r2r_success(e)
         dtg_succ.append(S)
-        stop_succ.append(1.0 if m.get("success") == 1.0 else 0.0)     # stored, stop-based
+        stop_succ.append(1.0 if m.get("success") == 1.0 else 0.0)     # habitat stored, 0.2 m
         if d is not None:
             dtgs.append(d)
+        # oracle success: within d_succ at ANY point (step DTGs are pre-action, + final)
+        path_d = [s.get("distance_to_goal") for s in e.get("steps", [])] + [d]
+        path_d = [x for x in path_d if x is not None]
+        osr.append(1.0 if path_d and min(path_d) <= SUCCESS_RADIUS else 0.0)
         L = geo = ep_geo = e.get("geodesic_distance")
         p = path_length(e)
         if S == 1.0 and geo:
@@ -140,8 +155,8 @@ def task_metrics(eps: List[Dict[str, Any]]) -> Dict[str, Any]:
         last = e.get("steps", [])[-1:] or [{}]
         if last[0].get("action") == "stop":
             stops += 1
-        # collisions + API failures from steps
-        coll.append(sum(1 for s in e.get("steps", []) if s.get("collision")))
+        # API failures from steps. (No collision metric: habitat's vln_r2r task never
+        # registers the `collisions` measure, so every logged `collision` is False.)
         for s in e.get("steps", []):
             total_calls += 1
             if not s.get("parse_ok", True):
@@ -149,12 +164,12 @@ def task_metrics(eps: List[Dict[str, Any]]) -> Dict[str, Any]:
 
     return {
         "N": N,
-        "SR": sum(dtg_succ) / N,                       # plan, DTG-based
-        "SR_stop": sum(stop_succ) / N,                 # strict, stop-based
+        "SR": sum(dtg_succ) / N,                       # standard R2R-CE (stop within 3 m)
+        "OSR": sum(osr) / N,                           # min DTG <= 3 m at any step
+        "SR_hab02": sum(stop_succ) / N,                # habitat stored Success, 0.2 m
         "SPL": sum(spl_terms) / N,
         "DTG": sum(dtgs) / len(dtgs) if dtgs else None,
         "L": sum(steps) / N,
-        "C": sum(coll) / N,
         "StopR": stops / N,
         "FailR": fail_calls / total_calls if total_calls else 0.0,
     }
@@ -271,12 +286,8 @@ def process(episodes_path: str, tau_grnd: float) -> Dict[str, Any]:
 
     task = task_metrics(eps)
 
-    # per-episode DTG-based success, keyed by episode_id (for GSR/SUR)
-    dtg_success = {}
-    for e in eps:
-        d = e.get("metrics", {}).get("distance_to_goal")
-        dtg_success[str(e.get("episode_id"))] = \
-            1.0 if (d is not None and d <= SUCCESS_RADIUS) else 0.0
+    # per-episode R2R-CE success, keyed by episode_id (for GSR/SUR)
+    dtg_success = {str(e.get("episode_id")): r2r_success(e) for e in eps}
 
     ground = {}
     if cond != "V0":

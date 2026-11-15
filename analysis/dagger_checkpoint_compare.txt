@@ -1,0 +1,30 @@
+DAgger CHECKPOINT COMPARISON -- ckpt-200 (reasoner_dagger, best val loss) vs ckpt-1842 (reasoner_dagger_last),
+both trained from the base 4B on original + DAgger data; reasoner_ft and base for reference. Cached responses only.
+
+original val (695)  | expert labels {'stop': 103, 'move_forward': 302, 'turn_left': 157, 'turn_right': 133}
+  model                   accuracy     turn-direction acc (n)   turn->forward
+  reasoner_dagger            0.406              0.326 (   89)           0.607
+  reasoner_dagger_last       0.471              0.409 (   66)           0.628
+  reasoner_ft                0.635              0.855 (  159)           0.403
+  qwen-vl-4b-base            0.350              0.553 (  103)           0.576
+  ckpt-1842 vs ckpt-200: accuracy +0.065  McNemar 1842-only 93 / 200-only 48 p=0.000188
+                         turn direction (n=39 states where both turn) McNemar 1842-only 4 / 200-only 4 p=1
+
+dagger val (929)  | expert labels {'stop': 5, 'move_forward': 427, 'turn_left': 256, 'turn_right': 241}
+  model                   accuracy     turn-direction acc (n)   turn->forward
+  reasoner_dagger            0.429              0.495 (  283)           0.398
+  reasoner_dagger_last       0.332              0.593 (  246)           0.453
+  reasoner_ft                0.511              0.588 (  221)           0.549
+  qwen-vl-4b-base            0.374              0.469 (  147)           0.684
+  ckpt-1842 vs ckpt-200: accuracy -0.098  McNemar 1842-only 131 / 200-only 222 p=1.47e-06
+                         turn direction (n=166 states where both turn) McNemar 1842-only 27 / 200-only 16 p=0.126
+
+open-loop eval states (4655)  | expert labels {'stop': 0, 'move_forward': 49, 'turn_left': 2578, 'turn_right': 2028}
+  model                   accuracy     turn-direction acc (n)   turn->forward
+  reasoner_dagger            0.072              0.493 (  635)           0.560
+  reasoner_dagger_last       0.075              0.634 (  513)           0.329
+  reasoner_ft                0.308              0.650 ( 2162)           0.430
+  qwen-vl-4b-base            0.079              0.618 (  553)           0.877
+  ckpt-1842 vs ckpt-200: accuracy +0.002  McNemar 1842-only 266 / 200-only 255 p=0.661
+                         turn direction (n=211 states where both turn) McNemar 1842-only 20 / 200-only 27 p=0.382
+                         building-clustered 95% CI of the difference: accuracy [-0.039, +0.051], turn direction [-0.002, +0.262]

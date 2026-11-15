@@ -1,0 +1,15 @@
+ROUTE CUE vs EXPERT NEXT ACTION -- 156 steps, 2 episodes (outputs/v6_qwen3vlplus_seed100_percgroundtruth_pm_rg_rb13_rc2/val_unseen_multiscene_smoke)
+  cue        move_forward     turn_left    turn_right          stop          None       n   agree
+  ahead                 0             0             2             0             0       2   0%
+  left                  0           148             0             0             0     148   100%
+  right                 0             0             4             0             0       4   100%
+  behind                0             2             0             0             0       2   100%
+  overall agreement 154/156 = 98.7%
+
+  ep 1289  cue    : <<<<<<<<<<<<<<<vv<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+  ep 1289  expert : LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL
+  ep 1289  model  : FFFFLLFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+
+  ep 179  cue    : ^^>>>>
+  ep 179  expert : RRRRRR
+  ep 179  model  : LLLLLR

@@ -1,0 +1,22 @@
+GROUND-TRUTH PERCEPTION vs FLASH PERCEIVER -- paired, val_unseen_multiscene, reasoner qwen38max
+11 scene(s): 2azQ1b91cZZ.glb, 8194nk5LbLH.glb, EU6Fwq7SyZv.glb, QUCTc6BB5sX.glb, TbHJrupSAjP.glb, X7HyMhZNoso.glb, Z6MFQCViBuw.glb, oLBMNvg9in8.glb, pLe4wQe7qrG.glb, x8F5xyUWy9e.glb, zsNo4HB9uLZ.glb
+This is perfect perception WITHIN THE 21-CATEGORY VOCABULARY, not perfect understanding of
+the scene: out-of-vocabulary objects and unannotated mesh regions are invisible to both arms.
+Reasoner, seed, prompts and all settings are identical; only the landmark list differs.
+
+--- all paired episodes (N = 44 paired episodes) ---
+  SR   flash 0.068 [0.000, 0.159]  GT 0.045 [0.000, 0.114]  McNemar exact: GT-only 1 / flash-only 2  p=1
+  OSR  flash 0.091 [0.023, 0.182]  GT 0.068 [0.000, 0.159]  McNemar exact: GT-only 2 / flash-only 3  p=1
+  NE          flash 8.867  GT 9.217  paired diff (GT - flash) +0.351 [-0.423, +1.136]  Wilcoxon p=0.46
+  frac_closed flash -0.048  GT -0.099  paired diff (GT - flash) -0.052 [-0.145, +0.044]  Wilcoxon p=0.35
+  SPL         flash 0.040  GT 0.032  paired diff (GT - flash) -0.009 [-0.063, +0.044]  Wilcoxon p=1
+  length      flash 48.932  GT 49.500  paired diff (GT - flash) +0.568 [-6.591, +7.682]  Wilcoxon p=0.933
+
+--- stop analysis (ground-truth run) ---
+  reached <= 3.0 m but never stopped within it: 1/44
+  stopped > 3.0 m from the goal:                  27/44
+  steps within 3.0 m of goal: 46 (stop on 4.3%)
+    of those in episodes with an in-vocab goal (0): goal category in list on nan%
+    reasoner stopped on 0 of the 0 goal-visible steps
+  goal object NOT in the 21-category vocabulary: 13/44 episodes (heuristic: last sentence of the instruction; audit goal_clause in the CSV)
+  blank GT frames (whole view one semantic id: wall contact OR unannotated mesh, see blank_frame_audit): mean 32.2% of steps; 16/44 episodes above 50%

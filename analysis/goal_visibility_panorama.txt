@@ -1,0 +1,29 @@
+DESTINATION VISIBILITY NEAR THE GOAL -- ms150 run, 12 arrival episodes, 523 steps within 3.0 m
+Re-rendered semantic view at each logged position, headings +0/+90/+180/+270 deg; destination category visible = its exact-category mask >= 0.5% of the frame (the ground-truth perceiver's rule). Measurement only, no model calls.
+Check: forward view (+0) reproduces the logged landmark list on 523/523 steps.
+
+Step level (all near-goal steps, out-of-vocabulary counted as not visible):
+  forward view 5/523   any of 4 headings 37/523
+Step level, in-vocabulary destinations only (116 steps in 2 episodes):
+  heading +0   5/116
+  heading +90  23/116
+  heading +180 28/116
+  heading +270 12/116
+  any heading  37/116
+
+Episode level (visible at ANY near-goal step):
+  ep 100   plant              forward: no   any direction: no   (near-goal steps 79)
+  ep 1317  table              forward: yes   any direction: yes   (near-goal steps 37)
+  excluded (destination out of vocabulary, not measurable this way): 10 of 12 arrival episodes: 147, 1553, 1584, 1627, 1675, 261, 344, 412, 555, 931
+
+Per episode: ep 1317 (pool table) -- visible in SOME direction on all 37/37 near-goal steps, but in the
+forward view on only 5/37 (mostly to the side, +90: 23, or behind, +180: 28). ep 100 (plants) -- never
+visible in any direction (largest plant mask anywhere 0.17% of the frame, below the 0.5% threshold): the
+plants are too small/occluded at the goal to count, or annotated under another category.
+
+Interpretation: where it can be measured, the destination is usually present around the agent but
+not in front of it, so a single forward frame under-reports arrival (forward 5/116 vs any heading
+37/116 in-vocabulary steps). This supports a look-around verifier over a forward-only one -- but it
+rests on 2 in-vocabulary episodes (1 where the goal is visible at all), so treat it as a pointer,
+not a result. For 10 of 12 arrivals the destination is outside the vocabulary and can't be checked
+this way.

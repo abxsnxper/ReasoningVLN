@@ -1,0 +1,44 @@
+FIXES on top of ground-truth perception, val_unseen_multiscene, reasoner qwen3vlplus, N = 44 paired episodes
+Ground truth = perfect perception within the 21-category vocabulary, not perfect scene understanding.
+
+  SR
+    GT                   0.000
+    GT+memory            0.023  vs GT +0.023 [+0.000, +0.068]  McNemar: fix-only 1 / GT-only 0  p=1
+    GT+collision         0.000  vs GT +0.000 [+0.000, +0.000]  McNemar: fix-only 0 / GT-only 0  p=1
+    GT+memory+collision  0.000  vs GT +0.000 [+0.000, +0.000]  McNemar: fix-only 0 / GT-only 0  p=1
+    interaction (memory x collision) -0.023 [-0.068, +0.000]
+
+  OSR
+    GT                   0.114
+    GT+memory            0.068  vs GT -0.045 [-0.159, +0.068]  McNemar: fix-only 2 / GT-only 4  p=0.688
+    GT+collision         0.182  vs GT +0.068 [+0.000, +0.159]  McNemar: fix-only 3 / GT-only 0  p=0.25
+    GT+memory+collision  0.091  vs GT -0.023 [-0.114, +0.068]  McNemar: fix-only 2 / GT-only 3  p=1
+    interaction (memory x collision) -0.045 [-0.136, +0.045]
+
+  NE
+    GT                   8.643
+    GT+memory            9.029  vs GT +0.386 [-0.428, +1.228]  Wilcoxon p=0.296
+    GT+collision         8.564  vs GT -0.079 [-0.534, +0.349]  Wilcoxon p=0.85
+    GT+memory+collision  8.814  vs GT +0.172 [-0.568, +0.918]  Wilcoxon p=0.451
+    interaction (memory x collision) -0.136 [-0.757, +0.542]
+
+  frac_closed
+    GT                   -0.038
+    GT+memory            -0.079  vs GT -0.041 [-0.132, +0.051]  Wilcoxon p=0.357
+    GT+collision         -0.016  vs GT +0.023 [-0.032, +0.084]  Wilcoxon p=0.962
+    GT+memory+collision  -0.048  vs GT -0.010 [-0.086, +0.069]  Wilcoxon p=0.485
+    interaction (memory x collision) +0.008 [-0.084, +0.093]
+
+  length
+    GT                   53.455
+    GT+memory            56.318  vs GT +2.864 [-1.591, +7.705]  Wilcoxon p=0.248
+    GT+collision         54.455  vs GT +1.000 [-0.932, +3.682]  Wilcoxon p=0.953
+    GT+memory+collision  54.591  vs GT +1.136 [-2.386, +5.205]  Wilcoxon p=0.859
+    interaction (memory x collision) -2.727 [-7.364, +1.205]
+
+  behaviour per cell
+    GT                   stopped  9/44 (>3.0 m:  9)  blank-frame steps 26.5%  forward moves with no DTG change 40.5%  reached-3m-no-stop 5
+    GT+memory            stopped  9/44 (>3.0 m:  8)  blank-frame steps 33.5%  forward moves with no DTG change 54.3%  reached-3m-no-stop 2
+    GT+collision         stopped 11/44 (>3.0 m: 11)  blank-frame steps 24.5%  forward moves with no DTG change 17.4%  reached-3m-no-stop 8
+    GT+memory+collision  stopped 10/44 (>3.0 m: 10)  blank-frame steps 35.0%  forward moves with no DTG change 17.6%  reached-3m-no-stop 4
+  (forward moves with no DTG change ~ blocked by a wall; a sideways slide can also leave DTG unchanged)

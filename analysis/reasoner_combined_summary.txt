@@ -1,0 +1,92 @@
+FINE-TUNED REASONERS -- COMBINED SUMMARY (reasoner_ft, DAgger checkpoint-200 and checkpoint-1842, base 4B)
+All four are Qwen-VL-4B used as the image-blind V6 reasoner: ground-truth perception, region line, progress memory,
+"Current step: t/150". Exploratory / correlational; N is small for closed-loop (44 episodes, 11 buildings).
+
+MODELS
+  reasoner_ft           LoRA on the original SFT set (13,258 expert-route + off-route examples), checkpoint-800.
+  reasoner_dagger       LoRA from the BASE model on original + 1 DAgger iteration (14,721 examples; 53% DAgger states
+                        collected with reasoner_ft acting at beta=0.5), checkpoint-200 = best val loss (~1/4 of
+                        reasoner_ft's training steps).
+  reasoner_dagger_last  same run, checkpoint-1842 (val loss rose from ~0.15 to ~0.27 after epoch 1: overfit).
+  base 4B               qwen-vl-4b-base, zero-shot.
+
+1. HELD-OUT ACTION ACCURACY (expert labels; temperature 0)          [analysis/reasoner_dagger_accuracy.txt,
+                                                                      analysis/dagger_checkpoint_compare.txt]
+                          original val (695)   DAgger val (929)   turn-direction accuracy*   STOP recall (orig)
+                                                                   orig / DAgger val
+  reasoner_ft                  63.5%               51.1%            85.5% / 58.8%              53.4%
+  reasoner_dagger (200)        40.6%               42.9%            32.6% / 49.5%              58.3%
+  reasoner_dagger_last (1842)  47.1%               33.2%            40.9% / 59.3%              78.6%
+  base 4B                      35.0%               37.4%            55.3% / 46.9%              14.6%
+  * among states where the expert says turn and the model says turn: same direction (chance 50%).
+  Both DAgger checkpoints are below reasoner_ft on BOTH sets, including the DAgger val states that match their own
+  training data (McNemar p < 1e-4). On the DAgger val states turn direction is near chance for every model
+  (47-59%). Deployment was ruled out: both adapters produce the trained output format, and the fresh reasoner_ft
+  deploy reproduces the old answers 100/100.
+
+2. OPEN-LOOP ACCURACY ON THE EVAL BUILDINGS                                  [analysis/openloop_eval_summary.txt]
+  4,655 states from the base 4B's own 44 multiscene trajectories, re-labelled with the expert action. Open-loop:
+  the models answer on states they did not produce. The base agent faces a median 121-141 deg away from the
+  shortest path, so the expert says turn on 99% of states and never STOP (no state within 0.5 m of the goal).
+                          accuracy [building-clustered 95% CI]   turn-direction acc   says forward when     says STOP
+                                                                                      expert says turn     (all states)
+  reasoner_ft                  30.8% [19.9, 40.7]                     65.0%                 43%                 10%
+  reasoner_dagger (200)         7.2% [ 3.2, 11.6]                     49.3%                 56%                 30%
+  reasoner_dagger_last (1842)   7.5% [ 4.3, 11.2]                     63.4%                 33%                 55%
+  base 4B                       7.9% [ 4.5, 11.8]                     61.8%                 88%                  0.3%
+  The DAgger checkpoints lose reasoner_ft's open-loop advantage. Not by moving forward, as the base model does,
+  but by saying STOP away from the goal. Their STOP output rises with the step count (ckpt-1842: 85% of states
+  after step 100; DAgger training episodes never exceeded 60 steps). Checkpoint-200 also stops more within 3 m
+  than beyond at the same step range (87% vs 41% at steps >= 60). But the within-3 m states come from only
+  4 episodes in 3 buildings, so this is suggestive at most.
+
+3. CHECKPOINT CHOICE
+  Checkpoint-200 was chosen for closed-loop by accuracy on the DAgger val states (42.9% vs 33.2%; McNemar
+  p=1.5e-6). Checkpoint-1842 is not clearly better on anything. Its turn direction is higher (DAgger val
+  59.3% vs 49.5%, p=0.13; open-loop 63.4% vs 49.3%, clustered CI of the difference [-0.2, +26.2] points), its
+  open-loop accuracy is the same (7.5% vs 7.2%), and it says STOP on over half of all eval states. So it was
+  not run closed-loop.
+
+4. CLOSED-LOOP NAVIGATION, 44 paired multiscene episodes, 150 steps, rotation-break 13
+                                                                           [analysis/reasoner_dagger_nav_summary.txt]
+                          SR      OSR     stop within 3 m   final dist   frac closed   steps used
+  reasoner_ft             0/44    0/44        0/44            8.26 m       -0.001          14.0
+  reasoner_dagger (200)   1/44    2/44        1/44            8.66 m       -0.043          21.5
+  base 4B                 2/44    4/44        2/44            8.92 m       -0.068         105.9
+  No pairwise difference in SR, OSR, stops within 3 m, final distance or fraction closed is detectable at N=44
+  (McNemar p >= 0.5; Wilcoxon p >= 0.18).
+
+5. FAILURE MODES (how each episode ended)
+                          spin stop*      dither stop**     own stop (of which <= 3 m)   ran to 150 steps
+  reasoner_ft             44/44 (step 13)      0                 0 (0)                        0
+  reasoner_dagger (200)    0                  31 (30 at step 7)  13 (1)                       0
+  base 4B                  1                   4                 12 (2)                      27
+  * same-direction breaker: 13 consecutive turns in one direction, in place.
+  ** mixed-direction breaker: 6 consecutive turns containing both left and right.
+  reasoner_ft turns one way until the breaker stops it. reasoner_dagger instead alternates left/right from the
+  start and is stopped at step 7 in 30/44 episodes; when it does move (13 episodes) it stops on its own, mostly
+  3-20 m from the goal. The base model rarely turns, walks for ~106 steps, and stops near the goal twice.
+
+6. EXPLANATION: THE PROMPT LACKS HEADING INFORMATION
+  The expert's action depends on the agent's heading relative to the shortest path, and nothing in the
+  reasoner's text input encodes it. The prompt has the instruction, a landmark list with coarse left/front/right
+  hints, a region name, action counts and the step number. The evidence:
+  - The expert opens 91% of training episodes with a turn-around of up to 12 turns, and stops turning when the
+    heading matches the path. In the text, consecutive mid-turn states look almost the same, yet the label
+    switches from turn to forward. reasoner_ft learned "turn first" but not when to stop: the spin.
+  - DAgger added exactly those mid-spin and off-route states. But the same kind of prompt is labelled turn_left
+    in some cases and turn_right in others, depending on a heading the model cannot see. Turn direction on the
+    DAgger val states stays at 47-59% for every model. A model trained on these labels cannot learn a
+    direction. Closed-loop it alternates (the dither) instead of committing to one (the spin).
+  - Open-loop on the eval buildings, when the agent faces away from the route (99% of states), no model picks
+    the right turn reliably (turn direction 49-65%).
+  - Per-step accuracy on expert-route states (reasoner_ft 63.5%) did not carry over to closed-loop navigation.
+    Neither did more on-policy data. The missing input is the bottleneck, not the amount or distribution of
+    imitation data.
+  Confounds that limit this conclusion: reasoner_dagger was trained from the base model and checkpoint-200 had
+  ~1/4 of reasoner_ft's steps, so part of its accuracy drop may be under-training. Checkpoint-1842 had the full
+  steps but overfit. Only one DAgger iteration was run. Perception is ground truth. The closed-loop comparison
+  has 44 episodes.
+  Implication: a text-only reasoner needs an observable route or heading cue, e.g. the bearing of the next
+  waypoint (oracle information, to be reported as such), or a perceiver that reports direction-of-travel cues.
+  More imitation data alone is unlikely to fix this.

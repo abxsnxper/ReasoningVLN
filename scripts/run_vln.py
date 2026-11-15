@@ -34,6 +34,7 @@ _LAUNCH_DIR = os.getcwd()  # relative --out resolves here, not habitat-lab/
 os.chdir(os.path.join(_PROJECT_ROOT, "habitat-lab"))
 
 from vln_grounding.vlm_client import VLMClient, Perceiver, _client as _build_client
+from vln_grounding.verifier import GroundTruthPerceiver
 from vln_grounding.trace_logger import TraceWriter, StepTraceWriter
 from vln_grounding.semantic_support import build_id2name
 from vln_grounding import rollout
@@ -152,6 +153,28 @@ def main():
                     help="V6 --decision-doubt --doubt-mode=B: consecutive turns "
                          "(any direction) before the stuck-turn signal fires. "
                          "Default from V6Config: 4.")
+    ap.add_argument("--rotation-break-threshold", type=int, default=None,
+                    help="V6 only: same-direction turns in a row before the loop-breaker forces a stop "
+                         "(config default 6; 13 allows a full 180-degree turn). The alternating-turn "
+                         "breaker then fires only on runs of turns containing BOTH directions "
+                         "(oscillation_mixed_only). Both logged in config.json; adds '_rb<N>' to run_id.")
+    ap.add_argument("--region-line", action="store_true",
+                    help="V6 only: add 'Current room/region: <MP3D region category>' (ground-truth "
+                         "room at the agent position) to the reasoner prompt. Off by default "
+                         "(byte-identical V6 prompt). Adds '_rg' to run_id.")
+    ap.add_argument("--route-cue", action="store_true",
+                    help="V6 only, ORACLE diagnostic: add 'Route direction (from the map): "
+                         "<ahead|left|right|behind>' (next shortest-path waypoint >= 0.5 m along the "
+                         "path vs the agent heading) to the reasoner prompt. Off by default "
+                         "(byte-identical V6 prompt). Adds '_rc' to run_id.")
+    ap.add_argument("--route-cue-rule", action="store_true",
+                    help="V6 only, implies --route-cue: also append a rule to the reasoner's Rules list "
+                         "telling it to act on the route direction (prompt_builder.ROUTE_CUE_RULE). "
+                         "Adds '_rc2' to run_id instead of '_rc'.")
+    ap.add_argument("--progress-memory", action="store_true",
+                    help="V6 only: add the agent's own action + landmark history "
+                         "(prompt_builder.format_progress_memory) to the reasoner prompt. "
+                         "Off by default (byte-identical V6 prompt). Adds '_pm' to run_id.")
     ap.add_argument("--collision-feedback", action="store_true",
                     help="set the reasoner's 'last move caused a collision' note from "
                          "actual displacement (move_forward that moved < 5 cm). Off by "
@@ -233,6 +256,13 @@ def main():
     # tag, same reasoning as excl_tag) so a --decision-doubt run never collides
     # with the plain V6 baseline's output dir.
     dd_tag = "_dd{}".format(args.doubt_mode or "A") if args.decision_doubt else ""
+    # --progress-memory (V6 only) -- own run_id tag, same reasoning as dd_tag
+    pm_tag = "_pm" if args.progress_memory else ""
+    rg_tag = "_rg" if args.region_line else ""  # --region-line, same reasoning
+    if args.route_cue_rule:
+        args.route_cue = True
+    rc_tag = "_rc2" if args.route_cue_rule else "_rc" if args.route_cue else ""  # --route-cue[-rule]
+    rb_tag = "_rb{}".format(args.rotation_break_threshold) if args.rotation_break_threshold is not None else ""
 
     v6_cfg = None
     v6_1_cfg = None
@@ -244,11 +274,18 @@ def main():
             perceiver_exclude_categories=perceiver_exclude,
             decision_doubt=args.decision_doubt,
             doubt_mode=args.doubt_mode,
-            stuck_turn_threshold=args.stuck_turn_threshold)
+            stuck_turn_threshold=args.stuck_turn_threshold,
+            progress_memory=args.progress_memory,
+            region_line=args.region_line,
+            route_cue=args.route_cue,
+            route_cue_rule=args.route_cue_rule,
+            rotation_break_threshold=args.rotation_break_threshold,
+            # with the flag, the oscillation guard catches only mixed left/right dithering
+            oscillation_mixed_only=True if args.rotation_break_threshold is not None else None)
         v6_cfg = _apply_experiment_overrides(v6_cfg)
         run_id = (rollout.make_run_id(args.condition, v6_cfg.reasoner_model, args.seed)
                   + "_perc" + rollout._sanitise_model_name(v6_cfg.perceiver_model)
-                  + excl_tag + dd_tag)
+                  + excl_tag + dd_tag + pm_tag + rg_tag + rb_tag + rc_tag)
     elif args.condition == "V6_1":
         v6_1_cfg = rollout.load_v6_config(
             args.v6_1_config, perceiver_model=args.perceiver_model,
@@ -323,19 +360,27 @@ def main():
     perceiver = None
     reasoner_client = None
     if args.condition == "V6":
-        perceiver = Perceiver(model=v6_cfg.perceiver_model, max_tokens=v6_cfg.max_tokens,
-                              enable_thinking=v6_cfg.enable_thinking,
-                              timeout=v6_cfg.timeout,
-                              parse_retries=v6_cfg.perceiver_parse_retries,
-                              exclude_categories=v6_cfg.perceiver_exclude_categories,
-                              call_max_retries=v6_cfg.call_max_retries,
-                              gateway=perceiver_gateway)
+        gt_perception = v6_cfg.perceiver_model == "ground_truth"
+        if gt_perception:
+            if not verify:
+                ap.error("--perceiver-model ground_truth needs the semantic sensor; drop --no-verify")
+            perceiver = GroundTruthPerceiver()
+        else:
+            perceiver = Perceiver(model=v6_cfg.perceiver_model, max_tokens=v6_cfg.max_tokens,
+                                  enable_thinking=v6_cfg.enable_thinking,
+                                  timeout=v6_cfg.timeout,
+                                  parse_retries=v6_cfg.perceiver_parse_retries,
+                                  exclude_categories=v6_cfg.perceiver_exclude_categories,
+                                  call_max_retries=v6_cfg.call_max_retries,
+                                  gateway=perceiver_gateway)
         reasoner_client = _build_client(reasoner_gateway)
         run_dir = os.path.join(_PROJECT_ROOT, "outputs", run_id)
         cfg_path = rollout.dump_v6_config(run_dir, run_id, v6_cfg, condition="V6", extra={
             "split": args.split, "episodes": args.episodes,
             "max_steps": args.max_steps, "no_verify": args.no_verify,
             "collision_feedback": args.collision_feedback,
+            "manifest": args.manifest,
+            **({"variant": "gt_oracle"} if gt_perception else {}),
         })
         print("V6 config -> {}".format(cfg_path))
         print("V6: perceiver={} ({}) reasoner={} ({}) handoff_mode={} "

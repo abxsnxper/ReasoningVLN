@@ -1,0 +1,118 @@
+GROUNDING vs PROGRESS -- V6, qwen3-vl-plus reasoner, val_unseen, perceivers flash, 4b, 8b, plus, 30b
+CORRELATIONAL, NOT CAUSAL. N = 200 episodes, 8157 steps. ALL val_unseen episodes are ONE scene (x8F5xyUWy9e). Excluded: smoke runs, legacy flash run v6_qwen3vlplus_seed100.
+Grounding = landmarks confirmed by the semantic mask (0.5%, 21 categories). 95% CIs by resampling episodes. Median/tercile splits were fixed in advance and are made within each run.
+  flash  episodes 40  steps 1756  grounded-step fraction 0.317  SR 0.050  OSR 0.250
+  4b     episodes 40  steps 1851  grounded-step fraction 0.235  SR 0.025  OSR 0.075
+  8b     episodes 40  steps 947  grounded-step fraction 0.247  SR 0.075  OSR 0.150
+  plus   episodes 40  steps 1543  grounded-step fraction 0.292  SR 0.025  OSR 0.125
+  30b    episodes 40  steps 2060  grounded-step fraction 0.311  SR 0.050  OSR 0.200
+
+=== A. Distance, step level (A1 + A3 per run = E. robustness) ===
+  pooled  forward steps N= 5351 (181 eps)  A1 Spearman(grounded count, DTG change) -0.413 [-0.477, -0.347]   A3 within-episode slope -0.0300 m per landmark [-0.0378, -0.0223]
+  (negative = more grounded landmarks go with DTG DECREASING, i.e. progress)
+  flash   forward steps N= 1062 (37 eps)  A1 Spearman(grounded count, DTG change) -0.424 [-0.567, -0.238]   A3 within-episode slope -0.0304 m per landmark [-0.0486, -0.0178]
+  4b      forward steps N= 1327 (39 eps)  A1 Spearman(grounded count, DTG change) -0.354 [-0.465, -0.222]   A3 within-episode slope -0.0402 m per landmark [-0.0547, -0.0212]
+  8b      forward steps N=  503 (30 eps)  A1 Spearman(grounded count, DTG change) -0.572 [-0.666, -0.427]   A3 within-episode slope -0.0395 m per landmark [-0.0605, -0.0174]
+  plus    forward steps N=  914 (36 eps)  A1 Spearman(grounded count, DTG change) -0.401 [-0.558, -0.242]   A3 within-episode slope -0.0432 m per landmark [-0.0536, -0.0279]
+  30b     forward steps N= 1545 (39 eps)  A1 Spearman(grounded count, DTG change) -0.358 [-0.479, -0.232]   A3 within-episode slope -0.0225 m per landmark [-0.0356, -0.0099]
+  A2 look-ahead, ALL actions (grounding at t vs DTG[t+k] - DTG[t]), pooled:
+    k=3  N= 7757  Spearman -0.394 [-0.448, -0.340]   within-episode slope -0.0721 [-0.0888, -0.0562]
+    k=5  N= 7357  Spearman -0.406 [-0.463, -0.350]   within-episode slope -0.1134 [-0.1416, -0.0875]
+
+=== B + C. Episode level: grounded-step fraction ===
+  MEDIAN split (primary) -- high grounding N=100 vs low N=100 (split within each run)
+    NE              high    6.221  low    8.621  diff -2.400 [-3.231, -1.573]  p=8.24e-07
+    frac_closed     high    0.267  low   -0.128  diff +0.395 [+0.303, +0.487]  p=9.29e-14
+    OSR             high    0.290  low    0.030  diff +0.260 [+0.170, +0.350]  p=3.64e-07
+    SR              high    0.070  low    0.020  diff +0.050 [+0.000, +0.110]  p=0.17
+    SPL             high    0.068  low    0.016  diff +0.052 [+0.002, +0.110]  p=0.0822
+    n_steps         high   47.010  low   34.560  diff +12.450 [+6.787, +18.190]  p=6.64e-05
+    turn_run_steps  high    5.920  low    7.120  diff -1.200 [-3.680, +1.140]  p=0.328
+    oscillations    high    2.660  low    3.410  diff -0.750 [-2.841, +1.280]  p=0.687
+    C1 steps to first reach 3.0 m (censored at 60): events high 29 / low 3; log-rank chi2 24.68 p=6.76e-07
+       Cox (stratified by run, + start DTG): HR(high vs low) 16.70 [4.93, 56.58]; HR per m start DTG 0.63
+  top vs bottom TERCILE (secondary) -- high grounding N=65 vs low N=79 (split within each run)
+    NE              high    6.086  low    8.592  diff -2.506 [-3.478, -1.575]  p=1.01e-05
+    frac_closed     high    0.302  low   -0.134  diff +0.436 [+0.334, +0.542]  p=4.85e-14
+    OSR             high    0.277  low    0.000  diff +0.277 [+0.169, +0.385]  p=1.36e-07
+    SR              high    0.046  low    0.000  diff +0.046 [+0.000, +0.108]  p=0.0896
+    SPL             high    0.043  low    0.000  diff +0.043 [+0.000, +0.097]  p=0.0555
+    n_steps         high   46.477  low   32.620  diff +13.857 [+7.035, +20.359]  p=0.000222
+    turn_run_steps  high    5.400  low    6.595  diff -1.195 [-4.074, +1.652]  p=0.113
+    oscillations    high    2.692  low    3.203  diff -0.510 [-2.873, +1.922]  p=0.17
+    B regression NE          ~ grounded_frac + start DTG + run: coef -4.236 [-5.427, -3.265] per unit of grounded_frac
+    B regression frac_closed ~ grounded_frac + start DTG + run: coef +0.519 [+0.399, +0.670] per unit of grounded_frac
+    B regression OSR         ~ grounded_frac + start DTG + run: coef +0.240 [+0.114, +0.406] per unit of grounded_frac
+    Spearman(grounded_frac, episode length) +0.283 [+0.140, +0.416]
+  per run flash:
+    NE diff -2.32 [-4.60, -0.15]   frac_closed diff +0.394 [+0.148, +0.650]   OSR high 9/20 vs low 1/20
+  per run 4b:
+    NE diff -1.82 [-3.63, -0.03]   frac_closed diff +0.351 [+0.138, +0.557]   OSR high 3/20 vs low 0/20
+  per run 8b:
+    NE diff -2.39 [-3.90, -0.95]   frac_closed diff +0.357 [+0.223, +0.516]   OSR high 6/20 vs low 0/20
+  per run plus:
+    NE diff -2.63 [-4.23, -1.04]   frac_closed diff +0.482 [+0.337, +0.643]   OSR high 5/20 vs low 0/20
+  per run 30b:
+    NE diff -2.84 [-4.79, -0.87]   frac_closed diff +0.389 [+0.148, +0.627]   OSR high 6/20 vs low 2/20
+
+=== D. Episode level: reasoning faithfulness (judge, binary UNFAITHFUL vs not, kappa 0.68) ===
+  Only the flash run has judge labels (N=40 episodes); 'high' = MORE unfaithful steps.
+  MEDIAN split (primary) -- high unfaithfulness N=20 vs low N=20 (split within each run)
+    NE              high    7.331  low    6.859  diff +0.472 [-1.865, +2.872]  p=0.818
+    frac_closed     high    0.093  low    0.142  diff -0.049 [-0.319, +0.227]  p=0.543
+    OSR             high    0.150  low    0.350  diff -0.200 [-0.450, +0.050]  p=0.273
+    SR              high    0.000  low    0.100  diff -0.100 [-0.250, +0.000]  p=0.487
+    SPL             high    0.000  low    0.084  diff -0.084 [-0.217, +0.000]  p=0.163
+    n_steps         high   40.250  low   47.550  diff -7.300 [-19.553, +4.802]  p=0.382
+    turn_run_steps  high   13.450  low    6.500  diff +6.950 [+0.299, +14.851]  p=0.041
+    oscillations    high    7.500  low    2.800  diff +4.700 [-1.353, +11.350]  p=0.0147
+    C1 steps to first reach 3.0 m (censored at 60): events high 3 / low 7; log-rank chi2 2.33 p=0.127
+       Cox (stratified by run, + start DTG): HR(high vs low) 0.34 [0.09, 1.35]; HR per m start DTG 0.85
+  top vs bottom TERCILE (secondary) -- high unfaithfulness N=15 vs low N=16 (split within each run)
+    NE              high    6.969  low    7.304  diff -0.334 [-3.026, +2.217]  p=0.594
+    frac_closed     high    0.091  low    0.100  diff -0.010 [-0.330, +0.320]  p=0.797
+    OSR             high    0.133  low    0.312  diff -0.179 [-0.438, +0.083]  p=0.394
+    SR              high    0.000  low    0.000  diff +0.000 [+0.000, +0.000]  p=1
+    SPL             high    0.000  low    0.000  diff +0.000 [+0.000, +0.000]  p=1
+    n_steps         high   34.533  low   49.500  diff -14.967 [-29.138, -1.126]  p=0.064
+    turn_run_steps  high   15.200  low    7.125  diff +8.075 [-0.780, +17.401]  p=0.0742
+    oscillations    high    8.667  low    3.375  diff +5.292 [-2.518, +13.418]  p=0.129
+    B regression NE          ~ unfaithful_frac + start DTG: coef +3.249 [-1.542, +7.895] per unit of unfaithful_frac
+    B regression frac_closed ~ unfaithful_frac + start DTG: coef -0.383 [-0.990, +0.233] per unit of unfaithful_frac
+    B regression OSR         ~ unfaithful_frac + start DTG: coef -0.647 [-1.220, -0.156] per unit of unfaithful_frac
+    Spearman(unfaithful_frac, episode length) -0.355 [-0.653, +0.009]
+
+EXPLORATORY (not pre-specified) -- is the step-level link just wall contact? Facing a wall means
+few landmarks AND a blocked forward step. No: blocked forward steps (28% of forward steps) are
+grounded about as often as moving ones (37% vs 34%), and excluding them makes the link STRONGER
+(Spearman -0.531 [-0.578, -0.477]; within-episode slope -0.032 [-0.039, -0.024] m per landmark).
+Among forward steps that moved, 88.9% of grounded steps got closer vs 43.6% of ungrounded ones
+(mean DTG change -0.161 m vs +0.034 m).
+
+PLAIN LANGUAGE
+In this data, grounding tracks progress strongly -- in distance and in steps. At the step level,
+forward moves made while the perceiver's landmarks were confirmed by the semantic mask are far more
+likely to bring the agent closer to the goal, and this holds within the same episode (same room and
+route), under a 3- or 5-step look-ahead that credits turns, and separately for all five perceivers.
+At the episode level, the more-grounded half of episodes ends 2.4 m closer to the goal, closes 40%
+more of the starting distance, and gets within 3 m far more often (29% vs 3%) and sooner (log-rank
+p < 1e-6; Cox HR 16.7, wide CI because the low group has only 3 arrivals). SR and SPL barely move
+(7% vs 2%), because the agent rarely stops even when it arrives. Reasoning faithfulness behaves
+differently: more unfaithful episodes show more wasted turning (turn runs +7 steps, oscillations
++4.7) and a lower chance of reaching the goal area in the regression, but no clear distance effect
+(40 episodes, one run).
+
+DOES NOT GENERALISE: on the 11-scene multiscene set the same analysis finds only a weak link
+(pooled Spearman -0.08 [-0.16, 0.00]; no episode-level differences), and the per-scene breakdown
+shows this strong result is largely specific to the one val_unseen scene (x8F5xyUWy9e: -0.42 there
+too; other scenes range from -0.38 to +0.51). See grounding_progress_summary_val_unseen_multiscene.txt.
+Do not cite the val_unseen numbers without that qualification.
+
+THIS IS CORRELATIONAL, and there is a strong reason not to read it causally: in the ground-truth
+perception experiment, making grounding PERFECT did not improve navigation (multiscene, paired).
+Together these suggest grounding is mostly a MARKER of being in a good situation -- facing into
+the room or route with recognisable objects in view -- rather than a lever that, improved, moves
+the agent closer. Other limits: all five runs are the same single scene (x8F5xyUWy9e); the high-
+grounding episodes are also longer (47 vs 35 steps -- low-grounding episodes more often end early
+on a loop-breaker stop), which gives them more time to arrive (the Cox model accounts for time but
+not for why episodes ended); the faithfulness comparison is one run of 40 episodes.
