@@ -41,7 +41,7 @@ def check_api_key():
     if key:
         print("OK -- set ({} chars)".format(len(key)))
     else:
-        print("FAIL -- not set. export DASHSCOPE_API_KEY=sk-... (or add to habitat-lab/.env)")
+        print("FAIL -- not set. export DASHSCOPE_API_KEY=sk-... (or add to .env in the repo root)")
     return bool(key)
 
 
@@ -50,7 +50,7 @@ def check_data_files():
     ok = True
     for p in ("data/datasets/vln/mp3d/r2r/v1/val_seen/val_seen.json.gz",
              "data/datasets/vln/mp3d/r2r/v1/val_unseen/val_unseen.json.gz",
-             "data/scene_datasets/", "allow_list.json"):
+             "data/scene_datasets/mp3d/"):
         exists = os.path.exists(p)
         print(("OK  " if exists else "MISS"), p)
         ok = ok and exists

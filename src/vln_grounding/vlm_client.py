@@ -15,7 +15,7 @@ V1 follows HTML §5.1 in full: evidence carries frame_id, navigation_state
 carries `uncertain`, and the model self-reports `confidence` in [0,1].
 
 DashScope is the default backend (auth via DASHSCOPE_API_KEY). A second,
-new gateway at qwenvlssh.wenxiao.link -- unrelated to the old decommissioned
+new gateway (address in WENXIAO_BASE_URL) -- unrelated to the old decommissioned
 wenxiao gateway despite the similar hostname -- is available as an explicit
 opt-in via `gateway="wenxiao"` on VLMClient/Perceiver; auth is QWEN_API_KEY.
 Either gateway hard-fails at client construction if its key is unset; nothing
@@ -55,21 +55,21 @@ log = logging.getLogger(__name__)
 
 DEFAULT_MODEL = os.getenv("VLM_MODEL", "qwen3-vl-plus")
 
-# DashScope OpenAI-compatible endpoint. We run from Perth -> Singapore/international
-# region by default. Override via DASHSCOPE_BASE_URL if you need another region:
+# DashScope OpenAI-compatible endpoint. Singapore/international region
+# by default. Override via DASHSCOPE_BASE_URL if you need another region:
 #   Singapore  : https://dashscope-intl.aliyuncs.com/compatible-mode/v1  (default)
 #   US-Virginia: https://dashscope-us.aliyuncs.com/compatible-mode/v1
 #   Beijing    : https://dashscope.aliyuncs.com/compatible-mode/v1
 DASHSCOPE_BASE_URL = os.getenv("DASHSCOPE_BASE_URL",
                                "https://dashscope-intl.aliyuncs.com/compatible-mode/v1")
 
-# wenxiao gateway (qwenvlssh.wenxiao.link) -- an OpenAI-compatible endpoint
+# wenxiao gateway (address from WENXIAO_BASE_URL, no default) -- an OpenAI-compatible endpoint
 # fronted by a WAF that requires a recognisable User-Agent or it rejects the
 # request; the header below is REQUIRED, not cosmetic. Opt-in only via
 # gateway="wenxiao". Model: qwen-vl-4b-r2r-ft, up to 262144-token context,
 # max 16 images + 2 videos/request, images MUST be base64 data: URLs (the
 # server won't fetch http(s) links) -- frame_to_b64 below already does this.
-WENXIAO_BASE_URL = os.getenv("WENXIAO_BASE_URL", "https://qwenvlssh.wenxiao.link/v1")
+WENXIAO_BASE_URL = os.getenv("WENXIAO_BASE_URL", "").strip()
 WENXIAO_USER_AGENT = os.getenv("WENXIAO_USER_AGENT", "qwenvl-client/1.0")
 
 ACTIONS = ["move_forward", "turn_left", "turn_right", "stop"]
@@ -104,7 +104,7 @@ def _dashscope_client() -> OpenAI:
         raise RuntimeError(
             "DASHSCOPE_API_KEY not set. Export it before running, e.g.:\n"
             "  export DASHSCOPE_API_KEY=sk-...\n"
-            "(or add it to habitat-lab/.env)")
+            "(or add it to .env in the repo root)")
     return OpenAI(api_key=key, base_url=DASHSCOPE_BASE_URL, max_retries=0)
 
 
@@ -115,6 +115,9 @@ def _wenxiao_client() -> OpenAI:
             "QWEN_API_KEY not set. Export it before running, e.g.:\n"
             "  export QWEN_API_KEY=sk-...\n"
             "(or add it to .env)")
+    # An empty base_url would make the OpenAI client send this key to its own default host.
+    if not WENXIAO_BASE_URL:
+        raise RuntimeError("WENXIAO_BASE_URL not set. Add the gateway address to .env.")
     return OpenAI(api_key=key, base_url=WENXIAO_BASE_URL, max_retries=0,
                   default_headers={"User-Agent": WENXIAO_USER_AGENT})
 

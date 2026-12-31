@@ -1,0 +1,14 @@
+# Install inside the conda env that already has habitat-sim and habitat-lab (see README).
+numpy<2
+openai
+python-dotenv
+pillow
+pyyaml
+scipy
+pandas
+matplotlib
+requests
+
+# Only for the OWL-ViT / OWLv2 detector comparisons in scripts/:
+# torch
+# transformers

@@ -1,5 +1,5 @@
 """
-1-message smoke test for the wenxiao gateway (qwenvlssh.wenxiao.link).
+1-message smoke test for the wenxiao gateway.
 
 Sends a single image+text turn over the wenxiao OpenAI-compatible endpoint
 and prints the raw response, so auth/transport can be confirmed before
@@ -8,6 +8,7 @@ different gateway with its own key/model set (qwen-vl-4b-r2r-ft).
 
 Usage:
     export QWEN_API_KEY=sk-...
+    export WENXIAO_BASE_URL=https://...
     python scripts/smoke_wenxiao.py
 """
 

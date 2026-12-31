@@ -57,7 +57,7 @@ R = M.SUCCESS_RADIUS
 SKIP_DTG = 15.0        # steps farther than this are skipped...
 SKIP_SAMPLE = 0.20     # ...except a fixed random 20% (same sample for every model)
 TIMEOUT, RETRIES, WORKERS = 60.0, 2, 8
-ALLOW = sorted(json.load(open(os.path.join(_ROOT, "habitat-lab", "allow_list.json"))))
+ALLOW = sorted(rollout.load_allow_list())
 
 VERIFIER_PROMPT = (
     "An agent is following this navigation instruction: {instruction}.\n"

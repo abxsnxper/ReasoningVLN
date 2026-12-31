@@ -132,5 +132,5 @@ CORRELATIONAL ONLY -- does unfaithfulness TRACK outcome; not whether fixing it w
     action_changed=True: {'FAITHFUL': 7, 'UNFAITHFUL': 3, 'UNDERDETERMINED': 1}
     action_changed=False: {'FAITHFUL': 10, 'UNDERDETERMINED': 3, 'UNFAITHFUL': 1}
 
-Wrote /Users/abinandh/Thesis_Code/analysis/faithfulness_labels.csv
-Wrote /Users/abinandh/Thesis_Code/analysis/faithfulness_outcome.csv
+Wrote analysis/faithfulness_labels.csv
+Wrote analysis/faithfulness_outcome.csv

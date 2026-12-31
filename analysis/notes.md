@@ -1,4 +1,4 @@
-## Decision-doubt (Jin's "doubt the decision" idea) — mode A: self-reflection
+## Decision-doubt ("doubt the decision") — mode A: self-reflection
 
 Tested mode A (after the reasoner picks an action, re-prompt it "are you sure?"
 and let it revise). Smoke on val_seen (partial run, ~9 steps observed before the

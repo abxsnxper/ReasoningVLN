@@ -1348,7 +1348,8 @@ def run_episode(env, obs, client: VLMClient, action_names: Dict[str, str],
         ))
 
         act_key = action_names.get(executed) or action_names.get("turn_right")
-        pos_before = np.array(env.sim.get_agent(0).get_state().position)
+        if collision_feedback:
+            pos_before = np.array(env.sim.get_agent(0).get_state().position)
         obs = env.step(act_key)
 
         if collision_feedback:

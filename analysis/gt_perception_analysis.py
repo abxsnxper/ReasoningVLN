@@ -33,10 +33,11 @@ from scipy import stats
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(_ROOT, "src"))
 from vln_grounding import metrics as M  # noqa: E402
+from vln_grounding.rollout import load_allow_list  # noqa: E402
 from vln_grounding.semantic_support import SYNONYMS, candidate_categories  # noqa: E402
 
 REASONERS = ("qwen3vlplus", "qwen38max")
-ALLOW = set(json.load(open(os.path.join(_ROOT, "habitat-lab", "allow_list.json"))))
+ALLOW = load_allow_list()
 
 
 def run_dir(reasoner, perceiver, split):
